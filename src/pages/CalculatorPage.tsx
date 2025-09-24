@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AppButton from "@/components/AppButton";
 import { Input } from "@/components/ui/input";
@@ -8,51 +8,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Redo, FileText, Plus, X, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MaterialWall from "@/components/MaterialWall"; // Import MaterialWall
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import default materials
+import { Material, SavedTrace } from "@/types/materials"; // Import interfaces
 
-// Define interfaces for all materials
-interface Material {
-  id: string;
-  name: string;
-  value: number;
-  unit: string;
-  type: 'materiaisBasicos' | 'agregados' | 'aditivos';
-  isDefault: boolean; // Indicates if it's a pre-defined material
-  proportion: string; // Calculated proportion for display
-}
-
-// Interface for a saved trace
-interface SavedTrace {
-  id: string;
-  projectName: string;
-  projectDate: string;
-  formSize: number;
-  basicMaterials: Material[];
-  calVirgemProp: number;
-  aggregates: Material[];
-  additives: Material[];
-}
-
-// Initial default materials (constants for easy reset)
-const initialBasicMaterials: Material[] = [
-  { id: 'cimento', name: 'Cimento', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-  { id: 'areia', name: 'Areia', value: 12.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-  { id: 'gesso', name: 'Gesso', value: 7.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-  { id: 'filito', name: 'Filito', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-];
-
-const initialAggregates: Material[] = [
-  { id: 'terra', name: 'Terra', value: 2.1, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-  { id: 'eps', name: 'EPS', value: 1.05, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-  { id: 'microfibra', name: 'Microfibra de Vidro', value: 5, unit: 'g', type: 'agregados', isDefault: true, proportion: '0.00 g/kg' },
-  { id: 'espuma', name: 'Espuma', value: 3.15, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-];
-
-const initialAdditives: Material[] = [
-  { id: 'aluminio', name: 'Alumínio em pó', value: 10, unit: 'g', type: 'aditivos', isDefault: true, proportion: '0.00 g/kg' },
-  { id: 'soda', name: 'Soda Cáustica', value: 25, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
-  { id: 'sulfato', name: 'Sulfato de Sódio', value: 15, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
-  { id: 'agua', name: 'Água', value: 19, unit: 'L', type: 'aditivos', isDefault: true, proportion: '0.00 L/kg' },
-];
+// Helper function to get initial materials from the default list
+const getInitialMaterials = (type: Material['type']) => 
+  allDefaultMaterials.filter(m => m.type === type);
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -63,18 +25,16 @@ const CalculatorPage: React.FC = () => {
   const [formSize, setFormSize] = useState<number>(21);
 
   // Material States (now unified)
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>(initialBasicMaterials);
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>(getInitialMaterials('materiaisBasicos'));
   const [calVirgemProp, setCalVirgemProp] = useState<number>(1.64); // Proportion in %
   const [calVirgemKg, setCalVirgemKg] = useState<number>(0); // Calculated kg for Cal Virgem
   const [calVirgemProportionDisplay, setCalVirgemProportionDisplay] = useState<string>('0.00%');
 
-  const [aggregates, setAggregates] = useState<Material[]>(initialAggregates);
-  const [additives, setAdditives] = useState<Material[]>(initialAdditives);
+  const [aggregates, setAggregates] = useState<Material[]>(getInitialMaterials('agregados'));
+  const [additives, setAdditives] = useState<Material[]>(getInitialMaterials('aditivos'));
 
-  // Deleted Materials State
-  const [deletedBasicMaterials, setDeletedBasicMaterials] = useState<Material[]>([]);
-  const [deletedAggregates, setDeletedAggregates] = useState<Material[]>([]);
-  const [deletedAdditives, setDeletedAdditives] = useState<Material[]>([]);
+  // Deleted Materials State (only for custom materials)
+  const [deletedCustomMaterials, setDeletedCustomMaterials] = useState<Material[]>([]);
 
   // Saved Traces State
   const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
@@ -85,16 +45,24 @@ const CalculatorPage: React.FC = () => {
   const [resumoPropGesso, setResumoPropGesso] = useState<string>("0.00");
   const [resumoPropFilito, setResumoPropFilito] = useState<string>("0.00");
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [modalTitle, setModalTitle] = useState<string>("");
-  const [newItemName, setNewItemName] = useState<string>("");
-  const [newItemValue, setNewItemValue] = useState<number>(1);
-  const [newItemUnit, setNewItemUnit] = useState<string>("kg");
-  const [currentMaterialType, setCurrentMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos' | ''>('');
+  // Modal State for adding *custom* materials (re-introducing this for custom materials)
+  const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
+  const [newCustomItemName, setNewCustomItemName] = useState<string>("");
+  const [newCustomItemValue, setNewCustomItemValue] = useState<number>(1);
+  const [newCustomItemUnit, setNewCustomItemUnit] = useState<string>("kg");
+  const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
 
   // Helper to generate unique IDs
   const generateId = (name: string) => name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+
+  // Active material IDs for the MaterialWall to know which are already added
+  const activeMaterialIds = useMemo(() => {
+    const ids = new Set<string>();
+    basicMaterials.forEach(m => ids.add(m.id));
+    aggregates.forEach(m => ids.add(m.id));
+    additives.forEach(m => ids.add(m.id));
+    return ids;
+  }, [basicMaterials, aggregates, additives]);
 
   // Load saved traces from localStorage on component mount
   useEffect(() => {
@@ -109,7 +77,7 @@ const CalculatorPage: React.FC = () => {
   }, []);
 
   // Update material value handler
-  const handleMaterialValueChange = useCallback((type: 'materiaisBasicos' | 'agregados' | 'aditivos', id: string, newValue: number) => {
+  const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
     if (type === 'materiaisBasicos') {
       setBasicMaterials(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
     } else if (type === 'agregados') {
@@ -222,145 +190,117 @@ const CalculatorPage: React.FC = () => {
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
 
-    setBasicMaterials([...initialBasicMaterials]); // Restore initial defaults
+    setBasicMaterials(getInitialMaterials('materiaisBasicos')); // Restore initial defaults
     setCalVirgemProp(1.64);
 
-    setAggregates([...initialAggregates]); // Restore initial defaults
-    setAdditives([...initialAdditives]); // Restore initial defaults
+    setAggregates(getInitialMaterials('agregados')); // Restore initial defaults
+    setAdditives(getInitialMaterials('aditivos')); // Restore initial defaults
 
-    setDeletedBasicMaterials([]); // Clear deleted materials
-    setDeletedAggregates([]);
-    setDeletedAdditives([]);
+    setDeletedCustomMaterials([]); // Clear deleted custom materials
   };
 
-  // Modal Handlers
-  const openModal = (type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
-    setCurrentMaterialType(type);
-    let title = '';
-    let defaultUnit = 'kg';
-
-    if (type === 'materiaisBasicos') {
-      title = 'Adicionar Novo Material Base';
-      defaultUnit = 'kg';
-    } else if (type === 'agregados') {
-      title = 'Adicionar Novo Agregado';
-      defaultUnit = 'L';
-    } else if (type === 'aditivos') {
-      title = 'Adicionar Novo Aditivo';
-      defaultUnit = 'g';
-    }
-    setModalTitle(title);
-    setNewItemName('');
-    setNewItemValue(1);
-    setNewItemUnit(defaultUnit);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
-
-  const addNewItem = () => {
-    if (!newItemName.trim()) {
-      alert('Por favor, insira um nome para o material.');
+  // Add material from MaterialWall or custom material modal
+  const handleAddMaterial = useCallback((materialToAdd: Material) => {
+    if (activeMaterialIds.has(materialToAdd.id)) {
+      alert(`${materialToAdd.name} já está no seu traço.`);
       return;
     }
 
-    const id = generateId(newItemName);
+    const newMaterial = { ...materialToAdd, proportion: '0.00%' }; // Reset proportion on add
 
-    // Check for duplicate ID across all lists
-    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
-    if (allMaterials.some(item => item.id === id)) {
-      alert('Já existe um material com este nome. Por favor, escolha outro nome.');
-      return;
+    if (newMaterial.type === 'materiaisBasicos') {
+      setBasicMaterials(prev => [...prev, newMaterial]);
+    } else if (newMaterial.type === 'agregados') {
+      setAggregates(prev => [...prev, newMaterial]);
+    } else if (newMaterial.type === 'aditivos') {
+      setAdditives(prev => [...prev, newMaterial]);
     }
+  }, [activeMaterialIds]);
 
-    const newItem: Material = {
-      id,
-      name: newItemName.trim(),
-      value: newItemValue,
-      unit: newItemUnit,
-      type: currentMaterialType as 'materiaisBasicos' | 'agregados' | 'aditivos',
-      isDefault: false, // New items are not default
-      proportion: '0.00%', // Initial proportion
-    };
-
-    if (currentMaterialType === 'materiaisBasicos') {
-      setBasicMaterials(prev => [...prev, newItem]);
-    } else if (currentMaterialType === 'agregados') {
-      setAggregates(prev => [...prev, newItem]);
-    } else if (currentMaterialType === 'aditivos') {
-      setAdditives(prev => [...prev, newItem]);
-    }
-
-    closeModal();
-  };
-
-  const removeItem = (idToRemove: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
+  // Remove material from active lists
+  const removeItem = (idToRemove: string, type: Material['type']) => {
     if (type === 'materiaisBasicos') {
       setBasicMaterials(prev => {
         const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove) {
-          setDeletedBasicMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
+        if (itemToRemove && !itemToRemove.isDefault) { // If it's a custom material, move to deleted
+          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
         }
         return prev.filter(item => item.id !== idToRemove);
       });
     } else if (type === 'agregados') {
       setAggregates(prev => {
         const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove) {
-          setDeletedAggregates(deletedPrev => [...deletedPrev, itemToRemove]);
+        if (itemToRemove && !itemToRemove.isDefault) {
+          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
         }
         return prev.filter(item => item.id !== idToRemove);
       });
     } else if (type === 'aditivos') {
       setAdditives(prev => {
         const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove) {
-          setDeletedAdditives(deletedPrev => [...deletedPrev, itemToRemove]);
+        if (itemToRemove && !itemToRemove.isDefault) {
+          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
         }
         return prev.filter(item => item.id !== idToRemove);
       });
     }
   };
 
-  const restoreItem = (idToRestore: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
-    if (type === 'materiaisBasicos') {
-      setDeletedBasicMaterials(prev => {
-        const itemToRestore = prev.find(item => item.id === idToRestore);
-        if (itemToRestore) {
-          setBasicMaterials(activePrev => [...activePrev, { ...itemToRestore, proportion: '0.00%' }]); // Reset proportion on restore
-        }
-        return prev.filter(item => item.id !== idToRestore);
-      });
-    } else if (type === 'agregados') {
-      setDeletedAggregates(prev => {
-        const itemToRestore = prev.find(item => item.id === idToRestore);
-        if (itemToRestore) {
-          setAggregates(activePrev => [...activePrev, { ...itemToRestore, proportion: '0.00%' }]);
-        }
-        return prev.filter(item => item.id !== idToRestore);
-      });
-    } else if (type === 'aditivos') {
-      setDeletedAdditives(prev => {
-        const itemToRestore = prev.find(item => item.id === idToRestore);
-        if (itemToRestore) {
-          setAdditives(activePrev => [...activePrev, { ...itemToRestore, proportion: '0.00%' }]);
-        }
-        return prev.filter(item => item.id !== idToRestore);
-      });
-    }
+  // Restore custom material
+  const restoreCustomItem = (idToRestore: string) => {
+    setDeletedCustomMaterials(prev => {
+      const itemToRestore = prev.find(item => item.id === idToRestore);
+      if (itemToRestore) {
+        handleAddMaterial(itemToRestore); // Use handleAddMaterial to add it back
+      }
+      return prev.filter(item => item.id !== idToRestore);
+    });
   };
 
-  const permanentlyDeleteItem = (idToRemove: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
-    if (type === 'materiaisBasicos') {
-      setDeletedBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
-    } else if (type === 'agregados') {
-      setDeletedAggregates(prev => prev.filter(item => item.id !== idToRemove));
-    } else if (type === 'aditivos') {
-      setDeletedAdditives(prev => prev.filter(item => item.id !== idToRemove));
-    }
+  // Permanently delete custom material
+  const permanentlyDeleteCustomItem = (idToRemove: string) => {
+    setDeletedCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
   };
+
+  // Add new *custom* material via modal
+  const addCustomMaterial = () => {
+    if (!newCustomItemName.trim()) {
+      alert('Por favor, insira um nome para o material.');
+      return;
+    }
+
+    const id = generateId(newCustomItemName);
+
+    // Check for duplicate ID across all lists (active, default, and deleted custom)
+    const allCurrentMaterialIds = new Set<string>();
+    allDefaultMaterials.forEach(m => allCurrentMaterialIds.add(m.id));
+    activeMaterialIds.forEach(id => allCurrentMaterialIds.add(id));
+    deletedCustomMaterials.forEach(m => allCurrentMaterialIds.add(m.id));
+
+    if (allCurrentMaterialIds.has(id)) {
+      alert('Já existe um material com este nome. Por favor, escolha outro nome.');
+      return;
+    }
+
+    const newItem: Material = {
+      id,
+      name: newCustomItemName.trim(),
+      value: newCustomItemValue,
+      unit: newCustomItemUnit,
+      type: newCustomItemType,
+      isDefault: false, // This is a custom material
+      proportion: '0.00%',
+      description: `Material personalizado: ${newCustomItemName.trim()}`, // Default description for custom
+    };
+
+    handleAddMaterial(newItem); // Add to active list
+    setIsCustomMaterialModalOpen(false); // Close modal
+    setNewCustomItemName('');
+    setNewCustomItemValue(1);
+    setNewCustomItemUnit('kg');
+    setNewCustomItemType('materiaisBasicos');
+  };
+
 
   const saveTrace = () => {
     if (!projectName.trim()) {
@@ -394,6 +334,7 @@ const CalculatorPage: React.FC = () => {
     setCalVirgemProp(trace.calVirgemProp);
     setAggregates(trace.aggregates);
     setAdditives(trace.additives);
+    setDeletedCustomMaterials([]); // Clear deleted custom materials when loading a trace
     // The useEffects for calculateCalVirgem and calculateTrace will run automatically
     // after state updates, ensuring proportions are recalculated.
   }, []);
@@ -714,8 +655,8 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Materiais Básicos</span>
-                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('materiaisBasicos')}>
-                    <Plus className="h-3 w-3 mr-1" /> Adicionar
+                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => setIsCustomMaterialModalOpen(true)}>
+                    <Plus className="h-3 w-3 mr-1" /> Adicionar Personalizado
                   </Button>
                 </div>
 
@@ -764,9 +705,6 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Agregados</span>
-                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('agregados')}>
-                    <Plus className="h-3 w-3 mr-1" /> Adicionar
-                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
@@ -800,9 +738,6 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Aditivos e Líquidos</span>
-                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('aditivos')}>
-                    <Plus className="h-3 w-3 mr-1" /> Adicionar
-                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
@@ -833,47 +768,21 @@ const CalculatorPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Section for Deleted Materials */}
-              {(deletedBasicMaterials.length > 0 || deletedAggregates.length > 0 || deletedAdditives.length > 0) && (
+              {/* Section for Deleted Custom Materials */}
+              {deletedCustomMaterials.length > 0 && (
                 <div className="mb-6">
                   <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
-                    <span>Materiais Excluídos</span>
+                    <span>Materiais Personalizados Excluídos</span>
                   </div>
                   <div className="space-y-1">
-                    {deletedBasicMaterials.map(item => (
+                    {deletedCustomMaterials.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
                         <div className="flex space-x-2">
-                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreCustomItem(item.id)}>
                             <Redo className="h-3 w-3 mr-1" /> Restaurar
                           </Button>
-                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteItem(item.id, item.type)}>
-                            <X className="h-3 w-3 mr-1" /> Excluir
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                    {deletedAggregates.map(item => (
-                      <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
-                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
-                            <Redo className="h-3 w-3 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteItem(item.id, item.type)}>
-                            <X className="h-3 w-3 mr-1" /> Excluir
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                    {deletedAdditives.map(item => (
-                      <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
-                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
-                            <Redo className="h-3 w-3 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteItem(item.id, item.type)}>
+                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteCustomItem(item.id)}>
                             <X className="h-3 w-3 mr-1" /> Excluir
                           </Button>
                         </div>
@@ -983,44 +892,51 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Material Wall Section */}
+        <MaterialWall
+          availableMaterials={allDefaultMaterials}
+          onAddMaterial={handleAddMaterial}
+          activeMaterialIds={activeMaterialIds}
+        />
+
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
           <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
         </footer>
       </div>
 
-      {/* Modal para adicionar novo item */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+      {/* Modal para adicionar novo material *personalizado* */}
+      <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
         <DialogContent className="w-[90%] max-w-md p-6">
           <DialogHeader>
-            <DialogTitle className="text-lg font-medium text-primary">{modalTitle}</DialogTitle>
+            <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material Personalizado</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="novoItemNome" className="text-right">Nome</Label>
+              <Label htmlFor="newCustomItemName" className="text-right">Nome</Label>
               <Input
-                id="novoItemNome"
-                value={newItemName}
-                onChange={(e) => setNewItemName(e.target.value)}
+                id="newCustomItemName"
+                value={newCustomItemName}
+                onChange={(e) => setNewCustomItemName(e.target.value)}
                 placeholder="Ex: Fibra de Carbono"
                 className="col-span-3"
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="novoItemValor" className="text-right">Valor</Label>
+              <Label htmlFor="newCustomItemValue" className="text-right">Valor</Label>
               <Input
-                id="novoItemValor"
+                id="newCustomItemValue"
                 type="number"
-                value={newItemValue}
-                onChange={(e) => setNewItemValue(parseFloat(e.target.value) || 0)}
+                value={newCustomItemValue}
+                onChange={(e) => setNewCustomItemValue(parseFloat(e.target.value) || 0)}
                 min="0"
                 step="0.1"
                 className="col-span-3"
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="novoItemUnidade" className="text-right">Unidade</Label>
-              <Select value={newItemUnit} onValueChange={setNewItemUnit}>
+              <Label htmlFor="newCustomItemUnit" className="text-right">Unidade</Label>
+              <Select value={newCustomItemUnit} onValueChange={setNewCustomItemUnit}>
                 <SelectTrigger className="col-span-3">
                   <SelectValue placeholder="Selecione a unidade" />
                 </SelectTrigger>
@@ -1032,13 +948,26 @@ const CalculatorPage: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="newCustomItemType" className="text-right">Tipo</Label>
+              <Select value={newCustomItemType} onValueChange={(value: 'materiaisBasicos' | 'agregados' | 'aditivos') => setNewCustomItemType(value)}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Selecione o tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="materiaisBasicos">Materiais Básicos</SelectItem>
+                  <SelectItem value="agregados">Agregados</SelectItem>
+                  <SelectItem value="aditivos">Aditivos e Líquidos</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={closeModal}>
+            <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
               Cancelar
             </Button>
-            <AppButton onClick={addNewItem}>
-              Adicionar
+            <AppButton onClick={addCustomMaterial}>
+              Adicionar Material
             </AppButton>
           </DialogFooter>
         </DialogContent>
