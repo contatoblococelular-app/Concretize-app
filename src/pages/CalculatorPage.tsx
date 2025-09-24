@@ -8,14 +8,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Redo, FileText, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Define interfaces for custom materials
-interface CustomMaterial {
+// Define interfaces for all materials
+interface Material {
   id: string;
   name: string;
   value: number;
   unit: string;
   type: 'materiaisBasicos' | 'agregados' | 'aditivos';
-  proportion?: string; // Added for display in results
+  isDefault: boolean; // Indicates if it's a pre-defined material
+  proportion: string; // Calculated proportion for display
 }
 
 const CalculatorPage: React.FC = () => {
@@ -26,54 +27,38 @@ const CalculatorPage: React.FC = () => {
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
 
-  // Basic Materials State
-  const [cimento, setCimento] = useState<number>(5);
-  const [areia, setAreia] = useState<number>(12.5);
-  const [gesso, setGesso] = useState<number>(7.5);
-  const [filito, setFilito] = useState<number>(5);
+  // Material States (now unified)
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>([
+    { id: 'cimento', name: 'Cimento', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+    { id: 'areia', name: 'Areia', value: 12.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+    { id: 'gesso', name: 'Gesso', value: 7.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+    { id: 'filito', name: 'Filito', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+    // Cal Virgem is special, its value is calculated based on proportion, so it's not directly in this list
+  ]);
   const [calVirgemProp, setCalVirgemProp] = useState<number>(1.64); // Proportion in %
+  const [calVirgemKg, setCalVirgemKg] = useState<number>(0); // Calculated kg for Cal Virgem
+  const [calVirgemProportionDisplay, setCalVirgemProportionDisplay] = useState<string>('0.00%');
 
-  // Aggregates State
-  const [terra, setTerra] = useState<number>(2.1);
-  const [eps, setEps] = useState<number>(1.05);
-  const [microfibra, setMicrofibra] = useState<number>(5);
-  const [espuma, setEspuma] = useState<number>(3.15);
 
-  // Additives State
-  const [aluminio, setAluminio] = useState<number>(10);
-  const [soda, setSoda] = useState<number>(25);
-  const [sulfato, setSulfato] = useState<number>(15);
-  const [agua, setAgua] = useState<number>(19);
+  const [aggregates, setAggregates] = useState<Material[]>([
+    { id: 'terra', name: 'Terra', value: 2.1, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+    { id: 'eps', name: 'EPS', value: 1.05, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+    { id: 'microfibra', name: 'Microfibra de Vidro', value: 5, unit: 'g', type: 'agregados', isDefault: true, proportion: '0.00 g/kg' },
+    { id: 'espuma', name: 'Espuma', value: 3.15, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+  ]);
 
-  // Calculated Results State
+  const [additives, setAdditives] = useState<Material[]>([
+    { id: 'aluminio', name: 'Alumínio em pó', value: 10, unit: 'g', type: 'aditivos', isDefault: true, proportion: '0.00 g/kg' },
+    { id: 'soda', name: 'Soda Cáustica', value: 25, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
+    { id: 'sulfato', name: 'Sulfato de Sódio', value: 15, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
+    { id: 'agua', name: 'Água', value: 19, unit: 'L', type: 'aditivos', isDefault: true, proportion: '0.00 L/kg' },
+  ]);
+
+  // Calculated Totals
   const [massaBaseTotal, setMassaBaseTotal] = useState<number>(0);
-  const [calVirgemKg, setCalVirgemKg] = useState<number>(0);
-
-  // Proportions for display
-  const [propCimentoPercent, setPropCimentoPercent] = useState<string>("0.00%");
-  const [propAreiaPercent, setPropAreiaPercent] = useState<string>("0.00%");
-  const [propGessoPercent, setPropGessoPercent] = useState<string>("0.00%");
-  const [propFilitoPercent, setPropFilitoPercent] = useState<string>("0.00%");
-  const [propCalVirgemPercent, setPropCalVirgemPercent] = useState<string>("0.00%");
-
-  const [propTerraPercent, setPropTerraPercent] = useState<string>("0.00%");
-  const [propEPSPercent, setPropEPSPercent] = useState<string>("0.00%");
-  const [propMicrofibraRatio, setPropMicrofibraRatio] = useState<string>("0.00 g/kg");
-  const [propEspumaPercent, setPropEspumaPercent] = useState<string>("0.00%");
-
-  const [propAluminioRatio, setPropAluminioRatio] = useState<string>("0.00 g/kg");
-  const [propSodaRatio, setPropSodaRatio] = useState<string>("0.00 ml/kg");
-  const [propSulfatoRatio, setPropSulfatoRatio] = useState<string>("0.00 ml/kg");
-  const [propAguaRatio, setPropAguaRatio] = useState<string>("0.00 L/kg");
-
   const [resumoPropAreia, setResumoPropAreia] = useState<string>("0.00");
   const [resumoPropGesso, setResumoPropGesso] = useState<string>("0.00");
   const [resumoPropFilito, setResumoPropFilito] = useState<string>("0.00");
-
-  // Custom Materials State
-  const [customBasicMaterials, setCustomBasicMaterials] = useState<CustomMaterial[]>([]);
-  const [customAggregates, setCustomAggregates] = useState<CustomMaterial[]>([]);
-  const [customAdditives, setCustomAdditives] = useState<CustomMaterial[]>([]);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -86,105 +71,64 @@ const CalculatorPage: React.FC = () => {
   // Helper to generate unique IDs
   const generateId = (name: string) => name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
 
+  // Update material value handler
+  const handleMaterialValueChange = useCallback((type: 'materiaisBasicos' | 'agregados' | 'aditivos', id: string, newValue: number) => {
+    if (type === 'materiaisBasicos') {
+      setBasicMaterials(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
+    } else if (type === 'agregados') {
+      setAggregates(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
+    } else if (type === 'aditivos') {
+      setAdditives(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
+    }
+  }, []);
+
   // Calculate Cal Virgem
   const calculateCalVirgem = useCallback(() => {
-    const cimentoVal = cimento;
-    const areiaVal = areia;
-    const gessoVal = gesso;
-    const filitoVal = filito;
+    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.value || 0;
+    const areiaVal = basicMaterials.find(item => item.id === 'areia')?.value || 0;
+    const gessoVal = basicMaterials.find(item => item.id === 'gesso')?.value || 0;
+    const filitoVal = basicMaterials.find(item => item.id === 'filito')?.value || 0;
 
-    let outrosMateriais = 0;
-    customBasicMaterials.forEach(item => {
-      outrosMateriais += item.value;
+    let otherBasicMaterialsSum = 0;
+    basicMaterials.filter(item => !item.isDefault).forEach(item => { // Sum only custom basic materials
+      otherBasicMaterialsSum += item.value;
     });
 
-    const massaBaseSemCal = cimentoVal + areiaVal + gessoVal + filitoVal + outrosMateriais;
+    const massaBaseSemCal = cimentoVal + areiaVal + gessoVal + filitoVal + otherBasicMaterialsSum;
 
     let cal = 0;
     if (calVirgemProp < 100) {
       cal = ((calVirgemProp / 100) * massaBaseSemCal) / (1 - calVirgemProp / 100);
     } else {
-      cal = massaBaseSemCal;
+      cal = massaBaseSemCal; // Avoid division by zero or negative results if prop is 100% or more
     }
     setCalVirgemKg(cal);
-  }, [cimento, areia, gesso, filito, calVirgemProp, customBasicMaterials]);
+  }, [basicMaterials, calVirgemProp]);
 
   // Main Calculation Function
   const calculateTrace = useCallback(() => {
     const formSizeVal = formSize;
 
-    const cimentoVal = cimento;
-    const areiaVal = areia;
-    const gessoVal = gesso;
-    const filitoVal = filito;
-    const calVirgemVal = calVirgemKg;
+    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.value || 0;
 
-    let outrosMateriaisBasicos = 0;
-    customBasicMaterials.forEach(item => {
-      outrosMateriaisBasicos += item.value;
+    let currentMassaBase = 0;
+    basicMaterials.forEach(item => {
+      currentMassaBase += item.value;
     });
+    currentMassaBase += calVirgemKg; // Add calculated Cal Virgem
 
-    const massaBase = cimentoVal + areiaVal + gessoVal + filitoVal + calVirgemVal + outrosMateriaisBasicos;
-    setMassaBaseTotal(massaBase);
+    setMassaBaseTotal(currentMassaBase);
 
-    const terraVal = terra;
-    const epsVal = eps;
-    const microfibraVal = microfibra;
-    const espumaVal = espuma;
-
-    const aluminioVal = aluminio;
-    const sodaVal = soda;
-    const sulfatoVal = sulfato;
-    const aguaVal = agua;
-
-    // Proportions
-    const propAreia = cimentoVal !== 0 ? areiaVal / cimentoVal : 0;
-    const propGesso = cimentoVal !== 0 ? gessoVal / cimentoVal : 0;
-    const propFilito = cimentoVal !== 0 ? filitoVal / cimentoVal : 0;
-
-    // Proportions in relation to total base mass
-    setPropCimentoPercent((cimentoVal / massaBase * 100).toFixed(2) + '%');
-    setPropAreiaPercent((areiaVal / massaBase * 100).toFixed(2) + '%');
-    setPropGessoPercent((gessoVal / massaBase * 100).toFixed(2) + '%');
-    setPropFilitoPercent((filitoVal / massaBase * 100).toFixed(2) + '%');
-    setPropCalVirgemPercent((calVirgemVal / massaBase * 100).toFixed(2) + '%');
-
-    // Proportions for aggregates in relation to form size
-    setPropTerraPercent((terraVal / formSizeVal * 100).toFixed(2) + '%');
-    setPropEPSPercent((epsVal / formSizeVal * 100).toFixed(2) + '%');
-    setPropEspumaPercent((espumaVal / formSizeVal * 100).toFixed(2) + '%');
-
-    // Proportions for additives in relation to cement or total mass
-    setPropMicrofibraRatio(cimentoVal !== 0 ? (microfibraVal / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg');
-    setPropAluminioRatio(cimentoVal !== 0 ? (aluminioVal / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg');
-    setPropSodaRatio(cimentoVal !== 0 ? (sodaVal / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg');
-    setPropSulfatoRatio(cimentoVal !== 0 ? (sulfatoVal / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg');
-    setPropAguaRatio(massaBase !== 0 ? (aguaVal / massaBase).toFixed(2) + ' L/kg' : '0.00 L/kg');
-
-    // Summary proportions
-    setResumoPropAreia(propAreia.toFixed(2));
-    setResumoPropGesso(propGesso.toFixed(2));
-    setResumoPropFilito(propFilito.toFixed(2));
-
-  }, [
-    formSize, cimento, areia, gesso, filito, calVirgemKg, customBasicMaterials,
-    terra, eps, microfibra, espuma, aluminio, soda, sulfato, agua
-  ]);
-
-  // Update custom material proportions
-  const updateCustomMaterialProportions = useCallback(() => {
-    const formSizeVal = formSize;
-    const cimentoVal = cimento;
-    const massaBaseVal = massaBaseTotal;
-
-    // Basic Materials
-    setCustomBasicMaterials(prev => prev.map(item => {
-      const propPercent = massaBaseVal !== 0 ? (item.value / massaBaseVal * 100).toFixed(2) + '%' : '0.00%';
+    // Update proportions for Basic Materials
+    setBasicMaterials(prev => prev.map(item => {
+      const propPercent = currentMassaBase !== 0 ? (item.value / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
       return { ...item, proportion: propPercent };
     }));
+    setCalVirgemProportionDisplay(currentMassaBase !== 0 ? (calVirgemKg / currentMassaBase * 100).toFixed(2) + '%' : '0.00%');
 
-    // Aggregates
-    setCustomAggregates(prev => prev.map(item => {
+
+    // Update proportions for Aggregates
+    setAggregates(prev => prev.map(item => {
       let propText = '';
       if (item.unit === 'L') {
         propText = formSizeVal !== 0 ? (item.value / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
@@ -193,27 +137,37 @@ const CalculatorPage: React.FC = () => {
       } else if (item.unit === 'ml') {
         propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
       } else {
-        propText = massaBaseVal !== 0 ? (item.value / massaBaseVal * 100).toFixed(2) + '%' : '0.00%';
+        propText = currentMassaBase !== 0 ? (item.value / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
       }
       return { ...item, proportion: propText };
     }));
 
-    // Additives
-    setCustomAdditives(prev => prev.map(item => {
+    // Update proportions for Additives
+    setAdditives(prev => prev.map(item => {
       let propText = '';
       if (item.unit === 'g') {
         propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
       } else if (item.unit === 'ml') {
         propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
       } else if (item.unit === 'L') {
-        propText = massaBaseVal !== 0 ? (item.value / massaBaseVal).toFixed(2) + ' L/kg' : '0.00 L/kg';
+        propText = currentMassaBase !== 0 ? (item.value / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
       } else {
-        propText = massaBaseVal !== 0 ? (item.value / massaBaseVal * 100).toFixed(2) + '%' : '0.00%';
+        propText = currentMassaBase !== 0 ? (item.value / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
       }
       return { ...item, proportion: propText };
     }));
 
-  }, [formSize, cimento, massaBaseTotal, customBasicMaterials, customAggregates, customAdditives]);
+    // Summary proportions (Cimento : Areia : Gesso : Filito)
+    const cimentoForRatio = basicMaterials.find(item => item.id === 'cimento')?.value || 0;
+    const areiaForRatio = basicMaterials.find(item => item.id === 'areia')?.value || 0;
+    const gessoForRatio = basicMaterials.find(item => item.id === 'gesso')?.value || 0;
+    const filitoForRatio = basicMaterials.find(item => item.id === 'filito')?.value || 0;
+
+    setResumoPropAreia(cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00');
+    setResumoPropGesso(cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00');
+    setResumoPropFilito(cimentoForRatio !== 0 ? (filitoForRatio / cimentoForRatio).toFixed(2) : '0.00');
+
+  }, [formSize, basicMaterials, aggregates, additives, calVirgemKg]);
 
 
   useEffect(() => {
@@ -224,10 +178,6 @@ const CalculatorPage: React.FC = () => {
     calculateTrace();
   }, [calculateTrace]);
 
-  useEffect(() => {
-    updateCustomMaterialProportions();
-  }, [updateCustomMaterialProportions]);
-
 
   // Reset Function
   const resetForm = () => {
@@ -235,25 +185,27 @@ const CalculatorPage: React.FC = () => {
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
 
-    setCimento(5);
-    setAreia(12.5);
-    setGesso(7.5);
-    setFilito(5);
+    setBasicMaterials([
+      { id: 'cimento', name: 'Cimento', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+      { id: 'areia', name: 'Areia', value: 12.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+      { id: 'gesso', name: 'Gesso', value: 7.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+      { id: 'filito', name: 'Filito', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+    ]);
     setCalVirgemProp(1.64);
 
-    setTerra(2.1);
-    setEps(1.05);
-    setMicrofibra(5);
-    setEspuma(3.15);
+    setAggregates([
+      { id: 'terra', name: 'Terra', value: 2.1, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+      { id: 'eps', name: 'EPS', value: 1.05, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+      { id: 'microfibra', name: 'Microfibra de Vidro', value: 5, unit: 'g', type: 'agregados', isDefault: true, proportion: '0.00 g/kg' },
+      { id: 'espuma', name: 'Espuma', value: 3.15, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+    ]);
 
-    setAluminio(10);
-    setSoda(25);
-    setSulfato(15);
-    setAgua(19);
-
-    setCustomBasicMaterials([]);
-    setCustomAggregates([]);
-    setCustomAdditives([]);
+    setAdditives([
+      { id: 'aluminio', name: 'Alumínio em pó', value: 10, unit: 'g', type: 'aditivos', isDefault: true, proportion: '0.00 g/kg' },
+      { id: 'soda', name: 'Soda Cáustica', value: 25, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
+      { id: 'sulfato', name: 'Sulfato de Sódio', value: 15, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
+      { id: 'agua', name: 'Água', value: 19, unit: 'L', type: 'aditivos', isDefault: true, proportion: '0.00 L/kg' },
+    ]);
   };
 
   // Modal Handlers
@@ -291,27 +243,29 @@ const CalculatorPage: React.FC = () => {
 
     const id = generateId(newItemName);
 
-    // Check for duplicate ID across all custom lists
-    const allCustomItems = [...customBasicMaterials, ...customAggregates, ...customAdditives];
-    if (allCustomItems.some(item => item.id === id)) {
+    // Check for duplicate ID across all lists
+    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+    if (allMaterials.some(item => item.id === id)) {
       alert('Já existe um material com este nome. Por favor, escolha outro nome.');
       return;
     }
 
-    const newItem: CustomMaterial = {
+    const newItem: Material = {
       id,
       name: newItemName.trim(),
       value: newItemValue,
       unit: newItemUnit,
       type: currentMaterialType as 'materiaisBasicos' | 'agregados' | 'aditivos',
+      isDefault: false, // New items are not default
+      proportion: '0.00%', // Initial proportion
     };
 
     if (currentMaterialType === 'materiaisBasicos') {
-      setCustomBasicMaterials(prev => [...prev, newItem]);
+      setBasicMaterials(prev => [...prev, newItem]);
     } else if (currentMaterialType === 'agregados') {
-      setCustomAggregates(prev => [...prev, newItem]);
+      setAggregates(prev => [...prev, newItem]);
     } else if (currentMaterialType === 'aditivos') {
-      setCustomAdditives(prev => [...prev, newItem]);
+      setAdditives(prev => [...prev, newItem]);
     }
 
     closeModal();
@@ -319,11 +273,11 @@ const CalculatorPage: React.FC = () => {
 
   const removeItem = (idToRemove: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
     if (type === 'materiaisBasicos') {
-      setCustomBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
+      setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
     } else if (type === 'agregados') {
-      setCustomAggregates(prev => prev.filter(item => item.id !== idToRemove));
+      setAggregates(prev => prev.filter(item => item.id !== idToRemove));
     } else if (type === 'aditivos') {
-      setCustomAdditives(prev => prev.filter(item => item.id !== idToRemove));
+      setAdditives(prev => prev.filter(item => item.id !== idToRemove));
     }
   };
 
@@ -335,15 +289,27 @@ const CalculatorPage: React.FC = () => {
       return;
     }
 
-    const getCustomMaterialsHTML = (materials: CustomMaterial[]) => {
-      return materials.map(item => `
+    const getMaterialsHTML = (materials: Material[], includeCalVirgem: boolean = false) => {
+      let html = materials.map(item => `
         <tr>
           <td>${item.name}</td>
           <td>${item.value.toFixed(2)}</td>
           <td>${item.unit}</td>
-          <td>${item.proportion || '-'}</td>
+          <td>${item.proportion}</td>
         </tr>
       `).join('');
+
+      if (includeCalVirgem) {
+        html += `
+          <tr>
+            <td>Cal Virgem</td>
+            <td>${calVirgemKg.toFixed(2)}</td>
+            <td>kg</td>
+            <td>${calVirgemProportionDisplay}</td>
+          </tr>
+        `;
+      }
+      return html;
     };
 
     const printContent = `
@@ -488,37 +454,7 @@ const CalculatorPage: React.FC = () => {
                       </tr>
                   </thead>
                   <tbody>
-                      <tr>
-                          <td>Cimento</td>
-                          <td>${cimento.toFixed(2)}</td>
-                          <td>kg</td>
-                          <td>${propCimentoPercent}</td>
-                      </tr>
-                      <tr>
-                          <td>Areia</td>
-                          <td>${areia.toFixed(2)}</td>
-                          <td>kg</td>
-                          <td>${propAreiaPercent}</td>
-                      </tr>
-                      <tr>
-                          <td>Gesso</td>
-                          <td>${gesso.toFixed(2)}</td>
-                          <td>kg</td>
-                          <td>${propGessoPercent}</td>
-                      </tr>
-                      <tr>
-                          <td>Filito</td>
-                          <td>${filito.toFixed(2)}</td>
-                          <td>kg</td>
-                          <td>${propFilitoPercent}</td>
-                      </tr>
-                      <tr>
-                          <td>Cal Virgem</td>
-                          <td>${calVirgemKg.toFixed(2)}</td>
-                          <td>kg</td>
-                          <td>${propCalVirgemPercent}</td>
-                      </tr>
-                      ${getCustomMaterialsHTML(customBasicMaterials)}
+                      ${getMaterialsHTML(basicMaterials, true)}
                       <tr>
                           <td><strong>Massa Base Total</strong></td>
                           <td><strong>${massaBaseTotal.toFixed(2)}</strong></td>
@@ -541,31 +477,7 @@ const CalculatorPage: React.FC = () => {
                       </tr>
                   </thead>
                   <tbody>
-                      <tr>
-                          <td>Terra</td>
-                          <td>${terra.toFixed(2)}</td>
-                          <td>L</td>
-                          <td>${propTerraPercent}</td>
-                      </tr>
-                      <tr>
-                          <td>EPS</td>
-                          <td>${eps.toFixed(2)}</td>
-                          <td>L</td>
-                          <td>${propEPSPercent}</td>
-                      </tr>
-                      <tr>
-                          <td>Microfibra de Vidro</td>
-                          <td>${microfibra.toFixed(2)}</td>
-                          <td>g</td>
-                          <td>${propMicrofibraRatio}</td>
-                      </tr>
-                      <tr>
-                          <td>Espuma</td>
-                          <td>${espuma.toFixed(2)}</td>
-                          <td>L</td>
-                          <td>${propEspumaPercent}</td>
-                      </tr>
-                      ${getCustomMaterialsHTML(customAggregates)}
+                      ${getMaterialsHTML(aggregates)}
                   </tbody>
               </table>
           </div>
@@ -582,31 +494,7 @@ const CalculatorPage: React.FC = () => {
                       </tr>
                   </thead>
                   <tbody>
-                      <tr>
-                          <td>Alumínio em pó</td>
-                          <td>${aluminio.toFixed(2)}</td>
-                          <td>g</td>
-                          <td>${propAluminioRatio}</td>
-                      </tr>
-                      <tr>
-                          <td>Soda Cáustica</td>
-                          <td>${soda.toFixed(2)}</td>
-                          <td>ml</td>
-                          <td>${propSodaRatio}</td>
-                      </tr>
-                      <tr>
-                          <td>Sulfato de Sódio</td>
-                          <td>${sulfato.toFixed(2)}</td>
-                          <td>ml</td>
-                          <td>${propSulfatoRatio}</td>
-                      </tr>
-                      <tr>
-                          <td>Água</td>
-                          <td>${agua.toFixed(2)}</td>
-                          <td>L</td>
-                          <td>${propAguaRatio}</td>
-                      </tr>
-                      ${getCustomMaterialsHTML(customAdditives)}
+                      ${getMaterialsHTML(additives)}
                   </tbody>
               </table>
           </div>
@@ -719,42 +607,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
                   </div>
 
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="cimento" className="w-[180px] text-sm text-muted-foreground pl-2">Cimento:</Label>
-                    <Input type="number" id="cimento" value={cimento} min="0" step="0.1" onChange={(e) => setCimento(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propCimentoPercent}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="areia" className="w-[180px] text-sm text-muted-foreground pl-2">Areia:</Label>
-                    <Input type="number" id="areia" value={areia} min="0" step="0.1" onChange={(e) => setAreia(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propAreiaPercent}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="gesso" className="w-[180px] text-sm text-muted-foreground pl-2">Gesso:</Label>
-                    <Input type="number" id="gesso" value={gesso} min="0" step="0.1" onChange={(e) => setGesso(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propGessoPercent}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="filito" className="w-[180px] text-sm text-muted-foreground pl-2">Filito:</Label>
-                    <Input type="number" id="filito" value={filito} min="0" step="0.1" onChange={(e) => setFilito(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propFilitoPercent}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="propCalVirgem" className="w-[180px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
-                  </div>
-
-                  {customBasicMaterials.map(item => (
+                  {basicMaterials.map(item => (
                     <div key={item.id} className="flex items-center py-1">
                       <Label htmlFor={item.id} className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
@@ -763,14 +616,21 @@ const CalculatorPage: React.FC = () => {
                         value={item.value}
                         min="0"
                         step="0.1"
-                        onChange={(e) => setCustomBasicMaterials(prev => prev.map(mat => mat.id === item.id ? { ...mat, value: parseFloat(e.target.value) || 0 } : mat))}
+                        onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
                         className="w-[100px] p-1 border border-input rounded-md text-right"
                       />
                       <span className="ml-2 text-sm text-muted-foreground w-10">{item.unit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion || '-'}</span>
-                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, 'materiaisBasicos')} />
+                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                     </div>
                   ))}
+                  {/* Cal Virgem input is special as its value is calculated */}
+                  <div className="flex items-center py-1">
+                    <Label htmlFor="propCalVirgem" className="w-[180px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
+                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
+                    <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
+                  </div>
                 </div>
               </div>
 
@@ -790,35 +650,7 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="terra" className="w-[180px] text-sm text-muted-foreground pl-2">Terra:</Label>
-                    <Input type="number" id="terra" value={terra} min="0" step="0.1" onChange={(e) => setTerra(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propTerraPercent}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="eps" className="w-[180px] text-sm text-muted-foreground pl-2">EPS:</Label>
-                    <Input type="number" id="eps" value={eps} min="0" step="0.1" onChange={(e) => setEps(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propEPSPercent}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="microfibra" className="w-[180px] text-sm text-muted-foreground pl-2">Microfibra de Vidro:</Label>
-                    <Input type="number" id="microfibra" value={microfibra} min="0" step="0.1" onChange={(e) => setMicrofibra(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">g</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propMicrofibraRatio}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="espuma" className="w-[180px] text-sm text-muted-foreground pl-2">Espuma:</Label>
-                    <Input type="number" id="espuma" value={espuma} min="0" step="0.1" onChange={(e) => setEspuma(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propEspumaPercent}</span>
-                  </div>
-
-                  {customAggregates.map(item => (
+                  {aggregates.map(item => (
                     <div key={item.id} className="flex items-center py-1">
                       <Label htmlFor={item.id} className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
@@ -827,12 +659,12 @@ const CalculatorPage: React.FC = () => {
                         value={item.value}
                         min="0"
                         step="0.1"
-                        onChange={(e) => setCustomAggregates(prev => prev.map(mat => mat.id === item.id ? { ...mat, value: parseFloat(e.target.value) || 0 } : mat))}
+                        onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
                         className="w-[100px] p-1 border border-input rounded-md text-right"
                       />
                       <span className="ml-2 text-sm text-muted-foreground w-10">{item.unit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion || '-'}</span>
-                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, 'agregados')} />
+                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                     </div>
                   ))}
                 </div>
@@ -854,35 +686,7 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="aluminio" className="w-[180px] text-sm text-muted-foreground pl-2">Alumínio em pó:</Label>
-                    <Input type="number" id="aluminio" value={aluminio} min="0" step="0.1" onChange={(e) => setAluminio(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">g</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propAluminioRatio}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="soda" className="w-[180px] text-sm text-muted-foreground pl-2">Soda Cáustica:</Label>
-                    <Input type="number" id="soda" value={soda} min="0" step="0.1" onChange={(e) => setSoda(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">ml</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propSodaRatio}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="sulfato" className="w-[180px] text-sm text-muted-foreground pl-2">Sulfato de Sódio:</Label>
-                    <Input type="number" id="sulfato" value={sulfato} min="0" step="0.1" onChange={(e) => setSulfato(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">ml</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propSulfatoRatio}</span>
-                  </div>
-
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="agua" className="w-[180px] text-sm text-muted-foreground pl-2">Água:</Label>
-                    <Input type="number" id="agua" value={agua} min="0" step="0.1" onChange={(e) => setAgua(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propAguaRatio}</span>
-                  </div>
-
-                  {customAdditives.map(item => (
+                  {additives.map(item => (
                     <div key={item.id} className="flex items-center py-1">
                       <Label htmlFor={item.id} className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
@@ -891,12 +695,12 @@ const CalculatorPage: React.FC = () => {
                         value={item.value}
                         min="0"
                         step="0.1"
-                        onChange={(e) => setCustomAdditives(prev => prev.map(mat => mat.id === item.id ? { ...mat, value: parseFloat(e.target.value) || 0 } : mat))}
+                        onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
                         className="w-[100px] p-1 border border-input rounded-md text-right"
                       />
                       <span className="ml-2 text-sm text-muted-foreground w-10">{item.unit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion || '-'}</span>
-                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, 'aditivos')} />
+                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                     </div>
                   ))}
                 </div>
@@ -910,44 +714,20 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-4">
                 <h4 className="font-medium text-primary mb-2">Materiais Base</h4>
                 <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Cimento:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{cimento.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propCimentoPercent}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Areia:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{areia.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propAreiaPercent}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Gesso:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{gesso.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propGessoPercent}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Filito:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{filito.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propFilitoPercent}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{calVirgemKg.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propCalVirgemPercent}</span>
-                  </div>
-                  {customBasicMaterials.map(item => (
+                  {basicMaterials.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
                       <Label className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <span className="w-[100px] font-medium text-right pr-2">{item.value.toFixed(2)}</span>
                       <span className="text-sm text-muted-foreground w-10">{item.unit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion || '-'}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     </div>
                   ))}
+                  <div className="flex items-center py-1">
+                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
+                    <span className="w-[100px] font-medium text-right pr-2">{calVirgemKg.toFixed(2)}</span>
+                    <span className="text-sm text-muted-foreground w-10">kg</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemProportionDisplay}</span>
+                  </div>
                   <div className="flex items-center py-1 font-medium">
                     <Label className="w-[180px] text-sm text-foreground pl-2">Massa Base Total:</Label>
                     <span className="w-[100px] font-bold text-right pr-2">{massaBaseTotal.toFixed(2)}</span>
@@ -960,36 +740,12 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-4">
                 <h4 className="font-medium text-primary mb-2">Agregados</h4>
                 <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Terra:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{terra.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propTerraPercent}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">EPS:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{eps.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propEPSPercent}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Microfibra de Vidro:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{microfibra.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">g</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propMicrofibraRatio}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Espuma:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{espuma.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propEspumaPercent}</span>
-                  </div>
-                  {customAggregates.map(item => (
+                  {aggregates.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
                       <Label className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <span className="w-[100px] font-medium text-right pr-2">{item.value.toFixed(2)}</span>
                       <span className="text-sm text-muted-foreground w-10">{item.unit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion || '-'}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     </div>
                   ))}
                 </div>
@@ -998,36 +754,12 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-4">
                 <h4 className="font-medium text-primary mb-2">Aditivos e Líquidos</h4>
                 <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Alumínio em pó:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{aluminio.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">g</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propAluminioRatio}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Soda Cáustica:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{soda.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">ml</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propSodaRatio}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Sulfato de Sódio:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{sulfato.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">ml</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propSulfatoRatio}</span>
-                  </div>
-                  <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Água:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{agua.toFixed(2)}</span>
-                    <span className="text-sm text-muted-foreground w-10">L</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{propAguaRatio}</span>
-                  </div>
-                  {customAdditives.map(item => (
+                  {additives.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
                       <Label className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <span className="w-[100px] font-medium text-right pr-2">{item.value.toFixed(2)}</span>
                       <span className="text-sm text-muted-foreground w-10">{item.unit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion || '-'}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     </div>
                   ))}
                 </div>
