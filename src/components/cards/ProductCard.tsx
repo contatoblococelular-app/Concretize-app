@@ -47,8 +47,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <div className="mt-auto flex items-center justify-between">
           <span
             className={cn(
-              "text-3xl font-extrabold leading-none", // Aumentado o tamanho e o peso da fonte
-              isFree ? "text-success" : "text-primary", // Usando text-success para "Grátis"
+              "text-2xl font-bold leading-none", // Ajustado para text-2xl e font-bold
+              isFree ? "text-success" : "text-primary", // Mantendo a cor de destaque para "Grátis"
             )}
           >
             {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
