@@ -47,7 +47,7 @@ const Header: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
         <div className="flex items-center">
           {/* Placeholder for logo image */}
           <img
-            src="https://imgur.com/lsiDvgt"
+            src="https://i.imgur.com/lsiDvgt.png" {/* Link da imagem atualizado */}
             alt="Logo Concreto Celular Pro"
             className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
