@@ -27,6 +27,7 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          dark: "hsl(var(--primary-dark))", // Adicionado primary-dark
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -51,6 +52,14 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        success: { // Adicionado success
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(0 0% 100%)", // Foreground branco para sucesso
+        },
+        warning: { // Adicionado warning
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(208 12% 19%)", // Foreground escuro para aviso
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
