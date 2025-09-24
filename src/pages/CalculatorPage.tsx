@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button"; // Importando o componente Button do shadcn/ui
 import { Redo, FileText, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -579,9 +580,9 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-primary mb-4 sm:mb-0">Informações do Projeto</h2>
             <div className="flex space-x-2">
-              <AppButton variant="outline" onClick={resetForm} className="flex items-center text-sm">
+              <Button variant="outline" onClick={resetForm} className="flex items-center text-sm">
                 <Redo className="mr-1 h-4 w-4" /> Resetar
-              </AppButton>
+              </Button>
               <AppButton onClick={generatePDF} className="flex items-center text-sm">
                 <FileText className="mr-1 h-4 w-4" /> Gerar PDF
               </AppButton>
@@ -630,9 +631,9 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Materiais Básicos</span>
-                  <AppButton variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('materiaisBasicos')}>
+                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('materiaisBasicos')}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
-                  </AppButton>
+                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
@@ -680,9 +681,9 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Agregados</span>
-                  <AppButton variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('agregados')}>
+                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('agregados')}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
-                  </AppButton>
+                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
@@ -716,9 +717,9 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Aditivos e Líquidos</span>
-                  <AppButton variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('aditivos')}>
+                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('aditivos')}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
-                  </AppButton>
+                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
@@ -759,25 +760,25 @@ const CalculatorPage: React.FC = () => {
                     {deletedBasicMaterials.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <AppButton variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
                           <Plus className="h-3 w-3 mr-1" /> Restaurar
-                        </AppButton>
+                        </Button>
                       </div>
                     ))}
                     {deletedAggregates.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <AppButton variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
                           <Plus className="h-3 w-3 mr-1" /> Restaurar
-                        </AppButton>
+                        </Button>
                       </div>
                     ))}
                     {deletedAdditives.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <AppButton variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
                           <Plus className="h-3 w-3 mr-1" /> Restaurar
-                        </AppButton>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -905,9 +906,9 @@ const CalculatorPage: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <AppButton variant="outline" onClick={closeModal}>
+            <Button variant="outline" onClick={closeModal}>
               Cancelar
-            </AppButton>
+            </Button>
             <AppButton onClick={addNewItem}>
               Adicionar
             </AppButton>
