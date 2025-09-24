@@ -31,9 +31,9 @@ const CartModal: React.FC<CartModalProps> = ({
 }) => {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl p-8 animate-[slideIn_0.3s_ease-out]">
+      <DialogContent className="w-[90%] max-w-md p-6 md:max-w-2xl md:p-8 animate-[slideIn_0.3s_ease-out]">
         <DialogHeader>
-          <DialogTitle className="text-3xl font-bold text-foreground">
+          <DialogTitle className="text-2xl font-bold text-foreground md:text-3xl">
             Seu Carrinho de Compras
           </DialogTitle>
         </DialogHeader>
@@ -44,19 +44,19 @@ const CartModal: React.FC<CartModalProps> = ({
             cartItems.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between border-b border-border py-5 transition-all duration-300 ease-in-out hover:bg-primary/5 hover:px-5 hover:rounded-lg hover:mx-[-20px]"
+                className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-border py-4 sm:py-5 transition-all duration-300 ease-in-out hover:bg-primary/5 hover:px-2 sm:hover:px-5 hover:rounded-lg sm:hover:mx-[-20px]"
               >
-                <div className="flex-1">
-                  <div className="mb-2 text-lg font-semibold text-foreground">
+                <div className="flex-1 mb-4 sm:mb-0">
+                  <div className="mb-1 text-base font-semibold text-foreground sm:text-lg">
                     {item.name}
                   </div>
-                  <div className="text-primary font-semibold">
+                  <div className="text-primary font-semibold text-base sm:text-lg">
                     R$ {item.price.toFixed(2).replace(".", ",")}
                   </div>
-                  <div className="mt-4 flex items-center">
+                  <div className="mt-3 flex items-center">
                     <AppButton
                       variant="primary"
-                      className="h-8 w-8 rounded-full p-0 text-lg"
+                      className="h-7 w-7 rounded-full p-0 text-base sm:h-8 sm:w-8 sm:text-lg"
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                     >
                       -
@@ -68,11 +68,11 @@ const CartModal: React.FC<CartModalProps> = ({
                       onChange={(e) =>
                         updateQuantity(item.id, parseInt(e.target.value))
                       }
-                      className="mx-4 w-12 rounded-md border border-input p-1 text-center text-foreground"
+                      className="mx-3 w-10 rounded-md border border-input p-1 text-center text-foreground sm:mx-4 sm:w-12"
                     />
                     <AppButton
                       variant="primary"
-                      className="h-8 w-8 rounded-full p-0 text-lg"
+                      className="h-7 w-7 rounded-full p-0 text-base sm:h-8 sm:w-8 sm:text-lg"
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
                     >
                       +
@@ -81,7 +81,7 @@ const CartModal: React.FC<CartModalProps> = ({
                 </div>
                 <AppButton
                   variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive hover:text-white"
+                  className="border-destructive text-destructive hover:bg-destructive hover:text-white mt-4 sm:mt-0"
                   onClick={() => removeFromCart(item.id)}
                 >
                   Remover
@@ -90,7 +90,7 @@ const CartModal: React.FC<CartModalProps> = ({
             ))
           )}
         </div>
-        <div className="mt-6 border-t-2 border-border pt-5 text-right text-2xl font-bold text-foreground">
+        <div className="mt-6 border-t-2 border-border pt-5 text-right text-xl font-bold text-foreground md:text-2xl">
           Total: R$ <span id="cart-total">{cartTotal.toFixed(2).replace(".", ",")}</span>
         </div>
         <div className="mt-6 flex flex-col gap-4 md:flex-row md:justify-end">
