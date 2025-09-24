@@ -1,26 +1,27 @@
 import React, { useEffect } from "react";
-import HeaderComponent from "@/components/layout/HeaderComponent"; // Import atualizado
+// import HeaderComponent from "@/components/layout/HeaderComponent"; // Removido
 import HeroSection from "@/components/sections/HeroSection";
 import FeaturesSection from "@/components/sections/FeaturesSection";
 import ProductsSection from "@/components/sections/ProductsSection";
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import CTASection from "@/components/sections/CTASection";
 import Footer from "@/components/layout/Footer";
-import CartModal from "@/components/CartModal";
-import { useCart } from "@/hooks/useCart";
+// import CartModal from "@/components/CartModal"; // Removido
+// import { useCart } from "@/hooks/useCart"; // Removido
 
 const Index = () => {
-  const {
-    cart,
-    cartCount,
-    cartTotal,
-    isCartOpen,
-    toggleCart,
-    updateQuantity,
-    removeFromCart,
-    clearCart,
-    checkout,
-  } = useCart();
+  // O hook useCart e o estado do carrinho agora estão no App.tsx
+  // const {
+  //   cart,
+  //   cartCount,
+  //   cartTotal,
+  //   isCartOpen,
+  //   toggleCart,
+  //   updateQuantity,
+  //   removeFromCart,
+  //   clearCart,
+  //   checkout,
+  // } = useCart();
 
   // Add animation on scroll effect
   useEffect(() => {
@@ -59,7 +60,8 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <HeaderComponent cartCount={cartCount} toggleCart={toggleCart} /> {/* Uso atualizado */}
+      {/* HeaderComponent agora é renderizado no App.tsx */}
+      {/* <HeaderComponent cartCount={cartCount} toggleCart={toggleCart} /> */}
       <main>
         <HeroSection />
         <FeaturesSection />
@@ -68,7 +70,8 @@ const Index = () => {
         <CTASection />
       </main>
       <Footer />
-      <CartModal
+      {/* CartModal agora é renderizado no App.tsx */}
+      {/* <CartModal
         isOpen={isCartOpen}
         onClose={toggleCart}
         cartItems={cart}
@@ -77,7 +80,7 @@ const Index = () => {
         removeFromCart={removeFromCart}
         clearCart={clearCart}
         checkout={checkout}
-      />
+      /> */}
     </div>
   );
 };
