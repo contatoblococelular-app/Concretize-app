@@ -44,7 +44,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       <div className="flex flex-grow flex-col p-6">
         <h3 className="mb-2 text-xl font-semibold text-foreground">{title}</h3>
         <p className="mb-4 flex-grow text-muted-foreground">{description}</p>
-        <div className="mt-auto flex flex-col items-center gap-4"> {/* Alterado para flex-col e items-center, adicionado gap */}
+        <div className="mt-auto flex flex-col items-center gap-4">
           <span
             className={cn(
               "text-2xl font-bold leading-none",
@@ -53,12 +53,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
           >
             {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
           </span>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={onViewDetails}>
+          <div className="flex w-full gap-2"> {/* Adicionado w-full para o contêiner dos botões */}
+            <Button variant="outline" onClick={onViewDetails} className="flex-1"> {/* Adicionado flex-1 para os botões */}
               Ver Detalhes
             </Button>
             {!isFree && (
-              <Button onClick={onAddToCart}>Adicionar ao Carrinho</Button>
+              <Button onClick={onAddToCart} className="flex-1"> {/* Adicionado flex-1 para os botões */}
+                Adicionar ao Carrinho
+              </Button>
             )}
           </div>
         </div>
