@@ -1,28 +1,12 @@
 import React, { useEffect } from "react";
-// import HeaderComponent from "@/components/layout/HeaderComponent"; // Removido
 import HeroSection from "@/components/sections/HeroSection";
 import FeaturesSection from "@/components/sections/FeaturesSection";
 import ProductsSection from "@/components/sections/ProductsSection";
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import CTASection from "@/components/sections/CTASection";
 import Footer from "@/components/layout/Footer";
-// import CartModal from "@/components/CartModal"; // Removido
-// import { useCart } from "@/hooks/useCart"; // Removido
 
 const Index = () => {
-  // O hook useCart e o estado do carrinho agora estão no App.tsx
-  // const {
-  //   cart,
-  //   cartCount,
-  //   cartTotal,
-  //   isCartOpen,
-  //   toggleCart,
-  //   updateQuantity,
-  //   removeFromCart,
-  //   clearCart,
-  //   checkout,
-  // } = useCart();
-
   // Add animation on scroll effect
   useEffect(() => {
     const observerOptions = {
@@ -60,27 +44,14 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* HeaderComponent agora é renderizado no App.tsx */}
-      {/* <HeaderComponent cartCount={cartCount} toggleCart={toggleCart} /> */}
       <main>
         <HeroSection />
+        <ProductsSection /> {/* ProductsSection agora vem antes de FeaturesSection */}
         <FeaturesSection />
-        <ProductsSection />
         <TestimonialsSection />
         <CTASection />
       </main>
       <Footer />
-      {/* CartModal agora é renderizado no App.tsx */}
-      {/* <CartModal
-        isOpen={isCartOpen}
-        onClose={toggleCart}
-        cartItems={cart}
-        cartTotal={cartTotal}
-        updateQuantity={updateQuantity}
-        removeFromCart={removeFromCart}
-        clearCart={clearCart}
-        checkout={checkout}
-      /> */}
     </div>
   );
 };
