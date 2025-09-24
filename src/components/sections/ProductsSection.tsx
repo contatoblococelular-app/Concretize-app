@@ -1,6 +1,6 @@
 import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
-import { GraduationCap, Calculator, FileText, Video, FlaskConical } from "lucide-react"; // Importando FlaskConical
+import { GraduationCap, Calculator, Video, FlaskConical } from "lucide-react"; // Removendo FileText
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
 
@@ -51,15 +51,7 @@ const ProductsSection: React.FC = () => {
             onViewDetails={() => console.log("Curso em breve")} // Ação para 'Em Breve'
             bgColorClass="bg-green-600" // Cor de fundo personalizada
           />
-          <ProductCard
-            icon={FileText}
-            title="E-book de Receitas Avançadas"
-            description="Receitas exclusivas para diferentes aplicações e condições climáticas"
-            price={0.0} // Alterado para 0.0
-            badge="Em Breve" // Alterado para Em Breve
-            onViewDetails={() => console.log("E-book em breve")} // Ação para 'Em Breve'
-            bgColorClass="bg-purple-600" // Cor de fundo personalizada
-          />
+          {/* E-book de Receitas Avançadas REMOVIDO */}
           <ProductCard
             icon={Video}
             title="Biblioteca de Vídeos Técnicos"
