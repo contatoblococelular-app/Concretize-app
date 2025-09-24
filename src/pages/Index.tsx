@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import Header from "@/components/layout/Header";
+import HeaderComponent from "@/components/layout/HeaderComponent"; // Import atualizado
 import HeroSection from "@/components/sections/HeroSection";
 import FeaturesSection from "@/components/sections/FeaturesSection";
 import ProductsSection from "@/components/sections/ProductsSection";
@@ -59,7 +59,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Header cartCount={cartCount} toggleCart={toggleCart} />
+      <HeaderComponent cartCount={cartCount} toggleCart={toggleCart} /> {/* Uso atualizado */}
       <main>
         <HeroSection />
         <FeaturesSection />

@@ -9,7 +9,7 @@ interface HeaderProps {
   toggleCart: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
+const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   const [scrolled, setScrolled] = React.useState(false);
   const isMobile = useIsMobile();
 
@@ -47,7 +47,7 @@ const Header: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
         <div className="flex items-center">
           {/* Placeholder for logo image */}
           <img
-            src="https://i.imgur.com/lsiDvgt.png" {/* Link da imagem atualizado */}
+            src="https://i.imgur.com/lsiDvgt.png"
             alt="Logo Concreto Celular Pro"
             className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
@@ -135,4 +135,4 @@ const Header: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   );
 };
 
-export default Header;
+export default HeaderComponent;
