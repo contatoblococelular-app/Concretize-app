@@ -1,6 +1,6 @@
 import React from "react";
+import { Button } from "@/components/ui/button";
 import { LucideIcon } from "lucide-react";
-import AppButton from "@/components/AppButton";
 import { cn } from "@/lib/utils";
 
 interface ProductCardProps {
@@ -9,55 +9,53 @@ interface ProductCardProps {
   description: string;
   price: number;
   badge?: string;
-  onAddToCart?: () => void; // Tornando opcional
+  onAddToCart?: () => void;
   onViewDetails: () => void;
-  className?: string;
+  bgColorClass?: string; // Nova prop para a cor de fundo do ícone
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
-  icon: Icon,
+  icon: IconComponent,
   title,
   description,
   price,
   badge,
   onAddToCart,
   onViewDetails,
-  className,
+  bgColorClass = "bg-primary", // Cor padrão se não for fornecida
 }) => {
-  // SVG background for product image
-  const productImgSvg = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><g fill="none" stroke="rgba(255, 255, 255, 0.1)" stroke-width="1"><circle cx="30" cy="30" r="5" fill="rgba(255, 255, 255, 0.1)"/><circle cx="70" cy="30" r="5" fill="rgba(255, 255, 255, 0.1)"/><circle cx="50" cy="50" r="6" fill="rgba(255, 255, 255, 0.15)"/><circle cx="30" cy="70" r="5" fill="rgba(255, 255, 255, 0.1)"/><circle cx="70" cy="70" r="5" fill="rgba(255, 255, 255, 0.1)"/><line x1="30" y1="30" x2="50" y2="50"/><line x1="70" y1="30" x2="50" y2="50"/><line x1="50" y1="50" x2="30" y2="70"/><line x1="50" y1="50" x2="70" y2="70"/><line x1="30" y1="30" x2="70" y2="30"/><line x1="30" y1="70" x2="70" y2="70"/></g></svg>')`;
+  const isFree = price === 0;
 
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-2xl bg-white shadow-md transition-all duration-300 ease-in-out hover:-translate-y-2 hover:shadow-lg",
-        className,
-      )}
-    >
+    <div className="product-card flex flex-col overflow-hidden rounded-lg border bg-card shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-xl">
       {badge && (
-        <span className="absolute right-5 top-5 z-10 rounded-full bg-destructive px-3 py-1 text-xs font-semibold text-white">
+        <span className="absolute right-0 top-0 rounded-bl-lg bg-primary px-3 py-1 text-xs font-semibold uppercase text-primary-foreground">
           {badge}
         </span>
       )}
-      <div
-        className="relative flex h-52 items-center justify-center bg-gradient-to-br from-primary to-primary-dark text-6xl text-white"
-        style={{ backgroundImage: productImgSvg, backgroundSize: "100px 100px" }}
+      <div // <-- EDIT HERE
+        className={cn(
+          "relative flex h-52 items-center justify-center text-6xl text-white",
+          bgColorClass, // Usando a nova prop para a cor de fundo
+        )}
       >
-        <Icon size={64} />
+        {IconComponent && <IconComponent className="h-24 w-24" />} {/* Ícone maior */}
       </div>
-      <div className="p-8">
-        <h3 className="mb-4 text-xl font-semibold text-foreground">{title}</h3>
-        <p className="mb-6 text-muted-foreground">{description}</p>
-        <div className="mb-6 text-3xl font-bold text-primary">
-          {price === 0 ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
-        </div>
-        <div className="flex flex-col gap-4 md:flex-row">
-          {onAddToCart && ( // Renderiza o botão apenas se onAddToCart for fornecido
-            <AppButton onClick={onAddToCart}>Adicionar ao Carrinho</AppButton>
-          )}
-          <AppButton variant={onAddToCart ? "outline" : "primary"} onClick={onViewDetails}>
-            Ver Detalhes
-          </AppButton>
+      <div className="flex flex-grow flex-col p-6">
+        <h3 className="mb-2 text-xl font-semibold text-foreground">{title}</h3>
+        <p className="mb-4 flex-grow text-muted-foreground">{description}</p>
+        <div className="mt-auto flex items-center justify-between">
+          <span className="text-2xl font-bold text-primary">
+            {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
+          </span>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onViewDetails}>
+              Ver Detalhes
+            </Button>
+            {!isFree && (
+              <Button onClick={onAddToCart}>Adicionar ao Carrinho</Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
