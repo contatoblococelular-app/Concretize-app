@@ -98,8 +98,29 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "float": "float 6s ease-in-out infinite", // Ensure float animation is defined
+        "fadeInUp": "fadeInUp 1s ease", // Ensure fadeInUp animation is defined
+        "slideIn": "slideIn 0.3s ease", // Ensure slideIn animation is defined
+        "slideInRight": "slideInRight 0.3s ease", // Ensure slideInRight animation is defined
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    function ({ addUtilities }: any) {
+      const newUtilities = {
+        ".animation-delay-0s": {
+          "animation-delay": "0s",
+        },
+        ".animation-delay-1s": {
+          "animation-delay": "1s",
+        },
+        ".animation-delay-2s": {
+          "animation-delay": "2s",
+        },
+        // Adicione mais atrasos se necessário
+      };
+      addUtilities(newUtilities, ["responsive", "hover"]);
+    },
+  ],
 } satisfies Config;
