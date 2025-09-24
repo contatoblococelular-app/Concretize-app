@@ -53,12 +53,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
           >
             {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
           </span>
-          <div className="flex w-full gap-2"> {/* Adicionado w-full para o contêiner dos botões */}
-            <Button variant="outline" onClick={onViewDetails} className="flex-1"> {/* Adicionado flex-1 para os botões */}
+          <div className="flex flex-col w-full gap-2"> {/* Alterado para flex-col */}
+            <Button variant="outline" onClick={onViewDetails} className="w-full"> {/* Alterado para w-full */}
               Ver Detalhes
             </Button>
             {!isFree && (
-              <Button onClick={onAddToCart} className="flex-1"> {/* Adicionado flex-1 para os botões */}
+              <Button onClick={onAddToCart} className="w-full"> {/* Alterado para w-full */}
                 Adicionar ao Carrinho
               </Button>
             )}
