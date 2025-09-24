@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, Plus, X, Save } from "lucide-react"; // Importando o ícone Save
+import { Redo, FileText, Plus, X, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Define interfaces for all materials
@@ -385,6 +385,25 @@ const CalculatorPage: React.FC = () => {
     alert(`Traço "${projectName}" salvo com sucesso!`);
     resetForm(); // Reset the form after saving
   };
+
+  const loadTrace = useCallback((trace: SavedTrace) => {
+    setProjectName(trace.projectName);
+    setProjectDate(trace.projectDate);
+    setFormSize(trace.formSize);
+    setBasicMaterials(trace.basicMaterials);
+    setCalVirgemProp(trace.calVirgemProp);
+    setAggregates(trace.aggregates);
+    setAdditives(trace.additives);
+    // The useEffects for calculateCalVirgem and calculateTrace will run automatically
+    // after state updates, ensuring proportions are recalculated.
+  }, []);
+
+  const deleteSavedTrace = useCallback((idToDelete: string) => {
+    const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
+    setSavedTraces(updatedTraces);
+    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    alert("Traço salvo excluído com sucesso!");
+  }, [savedTraces]);
 
   // PDF Generation
   const generatePDF = () => {
@@ -929,6 +948,36 @@ const CalculatorPage: React.FC = () => {
                   <p className="text-lg font-semibold">1 : <span id="resumoPropAreia">{resumoPropAreia}</span> : <span id="resumoPropGesso">{resumoPropGesso}</span> : <span id="resumoPropFilito">{resumoPropFilito}</span></p>
                   <p className="text-xs text-muted-foreground">(Cimento : Areia : Gesso : Filito)</p>
                 </div>
+              </div>
+
+              {/* Nova seção para Traços Salvos */}
+              <div className="mt-6 p-3 bg-card rounded-lg border border-border">
+                <h4 className="font-medium text-primary mb-2">Traços Salvos</h4>
+                {savedTraces.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center">Nenhum traço salvo ainda.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    {savedTraces.map((trace) => (
+                      <div key={trace.id} className="relative group">
+                        <Button
+                          variant="secondary"
+                          className="flex items-center gap-1 pr-2 py-1 h-auto text-sm"
+                          onClick={() => loadTrace(trace)}
+                        >
+                          {trace.projectName}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                          onClick={() => deleteSavedTrace(trace.id)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
