@@ -29,7 +29,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div className="product-card relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-xl">
       {badge && (
-        <span className="absolute right-0 top-0 rounded-bl-lg bg-primary px-3 py-1 text-xs font-semibold uppercase text-primary-foreground">
+        <span className="absolute right-5 top-5 z-10 rounded-full bg-destructive px-3 py-1 text-xs font-semibold text-white">
           {badge}
         </span>
       )}
