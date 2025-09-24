@@ -44,11 +44,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
       <div className="flex flex-grow flex-col p-6">
         <h3 className="mb-2 text-xl font-semibold text-foreground">{title}</h3>
         <p className="mb-4 flex-grow text-muted-foreground">{description}</p>
-        <div className="mt-auto flex items-center justify-between">
+        <div className="mt-auto flex flex-col items-center gap-4"> {/* Alterado para flex-col e items-center, adicionado gap */}
           <span
             className={cn(
-              "text-2xl font-bold leading-none", // Ajustado para text-2xl e font-bold
-              isFree ? "text-success" : "text-primary", // Mantendo a cor de destaque para "Grátis"
+              "text-2xl font-bold leading-none",
+              isFree ? "text-success" : "text-primary",
             )}
           >
             {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
