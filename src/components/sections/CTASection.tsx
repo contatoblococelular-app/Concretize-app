@@ -1,5 +1,6 @@
 import React from "react";
 import AppButton from "@/components/AppButton";
+import WhatsAppButton from "@/components/WhatsAppButton"; // Importando o novo componente
 
 const CTASection: React.FC = () => {
   // SVG background for CTA section
@@ -32,9 +33,14 @@ const CTASection: React.FC = () => {
           Adquira agora nosso curso completo e as ferramentas digitais
           especializadas
         </p>
-        <AppButton onClick={() => smoothScroll("products")}>
-          Garanta seu Acesso
-        </AppButton>
+        <div className="flex flex-col items-center justify-center gap-4 md:flex-row"> {/* Adicionado flexbox para alinhar botões */}
+          <AppButton onClick={() => smoothScroll("products")}>
+            Garanta seu Acesso
+          </AppButton>
+          <WhatsAppButton link="https://chat.whatsapp.com/F0MLkuM57KfL3bp3CVjrgt">
+            Entrar no Grupo de Estudos
+          </WhatsAppButton>
+        </div>
       </div>
     </section>
   );
