@@ -42,11 +42,11 @@ const HeroSection: React.FC = () => {
           qualidade
         </p>
         <div className="flex flex-col items-center justify-center gap-4 md:flex-row">
-          <AppButton onClick={() => smoothScroll("products")}>
+          <AppButton variant="light" onClick={() => smoothScroll("products")}>
             Explorar Produtos
           </AppButton>
           <AppButton
-            variant="outline"
+            variant="light" // Usando a nova variante 'light'
             onClick={() => smoothScroll("features")}
           >
             Conheça as Vantagens
