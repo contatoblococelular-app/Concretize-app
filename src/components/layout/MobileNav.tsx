@@ -82,11 +82,13 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
             Contato
           </a>
           <div className="relative mt-4 cursor-pointer text-xl text-muted-foreground transition-colors hover:text-primary flex items-center gap-2" onClick={() => { toggleCart(); setIsOpen(false); }}>
-            <ShoppingCart className="h-6 w-6" />
+            <div className="relative"> {/* Adicionado um div relativo para posicionar o badge */}
+              <ShoppingCart className="h-6 w-6" />
+              <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white">
+                {cartCount}
+              </span>
+            </div>
             <span className="text-lg font-medium">Carrinho</span>
-            <span className="absolute left-5 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white">
-              {cartCount}
-            </span>
           </div>
         </nav>
       </SheetContent>
