@@ -19,6 +19,28 @@ interface Material {
   proportion: string; // Calculated proportion for display
 }
 
+// Initial default materials (constants for easy reset)
+const initialBasicMaterials: Material[] = [
+  { id: 'cimento', name: 'Cimento', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+  { id: 'areia', name: 'Areia', value: 12.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+  { id: 'gesso', name: 'Gesso', value: 7.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+  { id: 'filito', name: 'Filito', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
+];
+
+const initialAggregates: Material[] = [
+  { id: 'terra', name: 'Terra', value: 2.1, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+  { id: 'eps', name: 'EPS', value: 1.05, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+  { id: 'microfibra', name: 'Microfibra de Vidro', value: 5, unit: 'g', type: 'agregados', isDefault: true, proportion: '0.00 g/kg' },
+  { id: 'espuma', name: 'Espuma', value: 3.15, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
+];
+
+const initialAdditives: Material[] = [
+  { id: 'aluminio', name: 'Alumínio em pó', value: 10, unit: 'g', type: 'aditivos', isDefault: true, proportion: '0.00 g/kg' },
+  { id: 'soda', name: 'Soda Cáustica', value: 25, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
+  { id: 'sulfato', name: 'Sulfato de Sódio', value: 15, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
+  { id: 'agua', name: 'Água', value: 19, unit: 'L', type: 'aditivos', isDefault: true, proportion: '0.00 L/kg' },
+];
+
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
 
@@ -28,31 +50,18 @@ const CalculatorPage: React.FC = () => {
   const [formSize, setFormSize] = useState<number>(21);
 
   // Material States (now unified)
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>([
-    { id: 'cimento', name: 'Cimento', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-    { id: 'areia', name: 'Areia', value: 12.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-    { id: 'gesso', name: 'Gesso', value: 7.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-    { id: 'filito', name: 'Filito', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-    // Cal Virgem is special, its value is calculated based on proportion, so it's not directly in this list
-  ]);
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>(initialBasicMaterials);
   const [calVirgemProp, setCalVirgemProp] = useState<number>(1.64); // Proportion in %
   const [calVirgemKg, setCalVirgemKg] = useState<number>(0); // Calculated kg for Cal Virgem
   const [calVirgemProportionDisplay, setCalVirgemProportionDisplay] = useState<string>('0.00%');
 
+  const [aggregates, setAggregates] = useState<Material[]>(initialAggregates);
+  const [additives, setAdditives] = useState<Material[]>(initialAdditives);
 
-  const [aggregates, setAggregates] = useState<Material[]>([
-    { id: 'terra', name: 'Terra', value: 2.1, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-    { id: 'eps', name: 'EPS', value: 1.05, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-    { id: 'microfibra', name: 'Microfibra de Vidro', value: 5, unit: 'g', type: 'agregados', isDefault: true, proportion: '0.00 g/kg' },
-    { id: 'espuma', name: 'Espuma', value: 3.15, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-  ]);
-
-  const [additives, setAdditives] = useState<Material[]>([
-    { id: 'aluminio', name: 'Alumínio em pó', value: 10, unit: 'g', type: 'aditivos', isDefault: true, proportion: '0.00 g/kg' },
-    { id: 'soda', name: 'Soda Cáustica', value: 25, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
-    { id: 'sulfato', name: 'Sulfato de Sódio', value: 15, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
-    { id: 'agua', name: 'Água', value: 19, unit: 'L', type: 'aditivos', isDefault: true, proportion: '0.00 L/kg' },
-  ]);
+  // Deleted Materials State
+  const [deletedBasicMaterials, setDeletedBasicMaterials] = useState<Material[]>([]);
+  const [deletedAggregates, setDeletedAggregates] = useState<Material[]>([]);
+  const [deletedAdditives, setDeletedAdditives] = useState<Material[]>([]);
 
   // Calculated Totals
   const [massaBaseTotal, setMassaBaseTotal] = useState<number>(0);
@@ -90,7 +99,7 @@ const CalculatorPage: React.FC = () => {
     const filitoVal = basicMaterials.find(item => item.id === 'filito')?.value || 0;
 
     let otherBasicMaterialsSum = 0;
-    basicMaterials.filter(item => !item.isDefault).forEach(item => { // Sum only custom basic materials
+    basicMaterials.filter(item => !item.isDefault && item.id !== 'cimento' && item.id !== 'areia' && item.id !== 'gesso' && item.id !== 'filito').forEach(item => {
       otherBasicMaterialsSum += item.value;
     });
 
@@ -185,27 +194,15 @@ const CalculatorPage: React.FC = () => {
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
 
-    setBasicMaterials([
-      { id: 'cimento', name: 'Cimento', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-      { id: 'areia', name: 'Areia', value: 12.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-      { id: 'gesso', name: 'Gesso', value: 7.5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-      { id: 'filito', name: 'Filito', value: 5, unit: 'kg', type: 'materiaisBasicos', isDefault: true, proportion: '0.00%' },
-    ]);
+    setBasicMaterials([...initialBasicMaterials]); // Restore initial defaults
     setCalVirgemProp(1.64);
 
-    setAggregates([
-      { id: 'terra', name: 'Terra', value: 2.1, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-      { id: 'eps', name: 'EPS', value: 1.05, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-      { id: 'microfibra', name: 'Microfibra de Vidro', value: 5, unit: 'g', type: 'agregados', isDefault: true, proportion: '0.00 g/kg' },
-      { id: 'espuma', name: 'Espuma', value: 3.15, unit: 'L', type: 'agregados', isDefault: true, proportion: '0.00%' },
-    ]);
+    setAggregates([...initialAggregates]); // Restore initial defaults
+    setAdditives([...initialAdditives]); // Restore initial defaults
 
-    setAdditives([
-      { id: 'aluminio', name: 'Alumínio em pó', value: 10, unit: 'g', type: 'aditivos', isDefault: true, proportion: '0.00 g/kg' },
-      { id: 'soda', name: 'Soda Cáustica', value: 25, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
-      { id: 'sulfato', name: 'Sulfato de Sódio', value: 15, unit: 'ml', type: 'aditivos', isDefault: true, proportion: '0.00 ml/kg' },
-      { id: 'agua', name: 'Água', value: 19, unit: 'L', type: 'aditivos', isDefault: true, proportion: '0.00 L/kg' },
-    ]);
+    setDeletedBasicMaterials([]); // Clear deleted materials
+    setDeletedAggregates([]);
+    setDeletedAdditives([]);
   };
 
   // Modal Handlers
@@ -273,11 +270,57 @@ const CalculatorPage: React.FC = () => {
 
   const removeItem = (idToRemove: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
     if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
+      setBasicMaterials(prev => {
+        const itemToRemove = prev.find(item => item.id === idToRemove);
+        if (itemToRemove) {
+          setDeletedBasicMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
+        }
+        return prev.filter(item => item.id !== idToRemove);
+      });
     } else if (type === 'agregados') {
-      setAggregates(prev => prev.filter(item => item.id !== idToRemove));
+      setAggregates(prev => {
+        const itemToRemove = prev.find(item => item.id === idToRemove);
+        if (itemToRemove) {
+          setDeletedAggregates(deletedPrev => [...deletedPrev, itemToRemove]);
+        }
+        return prev.filter(item => item.id !== idToRemove);
+      });
     } else if (type === 'aditivos') {
-      setAdditives(prev => prev.filter(item => item.id !== idToRemove));
+      setAdditives(prev => {
+        const itemToRemove = prev.find(item => item.id === idToRemove);
+        if (itemToRemove) {
+          setDeletedAdditives(deletedPrev => [...deletedPrev, itemToRemove]);
+        }
+        return prev.filter(item => item.id !== idToRemove);
+      });
+    }
+  };
+
+  const restoreItem = (idToRestore: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
+    if (type === 'materiaisBasicos') {
+      setDeletedBasicMaterials(prev => {
+        const itemToRestore = prev.find(item => item.id === idToRestore);
+        if (itemToRestore) {
+          setBasicMaterials(activePrev => [...activePrev, { ...itemToRestore, proportion: '0.00%' }]); // Reset proportion on restore
+        }
+        return prev.filter(item => item.id !== idToRestore);
+      });
+    } else if (type === 'agregados') {
+      setDeletedAggregates(prev => {
+        const itemToRestore = prev.find(item => item.id === idToRestore);
+        if (itemToRestore) {
+          setAggregates(activePrev => [...activePrev, { ...itemToRestore, proportion: '0.00%' }]);
+        }
+        return prev.filter(item => item.id !== idToRestore);
+      });
+    } else if (type === 'aditivos') {
+      setDeletedAdditives(prev => {
+        const itemToRestore = prev.find(item => item.id === idToRestore);
+        if (itemToRestore) {
+          setAdditives(activePrev => [...activePrev, { ...itemToRestore, proportion: '0.00%' }]);
+        }
+        return prev.filter(item => item.id !== idToRestore);
+      });
     }
   };
 
@@ -587,7 +630,7 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Materiais Básicos</span>
-                  <AppButton variant="outline" className="add-btn text-xs h-auto py-1 px-2" onClick={() => openModal('materiaisBasicos')}>
+                  <AppButton variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('materiaisBasicos')}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
                   </AppButton>
                 </div>
@@ -637,7 +680,7 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Agregados</span>
-                  <AppButton variant="outline" className="add-btn text-xs h-auto py-1 px-2" onClick={() => openModal('agregados')}>
+                  <AppButton variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('agregados')}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
                   </AppButton>
                 </div>
@@ -673,7 +716,7 @@ const CalculatorPage: React.FC = () => {
               <div className="mb-6">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Aditivos e Líquidos</span>
-                  <AppButton variant="outline" className="add-btn text-xs h-auto py-1 px-2" onClick={() => openModal('aditivos')}>
+                  <AppButton variant="outline" className="px-3 py-1 text-sm" onClick={() => openModal('aditivos')}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
                   </AppButton>
                 </div>
@@ -705,6 +748,41 @@ const CalculatorPage: React.FC = () => {
                   ))}
                 </div>
               </div>
+
+              {/* Section for Deleted Materials */}
+              {(deletedBasicMaterials.length > 0 || deletedAggregates.length > 0 || deletedAdditives.length > 0) && (
+                <div className="mb-6">
+                  <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
+                    <span>Materiais Excluídos</span>
+                  </div>
+                  <div className="space-y-1">
+                    {deletedBasicMaterials.map(item => (
+                      <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
+                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
+                        <AppButton variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                          <Plus className="h-3 w-3 mr-1" /> Restaurar
+                        </AppButton>
+                      </div>
+                    ))}
+                    {deletedAggregates.map(item => (
+                      <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
+                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
+                        <AppButton variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                          <Plus className="h-3 w-3 mr-1" /> Restaurar
+                        </AppButton>
+                      </div>
+                    ))}
+                    {deletedAdditives.map(item => (
+                      <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
+                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
+                        <AppButton variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                          <Plus className="h-3 w-3 mr-1" /> Restaurar
+                        </AppButton>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Coluna da direita - Resultados */}
