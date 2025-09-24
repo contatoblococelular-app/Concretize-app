@@ -33,7 +33,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           {badge}
         </span>
       )}
-      <div // <-- EDIT HERE
+      <div
         className={cn(
           "relative flex h-52 items-center justify-center text-6xl text-white",
           bgColorClass, // Usando a nova prop para a cor de fundo
@@ -45,7 +45,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <h3 className="mb-2 text-xl font-semibold text-foreground">{title}</h3>
         <p className="mb-4 flex-grow text-muted-foreground">{description}</p>
         <div className="mt-auto flex items-center justify-between">
-          <span className="text-2xl font-bold text-primary">
+          <span
+            className={cn(
+              "text-3xl font-extrabold leading-none", // Aumentado o tamanho e o peso da fonte
+              isFree ? "text-success" : "text-primary", // Usando text-success para "Grátis"
+            )}
+          >
             {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
           </span>
           <div className="flex gap-2">
