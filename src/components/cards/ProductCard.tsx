@@ -9,7 +9,7 @@ interface ProductCardProps {
   description: string;
   price: number;
   badge?: string;
-  onAddToCart: () => void;
+  onAddToCart?: () => void; // Tornando opcional
   onViewDetails: () => void;
   className?: string;
 }
@@ -49,11 +49,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <h3 className="mb-4 text-xl font-semibold text-foreground">{title}</h3>
         <p className="mb-6 text-muted-foreground">{description}</p>
         <div className="mb-6 text-3xl font-bold text-primary">
-          R$ {price.toFixed(2).replace(".", ",")}
+          {price === 0 ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
         </div>
         <div className="flex flex-col gap-4 md:flex-row">
-          <AppButton onClick={onAddToCart}>Adicionar ao Carrinho</AppButton>
-          <AppButton variant="outline" onClick={onViewDetails}>
+          {onAddToCart && ( // Renderiza o botão apenas se onAddToCart for fornecido
+            <AppButton onClick={onAddToCart}>Adicionar ao Carrinho</AppButton>
+          )}
+          <AppButton variant={onAddToCart ? "outline" : "primary"} onClick={onViewDetails}>
             Ver Detalhes
           </AppButton>
         </div>

@@ -2,9 +2,11 @@ import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
 import { GraduationCap, Calculator, FileText, Video } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
+import { useNavigate } from "react-router-dom"; // Importando useNavigate
 
 const ProductsSection: React.FC = () => {
   const { addToCart } = useCart();
+  const navigate = useNavigate(); // Inicializando useNavigate
 
   // SVG background for products section
   const chemicalBgAltSvg = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><g fill="none" stroke="rgba(105, 103, 244, 0.1)" stroke-width="1.5"><circle cx="100" cy="100" r="12" fill="rgba(105, 103, 244, 0.15)"/><circle cx="200" cy="100" r="10" fill="rgba(105, 103, 244, 0.12)"/><circle cx="150" cy="180" r="14" fill="rgba(105, 103, 244, 0.18)"/><circle cx="80" cy="200" r="9" fill="rgba(105, 103, 244, 0.12)"/><circle cx="220" cy="200" r="11" fill="rgba(105, 103, 244, 0.14)"/><line x1="100" y1="100" x2="200" y2="100"/><line x1="200" y1="100" x2="150" y2="180"/><line x1="150" y1="180" x2="80" y2="200"/><line x1="150" y1="180" x2="220" y2="200"/><line x1="100" y1="100" x2="150" y2="180"/><line x1="200" y1="100" x2="220" y2="200"/><line x1="100" y1="100" x2="80" y2="200"/></g></svg>')`;
@@ -29,6 +31,16 @@ const ProductsSection: React.FC = () => {
           </p>
         </div>
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+          {/* Calculadora de Dosagem Digital - AGORA É O PRIMEIRO E GRATUITO */}
+          <ProductCard
+            icon={Calculator}
+            title="Calculadora de Dosagem Digital"
+            description="Ferramenta exclusiva para calcular a dosagem perfeita dos materiais para diferentes resistências"
+            price={0.0} // Gratuito
+            badge="Grátis" // Adicionando badge de Grátis
+            onViewDetails={() => navigate("/calculator")} // Redireciona para a nova página
+            // onAddToCart removido, pois é gratuito
+          />
           <ProductCard
             icon={GraduationCap}
             title="Curso Completo de Concreto Celular"
@@ -39,16 +51,6 @@ const ProductsSection: React.FC = () => {
               addToCart("curso", "Curso Completo de Concreto Celular", 297.0)
             }
             onViewDetails={() => console.log("Ver detalhes do curso")}
-          />
-          <ProductCard
-            icon={Calculator}
-            title="Calculadora de Dosagem Digital"
-            description="Ferramenta exclusiva para calcular a dosagem perfeita dos materiais para diferentes resistências"
-            price={97.0}
-            onAddToCart={() =>
-              addToCart("calculadora", "Calculadora de Dosagem Digital", 97.0)
-            }
-            onViewDetails={() => console.log("Ver detalhes da calculadora")}
           />
           <ProductCard
             icon={FileText}
