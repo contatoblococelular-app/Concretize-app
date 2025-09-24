@@ -25,6 +25,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   bgColorClass = "bg-primary", // Cor padrão se não for fornecida
 }) => {
   const isFree = price === 0;
+  const isComingSoon = badge === "Em Breve";
 
   return (
     <div className="product-card relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-xl">
@@ -48,16 +49,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <span
             className={cn(
               "text-2xl font-bold leading-none",
-              isFree ? "text-success" : "text-primary",
+              isComingSoon ? "text-muted-foreground" : (isFree ? "text-success" : "text-primary"),
             )}
           >
-            {isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`}
+            {isComingSoon ? "Em Breve" : (isFree ? "Grátis" : `R$ ${price.toFixed(2).replace(".", ",")}`)}
           </span>
           <div className="flex flex-col w-full gap-2"> {/* Alterado para flex-col */}
             <Button variant="outline" onClick={onViewDetails} className="w-full"> {/* Alterado para w-full */}
               Ver Detalhes
             </Button>
-            {!isFree && (
+            {!isFree && !isComingSoon && ( // O botão "Adicionar ao Carrinho" só aparece se não for gratuito e não for 'Em Breve'
               <Button onClick={onAddToCart} className="w-full"> {/* Alterado para w-full */}
                 Adicionar ao Carrinho
               </Button>

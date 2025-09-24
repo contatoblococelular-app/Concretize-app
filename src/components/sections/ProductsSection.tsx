@@ -46,35 +46,27 @@ const ProductsSection: React.FC = () => {
             icon={GraduationCap}
             title="Curso Completo de Concreto Celular"
             description="Aprenda todo o processo de fabricação, desde a seleção de materiais até a produção em escala industrial"
-            price={297.0}
-            badge="Mais Vendido"
-            onAddToCart={() =>
-              addToCart("curso", "Curso Completo de Concreto Celular", 297.0)
-            }
-            onViewDetails={() => console.log("Ver detalhes do curso")}
+            price={0.0} // Alterado para 0.0
+            badge="Em Breve" // Alterado para Em Breve
+            onViewDetails={() => console.log("Curso em breve")} // Ação para 'Em Breve'
             bgColorClass="bg-green-600" // Cor de fundo personalizada
           />
           <ProductCard
             icon={FileText}
             title="E-book de Receitas Avançadas"
             description="Receitas exclusivas para diferentes aplicações e condições climáticas"
-            price={47.0}
-            badge="Novo"
-            onAddToCart={() =>
-              addToCart("ebook", "E-book de Receitas Avançadas", 47.0)
-            }
-            onViewDetails={() => console.log("Ver detalhes do e-book")}
+            price={0.0} // Alterado para 0.0
+            badge="Em Breve" // Alterado para Em Breve
+            onViewDetails={() => console.log("E-book em breve")} // Ação para 'Em Breve'
             bgColorClass="bg-purple-600" // Cor de fundo personalizada
           />
           <ProductCard
             icon={Video}
             title="Biblioteca de Vídeos Técnicos"
             description="Acesso a vídeos detalhados mostrando cada etapa do processo produtivo"
-            price={127.0}
-            onAddToCart={() =>
-              addToCart("videos", "Biblioteca de Vídeos Técnicos", 127.0)
-            }
-            onViewDetails={() => console.log("Ver detalhes da biblioteca")}
+            price={0.0} // Alterado para 0.0
+            badge="Em Breve" // Adicionado badge Em Breve
+            onViewDetails={() => console.log("Biblioteca de vídeos em breve")} // Ação para 'Em Breve'
             bgColorClass="bg-orange-600" // Cor de fundo personalizada
           />
         </div>
