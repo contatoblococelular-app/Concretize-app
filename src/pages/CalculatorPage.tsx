@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button"; // Importando o componente Button do shadcn/ui
-import { Redo, FileText, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Redo, FileText, Plus, X, Save } from "lucide-react"; // Importando o ícone Save
 import { cn } from "@/lib/utils";
 
 // Define interfaces for all materials
@@ -18,6 +18,18 @@ interface Material {
   type: 'materiaisBasicos' | 'agregados' | 'aditivos';
   isDefault: boolean; // Indicates if it's a pre-defined material
   proportion: string; // Calculated proportion for display
+}
+
+// Interface for a saved trace
+interface SavedTrace {
+  id: string;
+  projectName: string;
+  projectDate: string;
+  formSize: number;
+  basicMaterials: Material[];
+  calVirgemProp: number;
+  aggregates: Material[];
+  additives: Material[];
 }
 
 // Initial default materials (constants for easy reset)
@@ -64,6 +76,9 @@ const CalculatorPage: React.FC = () => {
   const [deletedAggregates, setDeletedAggregates] = useState<Material[]>([]);
   const [deletedAdditives, setDeletedAdditives] = useState<Material[]>([]);
 
+  // Saved Traces State
+  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
+
   // Calculated Totals
   const [massaBaseTotal, setMassaBaseTotal] = useState<number>(0);
   const [resumoPropAreia, setResumoPropAreia] = useState<string>("0.00");
@@ -80,6 +95,18 @@ const CalculatorPage: React.FC = () => {
 
   // Helper to generate unique IDs
   const generateId = (name: string) => name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+
+  // Load saved traces from localStorage on component mount
+  useEffect(() => {
+    try {
+      const storedTraces = localStorage.getItem('savedTraces');
+      if (storedTraces) {
+        setSavedTraces(JSON.parse(storedTraces));
+      }
+    } catch (error) {
+      console.error("Failed to load saved traces from localStorage", error);
+    }
+  }, []);
 
   // Update material value handler
   const handleMaterialValueChange = useCallback((type: 'materiaisBasicos' | 'agregados' | 'aditivos', id: string, newValue: number) => {
@@ -323,6 +350,40 @@ const CalculatorPage: React.FC = () => {
         return prev.filter(item => item.id !== idToRestore);
       });
     }
+  };
+
+  const permanentlyDeleteItem = (idToRemove: string, type: 'materiaisBasicos' | 'agregados' | 'aditivos') => {
+    if (type === 'materiaisBasicos') {
+      setDeletedBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
+    } else if (type === 'agregados') {
+      setDeletedAggregates(prev => prev.filter(item => item.id !== idToRemove));
+    } else if (type === 'aditivos') {
+      setDeletedAdditives(prev => prev.filter(item => item.id !== idToRemove));
+    }
+  };
+
+  const saveTrace = () => {
+    if (!projectName.trim()) {
+      alert("Por favor, insira um nome para o projeto antes de salvar.");
+      return;
+    }
+
+    const newTrace: SavedTrace = {
+      id: `trace-${Date.now()}`,
+      projectName,
+      projectDate,
+      formSize,
+      basicMaterials,
+      calVirgemProp,
+      aggregates,
+      additives,
+    };
+
+    const updatedTraces = [...savedTraces, newTrace];
+    setSavedTraces(updatedTraces);
+    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    alert(`Traço "${projectName}" salvo com sucesso!`);
+    resetForm(); // Reset the form after saving
   };
 
   // PDF Generation
@@ -583,6 +644,9 @@ const CalculatorPage: React.FC = () => {
               <Button variant="outline" onClick={resetForm} className="flex items-center text-sm">
                 <Redo className="mr-1 h-4 w-4" /> Resetar
               </Button>
+              <AppButton onClick={saveTrace} className="flex items-center text-sm">
+                <Save className="mr-1 h-4 w-4" /> Salvar Traço
+              </AppButton>
               <AppButton onClick={generatePDF} className="flex items-center text-sm">
                 <FileText className="mr-1 h-4 w-4" /> Gerar PDF
               </AppButton>
@@ -760,25 +824,40 @@ const CalculatorPage: React.FC = () => {
                     {deletedBasicMaterials.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
-                          <Plus className="h-3 w-3 mr-1" /> Restaurar
-                        </Button>
+                        <div className="flex space-x-2">
+                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                            <Redo className="h-3 w-3 mr-1" /> Restaurar
+                          </Button>
+                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteItem(item.id, item.type)}>
+                            <X className="h-3 w-3 mr-1" /> Excluir
+                          </Button>
+                        </div>
                       </div>
                     ))}
                     {deletedAggregates.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
-                          <Plus className="h-3 w-3 mr-1" /> Restaurar
-                        </Button>
+                        <div className="flex space-x-2">
+                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                            <Redo className="h-3 w-3 mr-1" /> Restaurar
+                          </Button>
+                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteItem(item.id, item.type)}>
+                            <X className="h-3 w-3 mr-1" /> Excluir
+                          </Button>
+                        </div>
                       </div>
                     ))}
                     {deletedAdditives.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
                         <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
-                          <Plus className="h-3 w-3 mr-1" /> Restaurar
-                        </Button>
+                        <div className="flex space-x-2">
+                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreItem(item.id, item.type)}>
+                            <Redo className="h-3 w-3 mr-1" /> Restaurar
+                          </Button>
+                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteItem(item.id, item.type)}>
+                            <X className="h-3 w-3 mr-1" /> Excluir
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
