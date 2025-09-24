@@ -14,8 +14,9 @@ const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
 
     const primaryClasses =
       "bg-primary text-white shadow-primary/30 hover:bg-primary-dark hover:translate-y-[-3px] hover:shadow-primary/40";
+    // Adicionado shadow-white/20 para o botão de contorno para melhor visibilidade
     const outlineClasses =
-      "bg-transparent border-2 border-white text-white shadow-none hover:bg-white hover:text-primary";
+      "bg-transparent border-2 border-white text-white shadow-white/20 hover:bg-white hover:text-primary";
 
     return (
       <Button
