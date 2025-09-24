@@ -1,6 +1,6 @@
 import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
-import { GraduationCap, Calculator, FileText, Video } from "lucide-react";
+import { GraduationCap, Calculator, FileText, Video, FlaskConical } from "lucide-react"; // Importando FlaskConical
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
 
@@ -68,6 +68,15 @@ const ProductsSection: React.FC = () => {
             badge="Em Breve" // Adicionado badge Em Breve
             onViewDetails={() => console.log("Biblioteca de vídeos em breve")} // Ação para 'Em Breve'
             bgColorClass="bg-orange-600" // Cor de fundo personalizada
+          />
+          <ProductCard
+            icon={FlaskConical} // Novo ícone para Aditivos
+            title="Aditivos Especiais"
+            description="Aditivos especiais para otimizar a performance e durabilidade do seu concreto celular."
+            price={0.0} // Preço 0.0 para 'Em Breve'
+            badge="Em Breve"
+            onViewDetails={() => console.log("Aditivos em breve")}
+            bgColorClass="bg-cyan-600" // Cor de fundo personalizada
           />
         </div>
       </div>
