@@ -21,8 +21,11 @@ const HeroSection: React.FC = () => {
       id="home"
       className="relative overflow-hidden bg-[url('https://images.unsplash.com/photo-1587293855524-86fc6e4f3e0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1950&q=80')] bg-cover bg-center py-44 text-center text-white md:py-32"
     >
+      {/* Overlay para o gradiente */}
+      <div className="absolute inset-0 z-0 bg-gradient-to-br from-primary to-primary-dark opacity-90"></div>
+      {/* Overlay para o padrão SVG */}
       <div
-        className="absolute inset-0 z-0 bg-gradient-to-br from-primary to-primary-dark opacity-90"
+        className="absolute inset-0 z-0 opacity-60"
         style={{ backgroundImage: heroBgSvg, backgroundSize: "400px 400px" }}
       ></div>
       <div className="floating absolute left-[10%] top-[10%] h-20 w-20 rounded-full bg-white/10 animate-float"></div>
