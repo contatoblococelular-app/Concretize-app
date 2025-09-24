@@ -46,7 +46,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   return (
     <header
       className={cn(
-        "fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden", // Alterado bg-white/95 para bg-background/95
+        "fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm", // Adicionado border border-border e shadow-sm
         scrolled && "shadow-lg",
       )}
     >
