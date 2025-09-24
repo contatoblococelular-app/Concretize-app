@@ -3,18 +3,24 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { Menu, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NavigateFunction } from "react-router-dom"; // Importando NavigateFunction
 
 interface MobileNavProps {
   cartCount: number;
   toggleCart: () => void;
   smoothScroll: (id: string) => void;
+  navigate: NavigateFunction; // Adicionando a prop navigate
 }
 
-const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScroll }) => {
+const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScroll, navigate }) => {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const handleLinkClick = (id: string) => {
-    smoothScroll(id);
+    if (id === "home") {
+      navigate("/"); // Navega para a página principal
+    } else {
+      smoothScroll(id);
+    }
     setIsOpen(false); // Fecha o sheet após clicar em um link
   };
 
@@ -32,7 +38,7 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
         </SheetHeader>
         <nav className="flex flex-col gap-6">
           <a
-            href="#home"
+            href="/"
             onClick={(e) => {
               e.preventDefault();
               handleLinkClick("home");

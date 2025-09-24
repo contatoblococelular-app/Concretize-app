@@ -1,8 +1,9 @@
 import React from "react";
-import { ShoppingCart, Menu } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileNav from "./MobileNav";
+import { useNavigate } from "react-router-dom"; // Importando useNavigate
 
 interface HeaderProps {
   cartCount: number;
@@ -12,6 +13,7 @@ interface HeaderProps {
 const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   const [scrolled, setScrolled] = React.useState(false);
   const isMobile = useIsMobile();
+  const navigate = useNavigate(); // Inicializando useNavigate
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -36,6 +38,11 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
     }
   };
 
+  const handleHomeClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    navigate("/"); // Navega para a página principal
+  };
+
   return (
     <header
       className={cn(
@@ -56,18 +63,15 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
 
         {isMobile ? (
           <div className="flex items-center gap-4">
-            <MobileNav cartCount={cartCount} toggleCart={toggleCart} smoothScroll={smoothScroll} />
+            <MobileNav cartCount={cartCount} toggleCart={toggleCart} smoothScroll={smoothScroll} navigate={navigate} />
           </div>
         ) : (
           <nav>
             <ul className="flex list-none items-center">
               <li className="ml-8">
                 <a
-                  href="#home"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    smoothScroll("home");
-                  }}
+                  href="/"
+                  onClick={handleHomeClick}
                   className="relative font-medium text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
                 >
                   Início
