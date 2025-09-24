@@ -27,7 +27,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const isFree = price === 0;
 
   return (
-    <div className="product-card flex flex-col overflow-hidden rounded-lg border bg-card shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-xl">
+    <div className="product-card relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-xl">
       {badge && (
         <span className="absolute right-0 top-0 rounded-bl-lg bg-primary px-3 py-1 text-xs font-semibold uppercase text-primary-foreground">
           {badge}
