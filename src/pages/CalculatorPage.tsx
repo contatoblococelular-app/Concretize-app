@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import { useTraceManagement } from "@/hooks/useTraceManagement"; // Import the new hook
+import { useTraceManagement } from "@/hooks/useTraceManagement";
 import ProjectInfoSection from "@/components/calculator/ProjectInfoSection";
 import MaterialInputSection from "@/components/calculator/MaterialInputSection";
 import CalculationResultsSection from "@/components/calculator/CalculationResultsSection";
@@ -11,17 +11,15 @@ import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/MaterialWall";
-import { Material, SavedTrace } from "@/types/materials";
-import { functionIconMap } from "@/utils/functionIcons";
-import { Redo, X } from "lucide-react"; // Import Redo and X for deleted custom materials
-import { Button } from "@/components/ui/button"; // Import Button for deleted custom materials
+import { Button } from "@/components/ui/button";
+import { Redo, X } from "lucide-react";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
   const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
-  const traceManagement = useTraceManagement(calculatorState); // Initialize the new hook
+  const traceManagement = useTraceManagement(calculatorState);
 
   const {
     projectName, setProjectName,
@@ -67,8 +65,7 @@ const CalculatorPage: React.FC = () => {
     loadTrace,
     deleteSavedTrace,
     generatePDF,
-  } = traceManagement; // Destructure from the new hook
-
+  } = traceManagement;
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
@@ -107,7 +104,7 @@ const CalculatorPage: React.FC = () => {
               calVirgemKg={calVirgemKg}
               calVirgemCalculatedCost={calVirgemCalculatedCost}
               calVirgemProportionDisplay={calVirgemProportionDisplay}
-              onMaterialValueChange={handleMaterialValueChange}
+              onMaterialValueChange={handleMaterialValueValueChange}
               onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
@@ -174,7 +171,7 @@ const CalculatorPage: React.FC = () => {
             />
 
             <SavedTracesSection
-              savedTraces={savedTraces}
+              savedTraces={traceManagement.savedTraces} {/* Access savedTraces from traceManagement */}
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
             />
