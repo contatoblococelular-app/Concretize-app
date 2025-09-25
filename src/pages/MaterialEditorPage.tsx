@@ -6,7 +6,6 @@ import { ArrowLeft } from "lucide-react";
 import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
 
 const MaterialEditorPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -45,12 +44,12 @@ const MaterialEditorPage: React.FC = () => {
           materialModals={materialModals}
         />
 
-        {/* Seção de Materiais Excluídos - Adicionada aqui também */}
-        <DeletedMaterialsSection
+        {/* Seção de Materiais Excluídos - REMOVIDA */}
+        {/* <DeletedMaterialsSection
           deletedMaterials={deletedCustomMaterials}
           onRestoreMaterial={materialActions.restoreCustomItem}
           onPermanentlyDeleteMaterial={materialActions.permanentlyDeleteCustomItem}
-        />
+        /> */}
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>

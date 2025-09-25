@@ -4,7 +4,6 @@ import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { Material } from "@/types/materials";
-import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
 
 interface MaterialEditorProps {
   calculatorState: ReturnType<typeof useCalculatorState>;
@@ -20,14 +19,13 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
   const {
     allUserCustomMaterials,
     activeMaterialIds,
-    deletedCustomMaterials, // Get deleted materials from calculatorState
   } = calculatorState;
 
   const {
     handleAddMaterial,
+    removeItem, // Agora removeItem será usado para soft delete
     restoreCustomItem,
     permanentlyDeleteCustomItem,
-    removeItem, // Destructure removeItem
   } = materialActions;
 
   const {
@@ -44,9 +42,10 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
   const getDefaultMaterialsByType = (type: Material['type']) =>
     allDefaultMaterials.filter(m => m.type === type);
 
-  // Filter active custom materials
-  const getActiveCustomMaterialsByType = (type: Material['type']) =>
-    allUserCustomMaterials.filter(m => m.type === type && !m.is_deleted);
+  // Agora, MaterialCategorySection receberá TODOS os materiais personalizados,
+  // e o MaterialCard fará a diferenciação visual e de botões.
+  const getAllCustomMaterialsByType = (type: Material['type']) =>
+    allUserCustomMaterials.filter(m => m.type === type);
 
   return (
     <div className="grid grid-cols-1 gap-8">
@@ -54,41 +53,40 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         title="Materiais Básicos"
         type="materiaisBasicos"
         defaultMaterials={getDefaultMaterialsByType('materiaisBasicos')}
-        activeCustomMaterials={getActiveCustomMaterialsByType('materiaisBasicos')}
+        allCustomMaterials={getAllCustomMaterialsByType('materiaisBasicos')} // Passando todos os custom materials
         activeMaterialIds={activeMaterialIds}
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
-        onRemoveMaterial={removeItem} // Pass removeItem here
+        onRemoveMaterial={removeItem} // Passa removeItem para soft delete
+        onRestoreMaterial={restoreCustomItem} // Passa restoreCustomItem
+        onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem} // Passa permanentlyDeleteCustomItem
       />
 
       <MaterialCategorySection
         title="Agregados"
         type="agregados"
         defaultMaterials={getDefaultMaterialsByType('agregados')}
-        activeCustomMaterials={getActiveCustomMaterialsByType('agregados')}
+        allCustomMaterials={getAllCustomMaterialsByType('agregados')}
         activeMaterialIds={activeMaterialIds}
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
-        onRemoveMaterial={removeItem} // Pass removeItem here
+        onRemoveMaterial={removeItem}
+        onRestoreMaterial={restoreCustomItem}
+        onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
       />
 
       <MaterialCategorySection
         title="Aditivos"
         type="aditivos"
         defaultMaterials={getDefaultMaterialsByType('aditivos')}
-        activeCustomMaterials={getActiveCustomMaterialsByType('aditivos')}
+        allCustomMaterials={getAllCustomMaterialsByType('aditivos')}
         activeMaterialIds={activeMaterialIds}
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
-        onRemoveMaterial={removeItem} // Pass removeItem here
-      />
-
-      {/* Seção de Materiais Excluídos - Agora separada e abaixo das categorias */}
-      <DeletedMaterialsSection
-        deletedMaterials={deletedCustomMaterials}
+        onRemoveMaterial={removeItem}
         onRestoreMaterial={restoreCustomItem}
         onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
       />

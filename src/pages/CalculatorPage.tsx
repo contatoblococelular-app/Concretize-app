@@ -10,7 +10,6 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -36,7 +35,7 @@ const CalculatorPage: React.FC = () => {
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
-    deletedCustomMaterials, // Get deleted materials from calculatorState
+    // deletedCustomMaterials, // Removido
   } = calculatorState;
 
   const {
@@ -68,7 +67,7 @@ const CalculatorPage: React.FC = () => {
     );
   }
 
-  console.log("[CalculatorPage] deletedCustomMaterials:", deletedCustomMaterials);
+  // console.log("[CalculatorPage] deletedCustomMaterials:", deletedCustomMaterials); // Removido
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
@@ -143,12 +142,12 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Seção de Materiais Excluídos - AGORA AQUI, ACIMA DOS RESULTADOS */}
-        <DeletedMaterialsSection
-          deletedMaterials={deletedCustomMaterials} // Passando a prop corretamente
+        {/* Seção de Materiais Excluídos - REMOVIDA */}
+        {/* <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
           onRestoreMaterial={restoreCustomItem}
           onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-        />
+        /> */}
 
         {/* Seção de resultados do cálculo e o botão PDF */}
         <div className="mt-8">

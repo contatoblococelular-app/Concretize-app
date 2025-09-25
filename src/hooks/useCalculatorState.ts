@@ -19,12 +19,12 @@ export const useCalculatorState = () => {
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
 
-  // Material States
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>(getInitialMaterials('materiaisBasicos'));
-  const [aggregates, setAggregates] = useState<Material[]>(getInitialMaterials('agregados'));
-  const [additives, setAdditives] = useState<Material[]>(getInitialMaterials('aditivos'));
+  // Material States (these will only hold ACTIVE materials)
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
+  const [aggregates, setAggregates] = useState<Material[]>([]);
+  const [additives, setAdditives] = useState<Material[]>([]);
 
-  // Custom Materials (active and deleted)
+  // All Custom Materials (including soft-deleted ones)
   const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<CustomMaterial[]>([]);
 
   // Saved Traces State
@@ -43,17 +43,9 @@ export const useCalculatorState = () => {
   // Loading state for data from Supabase
   const [dataLoading, setDataLoading] = useState<boolean>(true);
 
-  // Derived state for deleted custom materials
-  const deletedCustomMaterials = useMemo(() => {
-    const filtered = allUserCustomMaterials.filter(m => m.is_deleted);
-    console.log("[useCalculatorState] 🔍 deletedCustomMaterials re-evaluated:", filtered);
-    return filtered;
-  }, [allUserCustomMaterials]);
-
   // Active material IDs for the MaterialWall to know which are already added
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
-    // Add defensive checks here too, just in case
     if (Array.isArray(basicMaterials)) {
       basicMaterials.forEach(m => ids.add(m.id));
     }
@@ -75,9 +67,9 @@ export const useCalculatorState = () => {
       setProjectName("");
       setProjectDate(new Date().toISOString().split("T")[0]);
       setFormSize(21);
-      setBasicMaterials(getInitialMaterials('materiaisBasicos'));
-      setAggregates(getInitialMaterials('agregados'));
-      setAdditives(getInitialMaterials('aditivos'));
+      setBasicMaterials([]); // Reset active lists
+      setAggregates([]);
+      setAdditives([]);
       setAllUserCustomMaterials([]);
       setSavedTraces([]);
       setAvailableFunctions(Object.keys(functionIconMap));
@@ -87,7 +79,7 @@ export const useCalculatorState = () => {
 
     setDataLoading(true);
     try {
-      // Fetch custom materials
+      // Fetch custom materials (including soft-deleted ones)
       const { data: customMaterialsData, error: customMaterialsError } = await supabase
         .from('custom_materials')
         .select('*')
@@ -99,6 +91,26 @@ export const useCalculatorState = () => {
       }
       console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
       setAllUserCustomMaterials(customMaterialsData || []);
+
+      // Populate active material lists, filtering out soft-deleted custom materials
+      const activeCustomMaterials = (customMaterialsData || []).filter(m => !m.is_deleted);
+      const defaultBasic = getInitialMaterials('materiaisBasicos');
+      const defaultAggregates = getInitialMaterials('agregados');
+      const defaultAdditives = getInitialMaterials('aditivos');
+
+      setBasicMaterials([
+        ...defaultBasic,
+        ...activeCustomMaterials.filter(m => m.type === 'materiaisBasicos')
+      ]);
+      setAggregates([
+        ...defaultAggregates,
+        ...activeCustomMaterials.filter(m => m.type === 'agregados')
+      ]);
+      setAdditives([
+        ...defaultAdditives,
+        ...activeCustomMaterials.filter(m => m.type === 'aditivos')
+      ]);
+
 
       // Fetch saved traces
       const { data: tracesData, error: tracesError } = await supabase
@@ -113,15 +125,10 @@ export const useCalculatorState = () => {
       console.log("[useCalculatorState] 📥 Fetched saved traces from Supabase:", tracesData);
       setSavedTraces(tracesData || []);
 
-      // For project info, we'll keep it local to the session for now,
-      // or you could fetch the last saved project if desired.
-      // For simplicity, we'll reset it to default on login.
+      // Reset project info to default on login/load
       setProjectName("");
       setProjectDate(new Date().toISOString().split("T")[0]);
       setFormSize(21);
-      setBasicMaterials(getInitialMaterials('materiaisBasicos'));
-      setAggregates(getInitialMaterials('agregados'));
-      setAdditives(getInitialMaterials('aditivos'));
 
       toast.success("Dados da calculadora carregados com sucesso!");
 
@@ -345,7 +352,7 @@ export const useCalculatorState = () => {
     aggregates, setAggregates,
     additives, setAdditives,
     allUserCustomMaterials, setAllUserCustomMaterials,
-    deletedCustomMaterials,
+    // deletedCustomMaterials, // Removido
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
