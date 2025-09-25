@@ -208,87 +208,119 @@ export const useCalculatorState = () => {
     }
   }, [userId]);
 
-  // Main Calculation Function (remains mostly the same)
-  const calculateTrace = useCallback(() => {
-    const formSizeVal = formSize;
-    // Ensure basicMaterials is an array before calling find
-    const currentBasicMaterialsArray = Array.isArray(basicMaterials) ? basicMaterials : [];
-    const cimentoVal = currentBasicMaterialsArray.find(item => item.id === 'cimento')?.traceQuantity || 0;
+  // Refactored pure calculation function
+  const calculateTracePure = useCallback((
+    currentBasicMaterials: Material[],
+    currentAggregates: Material[],
+    currentAdditives: Material[],
+    currentFormSize: number
+  ) => {
+    const formSizeVal = currentFormSize;
+    const cimentoVal = currentBasicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
 
     let currentMassaBase = 0;
-    // Using for...of loop for robustness against potential non-array iterables
-    for (const item of currentBasicMaterialsArray) {
+    for (const item of currentBasicMaterials) {
       currentMassaBase += item.traceQuantity;
     }
 
-    setMassaBaseTotal(currentMassaBase);
-
     let currentTotalCost = 0;
 
-    setBasicMaterials(prev => {
-      const currentList = Array.isArray(prev) ? prev : []; // Ensure it's an array
-      return currentList.map(item => {
-        const propPercent = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-        currentTotalCost += cost;
-        return { ...item, proportion: propPercent, calculatedCost: cost };
-      });
+    const updatedBasicMaterials = currentBasicMaterials.map(item => {
+      const propPercent = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+      currentTotalCost += cost;
+      return { ...item, proportion: propPercent, calculatedCost: cost };
     });
 
-    setAggregates(prev => {
-      const currentList = Array.isArray(prev) ? prev : []; // Ensure it's an array
-      return currentList.map(item => {
-        let propText = '';
-        if (item.traceUnit === 'L') {
-          propText = formSizeVal !== 0 ? (item.traceQuantity / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
-        } else if (item.traceUnit === 'g') {
-          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-        } else if (item.traceUnit === 'ml') {
-          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-        } else {
-          propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-        }
-        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-        currentTotalCost += cost;
-        return { ...item, proportion: propText, calculatedCost: cost };
-      });
+    const updatedAggregates = currentAggregates.map(item => {
+      let propText = '';
+      if (item.traceUnit === 'L') {
+        propText = formSizeVal !== 0 ? (item.traceQuantity / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
+      } else if (item.traceUnit === 'g') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
+      } else if (item.traceUnit === 'ml') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
+      } else {
+        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+      }
+      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+      currentTotalCost += cost;
+      return { ...item, proportion: propText, calculatedCost: cost };
     });
 
-    setAdditives(prev => {
-      const currentList = Array.isArray(prev) ? prev : []; // Ensure it's an array
-      return currentList.map(item => {
-        let propText = '';
-        if (item.traceUnit === 'g') {
-          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-        } else if (item.traceUnit === 'ml') {
-          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-        } else if (item.traceUnit === 'L') {
-          propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
-        } else {
-          propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-        }
-        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-        currentTotalCost += cost;
-        return { ...item, proportion: propText, calculatedCost: cost };
-      });
+    const updatedAdditives = currentAdditives.map(item => {
+      let propText = '';
+      if (item.traceUnit === 'g') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
+      } else if (item.traceUnit === 'ml') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
+      } else if (item.traceUnit === 'L') {
+        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
+      } else {
+        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+      }
+      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+      currentTotalCost += cost;
+      return { ...item, proportion: propText, calculatedCost: cost };
     });
 
-    setTotalTraceCost(currentTotalCost);
+    const cimentoForRatio = currentBasicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    const areiaForRatio = currentBasicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
+    const gessoForRatio = currentBasicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
+    const filitoForRatio = currentBasicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
 
-    // Ensure basicMaterials is an array before calling find for ratios
-    const cimentoForRatio = currentBasicMaterialsArray.find(item => item.id === 'cimento')?.traceQuantity || 0;
-    const areiaForRatio = currentBasicMaterialsArray.find(item => item.id === 'areia')?.traceQuantity || 0;
-    const gessoForRatio = currentBasicMaterialsArray.find(item => item.id === 'gesso')?.traceQuantity || 0;
-    const filitoForRatio = currentBasicMaterialsArray.find(item => item.id === 'filito')?.traceQuantity || 0;
+    const resumoPropAreiaVal = cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00';
+    const resumoPropGessoVal = cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00';
+    const resumoPropFilitoVal = cimentoForRatio !== 0 ? (filitoForRatio / cimentoForRatio).toFixed(2) : '0.00';
 
-    setResumoPropAreia(cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00');
-    setResumoPropGesso(cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00');
-    setResumoPropFilito(cimentoForRatio !== 0 ? (filitoForRatio / cimentoForRatio).toFixed(2) : '0.00');
-  }, [formSize, basicMaterials, aggregates, additives]);
+    return {
+      updatedBasicMaterials,
+      updatedAggregates,
+      updatedAdditives,
+      massaBaseTotal: currentMassaBase,
+      resumoPropAreia: resumoPropAreiaVal,
+      resumoPropGesso: resumoPropGessoVal,
+      resumoPropFilito: resumoPropFilitoVal,
+      totalTraceCost: currentTotalCost,
+    };
+  }, []); // No dependencies for this pure function, as all inputs are arguments
 
+  // Effect to run the calculation and update state
   useEffect(() => {
-    calculateTrace();
-  }, [calculateTrace]);
+    const {
+      updatedBasicMaterials,
+      updatedAggregates,
+      updatedAdditives,
+      massaBaseTotal: newMassaBaseTotal,
+      resumoPropAreia: newResumoPropAreia,
+      resumoPropGesso: newResumoPropGesso,
+      resumoPropFilito: newResumoPropFilito,
+      totalTraceCost: newTotalTraceCost,
+    } = calculateTracePure(basicMaterials, aggregates, additives, formSize);
+
+    setBasicMaterials(updatedBasicMaterials);
+    setAggregates(updatedAggregates);
+    setAdditives(updatedAdditives);
+    setMassaBaseTotal(newMassaBaseTotal);
+    setResumoPropAreia(newResumoPropAreia);
+    setResumoPropGesso(newResumoPropGesso);
+    setResumoPropFilito(newResumoPropFilito);
+    setTotalTraceCost(newTotalTraceCost);
+  }, [
+    basicMaterials,
+    aggregates,
+    additives,
+    formSize,
+    calculateTracePure, // This is stable because it has no dependencies
+    setBasicMaterials,
+    setAggregates,
+    setAdditives,
+    setMassaBaseTotal,
+    setResumoPropAreia,
+    setResumoPropGesso,
+    setResumoPropFilito,
+    setTotalTraceCost,
+  ]);
 
   return {
     projectName, setProjectName,
@@ -307,7 +339,7 @@ export const useCalculatorState = () => {
     totalTraceCost,
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
-    calculateTrace,
+    calculateTrace: calculateTracePure, // Expose the pure function
     dataLoading,
     userId,
     saveCustomMaterialToSupabase,
