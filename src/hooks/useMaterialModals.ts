@@ -54,7 +54,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   const [newFunctionInput, setNewFunctionInput] = useState<string>("");
 
   // --- Custom Material Modal Actions ---
-  const handleAddCustomMaterialToCategory = useCallback((type: Material['type']) => {
+  const handleAddCustomMaterialToCategory = useCallback((type: Material['type'] = 'materiaisBasicos') => { // Adicionado valor padrão
     if (!userId) {
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
@@ -163,8 +163,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para editar materiais.");
+    if (!userId && !material.isDefault) { // Allow editing default materials even if not logged in
+      toast.error("Você precisa estar logado para editar materiais personalizados.");
       return;
     }
     setEditingMaterial(material);
@@ -193,11 +193,11 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials]);
 
   const saveEditedMaterialHandler = useCallback(async () => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para salvar alterações nos materiais.");
+    if (!userId && !editingMaterial?.isDefault) { // Allow saving edits to default materials without login (will create custom copy)
+      toast.error("Você precisa estar logado para salvar alterações em materiais personalizados.");
       return;
     }
-    if (!editingMaterial || !editingMaterialSource) return;
+    if (!editingMaterial) return;
 
     if (!editMaterialName.trim()) {
       toast.error('Por favor, insira um nome para o material.');

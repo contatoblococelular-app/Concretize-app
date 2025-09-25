@@ -59,6 +59,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [userId, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
   const handleAddMaterial = useCallback(async (materialToAdd: Material) => {
+    console.log("[handleAddMaterial] Tentando adicionar material:", materialToAdd.name, "ID:", materialToAdd.id);
+    console.log("[handleAddMaterial] É material padrão?", materialToAdd.isDefault, "Usuário logado?", !!userId);
+
     // Allow adding default materials even if not logged in
     if (!materialToAdd.isDefault && !userId) {
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
@@ -67,12 +70,14 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
     if (activeMaterialIds.has(materialToAdd.id)) {
       toast.info(`${materialToAdd.name} já está na sua lista ativa.`);
+      console.log("[handleAddMaterial] Material já ativo, não adicionado novamente.");
       return;
     }
 
     // If trying to add a soft-deleted material, restore it first
     const existingCustomMaterial = allUserCustomMaterials.find(m => m.id === materialToAdd.id);
     if (existingCustomMaterial && existingCustomMaterial.is_deleted) {
+      console.log("[handleAddMaterial] Material soft-deletado encontrado, restaurando...");
       await restoreCustomItem(materialToAdd.id); // <--- This call is now safe
       return;
     }
@@ -81,6 +86,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
     // If it's a new custom material (not default and not already in allUserCustomMaterials)
     if (!materialToAdd.isDefault && !existingCustomMaterial) {
+      console.log("[handleAddMaterial] Adicionando novo material personalizado (não padrão e não existente).");
       const newCustom: CustomMaterial = {
         ...materialToAdd,
         id: materialToAdd.id,
@@ -95,19 +101,17 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       materialToActivate = newCustom;
       toast.success(`Material "${materialToActivate.name}" adicionado!`);
     } else if (materialToAdd.isDefault && existingCustomMaterial && !existingCustomMaterial.is_deleted) {
-      // This means a default material was edited and saved as custom,
-      // and now we're trying to add the *original default* again.
-      // Or, it's a default material that was never customized.
-      // We just add it to the active list.
+      console.log("[handleAddMaterial] Material padrão já existente como personalizado ativo. Usando versão padrão.");
       materialToActivate = materialToAdd; // Use the original default
     } else if (materialToAdd.isDefault && !existingCustomMaterial) {
-      // Adding a default material that was never customized
+      console.log("[handleAddMaterial] Adicionando material padrão (não personalizado).");
       materialToActivate = materialToAdd;
     }
 
 
     const addToList = (prevList: Material[]) => {
       if (!prevList.some(item => item.id === materialToActivate.id)) {
+        console.log(`[handleAddMaterial] Adicionando ${materialToActivate.name} à lista ativa de ${materialToActivate.type}.`);
         return [...prevList, { ...materialToActivate, traceQuantity: materialToActivate.baseQuantity, traceUnit: materialToActivate.baseUnit, proportion: '0.00%', calculatedCost: 0 }];
       }
       return prevList;
@@ -121,6 +125,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       setAdditives(prev => addToList(prev));
     }
     toast.success(`"${materialToActivate.name}" adicionado à lista ativa.`);
+    console.log("[handleAddMaterial] Material adicionado/processado com sucesso.");
   }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives, restoreCustomItem]);
 
   const removeItem = useCallback(async (idToRemove: string, type: Material['type']) => {
@@ -216,11 +221,11 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     updatedFields: Partial<Material>,
     editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null
   ) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para salvar materiais.");
+    if (!userId && !editingMaterial.isDefault) { // Allow editing default materials without login (will create custom copy)
+      toast.error("Você precisa estar logado para salvar materiais personalizados.");
       return;
     }
-    if (!editingMaterial || !editingMaterialSource) return;
+    if (!editingMaterial) return;
 
     const originalType = editingMaterial.type;
     const originalId = editingMaterial.id;
@@ -234,7 +239,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         ...editingMaterial,
         ...updatedFields,
         id: newId, // Assign a new ID for the custom version
-        user_id: userId, // userId is guaranteed to exist here
+        user_id: userId!, // userId is guaranteed to exist here if not default, or will be null if default and not logged in
         isDefault: false,
         is_deleted: false,
         created_at: new Date().toISOString(),
@@ -247,7 +252,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       materialToSave = {
         ...(editingMaterial as CustomMaterial), // Cast to CustomMaterial as it's not default
         ...updatedFields,
-        user_id: userId, // Ensure user_id is present
+        user_id: userId!, // Ensure user_id is present
         isDefault: false,
         is_deleted: false,
         updated_at: new Date().toISOString(),
@@ -256,7 +261,14 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       toast.success(`Material "${materialToSave.name}" atualizado.`);
     }
 
-    await saveCustomMaterialToSupabase(materialToSave);
+    // Only save to Supabase if user is logged in
+    if (userId) {
+      await saveCustomMaterialToSupabase(materialToSave);
+    } else if (!materialToSave.isDefault) {
+      // If it's a custom material and user is not logged in, it shouldn't be saved
+      toast.error("Você precisa estar logado para salvar materiais personalizados no banco de dados.");
+    }
+
 
     // --- Update active lists (basicMaterials, aggregates, additives) ---
     const updateCategoryList = (prevList: Material[], targetType: Material['type']) => {

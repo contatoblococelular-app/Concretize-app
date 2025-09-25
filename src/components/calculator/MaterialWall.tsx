@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, SquarePlus, CheckCircle } from "lucide-react"; // Importando CheckCircle
+import { PlusSquare, Pencil, Circle, SquarePlus, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -12,7 +12,7 @@ interface MaterialWallProps {
   activeMaterialIds: Set<string>;
   onAddMaterial: (material: Material) => void;
   onOpenEditMaterialModal: (material: Material) => void;
-  onAddCustomMaterialToCategory: (type: Material['type']) => void;
+  onAddCustomMaterialToCategory: (type: Material['type']) => void; // Mantido para compatibilidade
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
@@ -32,20 +32,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     return uniqueMaterials;
   }, [allUserCustomMaterials]);
 
-  const materialsByType = React.useMemo(() => {
-    const grouped: { [key: string]: Material[] } = {
-      materiaisBasicos: [],
-      agregados: [],
-      aditivos: [],
-    };
-    availableMaterials.forEach(material => {
-      if (grouped[material.type]) {
-        grouped[material.type].push(material);
-      }
-    });
-    return grouped;
-  }, [availableMaterials]);
-
   const renderFunctionIcons = (functionDescriptions?: string[]) => {
     if (!functionDescriptions || functionDescriptions.length === 0) return <span className="w-4 h-4 inline-block"></span>;
     return (
@@ -64,37 +50,36 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     );
   };
 
-  const MaterialGroup = ({ title, type, materials }: { title: string; type: Material['type']; materials: Material[] }) => (
+  return (
     <Card className="bg-card rounded-lg shadow-md p-4 border border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-lg font-semibold text-primary">{title}</CardTitle>
-        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterialToCategory(type)}>
-          <SquarePlus className="h-3 w-3 mr-1" /> Novo
+        <CardTitle className="text-lg font-semibold text-primary">Todos os Materiais Disponíveis</CardTitle>
+        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterialToCategory('materiaisBasicos')}> {/* Chama com tipo padrão */}
+          <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Novo Material
         </Button>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
-        {materials.length === 0 ? (
-          <p className="text-muted-foreground col-span-full text-sm">Nenhum material disponível nesta categoria.</p>
+        {availableMaterials.length === 0 ? (
+          <p className="text-muted-foreground col-span-full text-sm">Nenhum material disponível.</p>
         ) : (
-          materials.map((material) => {
+          availableMaterials.map((material) => {
             const isAddedToCalculator = activeMaterialIds.has(material.id);
             return (
               <div key={material.id} className="relative group">
                 <Button
-                  variant={isAddedToCalculator ? "default" : "outline"} // Mudar para 'default' quando adicionado
+                  variant={isAddedToCalculator ? "default" : "outline"}
                   className={cn(
                     "w-full h-auto py-2 px-3 flex items-center justify-between text-left text-sm font-medium",
                     "transition-all duration-200 ease-in-out",
-                    isAddedToCalculator ? "bg-primary text-primary-foreground hover:bg-primary-dark" : "hover:bg-primary/10 hover:border-primary/50", // Estilo para 'adicionado'
+                    isAddedToCalculator ? "bg-primary text-primary-foreground hover:bg-primary-dark" : "hover:bg-primary/10 hover:border-primary/50",
                   )}
                   onClick={() => onAddMaterial(material)}
-                  // disabled={isAddedToCalculator} // REMOVIDO: Botão sempre clicável
                 >
                   <div className="flex items-center gap-2">
                     {renderFunctionIcons(material.functionDescriptions)}
                     <span className="truncate">{material.name}</span>
                   </div>
-                  {isAddedToCalculator ? <CheckCircle className="h-4 w-4" /> : <PlusSquare className="h-4 w-4" />} {/* Ícone de check quando adicionado */}
+                  {isAddedToCalculator ? <CheckCircle className="h-4 w-4" /> : <PlusSquare className="h-4 w-4" />}
                 </Button>
                 <Button
                   variant="ghost"
@@ -111,15 +96,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
         )}
       </CardContent>
     </Card>
-  );
-
-  return (
-    <div className="space-y-6">
-      <h3 className="text-2xl font-bold text-foreground text-center mb-6">Mural de Materiais Disponíveis</h3>
-      <MaterialGroup title="Materiais Básicos" type="materiaisBasicos" materials={materialsByType.materiaisBasicos} />
-      <MaterialGroup title="Agregados" type="agregados" materials={materialsByType.agregados} />
-      <MaterialGroup title="Aditivos" type="aditivos" materials={materialsByType.aditivos} />
-    </div>
   );
 };
 
