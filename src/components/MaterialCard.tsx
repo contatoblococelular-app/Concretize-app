@@ -14,10 +14,6 @@ interface MaterialCardProps {
 }
 
 const MaterialCard: React.FC<MaterialCardProps> = ({ material, onAdd, onEdit, isAdded }) => {
-  const functionData = material.functionDescription ? functionIconMap[material.functionDescription] : null;
-  const IconComponent = functionData?.icon;
-  const iconColorClass = functionData?.colorClass || 'text-gray-500'; // Cor padrão se não houver mapeamento
-
   return (
     <Card className={cn(
       "flex flex-col justify-between h-full transition-all duration-200 ease-in-out",
@@ -26,11 +22,19 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, onAdd, onEdit, is
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-foreground">{material.name}</CardTitle>
         <CardDescription className="text-sm text-muted-foreground min-h-[40px]">{material.description}</CardDescription>
-        {material.functionDescription && (
-          <p className="text-xs font-medium mt-1 flex items-center">
-            {IconComponent && <IconComponent size={16} className={cn("mr-1", iconColorClass)} />}
-            Função: {material.functionDescription}
-          </p>
+        {material.functionDescriptions && material.functionDescriptions.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {material.functionDescriptions.map((func, index) => {
+              const functionData = functionIconMap[func];
+              const IconComponent = functionData?.icon;
+              const iconColorClass = functionData?.colorClass || 'text-gray-500';
+              return (
+                <span key={index} className="flex items-center" title={func}>
+                  {IconComponent && <IconComponent size={16} className={cn(iconColorClass)} />}
+                </span>
+              );
+            })}
+          </div>
         )}
       </CardHeader>
       <CardContent>

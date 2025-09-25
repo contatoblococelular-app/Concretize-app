@@ -12,6 +12,7 @@ import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
 import { Material, SavedTrace } from "@/types/materials";
+import { Badge } from "@/components/ui/badge"; // Import Badge component
 
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) => 
@@ -62,8 +63,9 @@ const CalculatorPage: React.FC = () => {
   const [newCustomItemBaseUnit, setNewCustomItemBaseUnit] = useState<string>("kg");
   const [newCustomItemFullPrice, setNewCustomItemFullPrice] = useState<number>(0);
   const [newCustomItemDescription, setNewCustomItemDescription] = useState<string>("");
-  const [newCustomItemFunctionDescription, setNewCustomItemFunctionDescription] = useState<string>(""); // New state for function description
+  const [newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions] = useState<string[]>([]); // Changed to array
   const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
+  const [currentNewFunctionSelection, setCurrentNewFunctionSelection] = useState<string>(""); // For adding one function at a time
 
   // Modal State for editing existing materials
   const [isEditMaterialModalOpen, setIsEditMaterialModalOpen] = useState<boolean>(false);
@@ -75,9 +77,10 @@ const CalculatorPage: React.FC = () => {
   const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg");
   const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0);
   const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
-  const [editMaterialFunctionDescription, setEditMaterialFunctionDescription] = useState<string>(""); // New state for function description
+  const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]); // Changed to array
   const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
   const [editingMaterialSource, setEditingMaterialSource] = useState<'active' | 'default' | 'deletedCustom' | null>(null); // To track where the material came from
+  const [currentEditFunctionSelection, setCurrentEditFunctionSelection] = useState<string>(""); // For adding one function at a time
 
 
   // Helper to generate unique IDs
@@ -356,7 +359,7 @@ const CalculatorPage: React.FC = () => {
       isDefault: false, // This is a custom material
       proportion: '0.00%',
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
-      functionDescription: newCustomItemFunctionDescription.trim() || undefined,
+      functionDescriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined, // Use array
     };
 
     handleAddMaterial(newItem); // Add to active list
@@ -368,7 +371,8 @@ const CalculatorPage: React.FC = () => {
     setNewCustomItemBaseUnit('kg');
     setNewCustomItemFullPrice(0);
     setNewCustomItemDescription('');
-    setNewCustomItemFunctionDescription('');
+    setNewCustomItemFunctionDescriptions([]); // Reset array
+    setCurrentNewFunctionSelection(""); // Reset selection
     setNewCustomItemType('materiaisBasicos');
   };
 
@@ -382,8 +386,9 @@ const CalculatorPage: React.FC = () => {
     setEditMaterialBaseUnit(material.baseUnit);
     setEditMaterialFullPrice(material.fullPrice);
     setEditMaterialDescription(material.description);
-    setEditMaterialFunctionDescription(material.functionDescription || ''); // Set function description
+    setEditMaterialFunctionDescriptions(material.functionDescriptions || []); // Set array
     setEditMaterialType(material.type);
+    setCurrentEditFunctionSelection(""); // Reset selection
 
     // Determine the source of the material being edited
     if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id)) {
@@ -418,7 +423,7 @@ const CalculatorPage: React.FC = () => {
       baseUnit: editMaterialBaseUnit,
       fullPrice: editMaterialFullPrice,
       description: editMaterialDescription.trim(),
-      functionDescription: editMaterialFunctionDescription.trim() || undefined,
+      functionDescriptions: editMaterialFunctionDescriptions.length > 0 ? editMaterialFunctionDescriptions : undefined, // Use array
       type: editMaterialType,
     };
 
@@ -463,6 +468,28 @@ const CalculatorPage: React.FC = () => {
     }
     setNewFunctionInput("");
     setIsAddFunctionModalOpen(false);
+  };
+
+  const addFunctionToNewMaterial = () => {
+    if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
+      setNewCustomItemFunctionDescriptions(prev => [...prev, currentNewFunctionSelection]);
+      setCurrentNewFunctionSelection(""); // Reset selection
+    }
+  };
+
+  const removeFunctionFromNewMaterial = (funcToRemove: string) => {
+    setNewCustomItemFunctionDescriptions(prev => prev.filter(func => func !== funcToRemove));
+  };
+
+  const addFunctionToEditMaterial = () => {
+    if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {
+      setEditMaterialFunctionDescriptions(prev => [...prev, currentEditFunctionSelection]);
+      setCurrentEditFunctionSelection(""); // Reset selection
+    }
+  };
+
+  const removeFunctionFromEditMaterial = (funcToRemove: string) => {
+    setEditMaterialFunctionDescriptions(prev => prev.filter(func => func !== funcToRemove));
   };
 
 
@@ -511,18 +538,22 @@ const CalculatorPage: React.FC = () => {
   }, [savedTraces]);
 
   // Helper to render function icon/color
-  const renderFunctionIcon = (functionDescription?: string) => {
-    if (!functionDescription) return <span className="w-4 h-4 inline-block"></span>; // Empty space for N/A
-    const functionData = functionIconMap[functionDescription];
-    if (functionData) {
-      const IconComponent = functionData.icon;
-      return (
-        <span className="flex items-center justify-center" title={functionDescription}>
-          <IconComponent size={16} className={cn(functionData.colorClass)} />
-        </span>
-      );
-    }
-    return <span className="w-4 h-4 inline-block"></span>; // Fallback for unknown function
+  const renderFunctionIcons = (functionDescriptions?: string[]) => {
+    if (!functionDescriptions || functionDescriptions.length === 0) return <span className="w-4 h-4 inline-block"></span>; // Empty space for N/A
+    return (
+      <div className="flex flex-wrap gap-1 justify-center">
+        {functionDescriptions.map((func, index) => {
+          const functionData = functionIconMap[func];
+          if (!functionData) return null;
+          const IconComponent = functionData.icon;
+          return (
+            <span key={index} className="flex items-center justify-center" title={func}>
+              <IconComponent size={16} className={cn(functionData.colorClass)} />
+            </span>
+          );
+        })}
+      </div>
+    );
   };
 
   // PDF Generation
@@ -535,10 +566,13 @@ const CalculatorPage: React.FC = () => {
 
     const getMaterialsHTML = (materials: Material[], includeCalVirgem: boolean = false) => {
       let html = materials.map(item => {
-        const functionData = item.functionDescription ? functionIconMap[item.functionDescription] : null;
-        const colorStyle = functionData ? `background-color: ${functionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : ''; // Simplified color mapping for PDF
-        const functionDisplay = item.functionDescription ? 
-          `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${colorStyle} margin-right: 5px; vertical-align: middle;"></span>${item.functionDescription}` : 'N/A';
+        const functionDisplayHtml = (item.functionDescriptions || [])
+          .map(func => {
+            const functionData = functionIconMap[func];
+            const colorStyle = functionData ? `background-color: ${functionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : '';
+            return `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${colorStyle} margin-right: 3px; vertical-align: middle;" title="${func}"></span>`;
+          })
+          .join('');
 
         return `
           <tr>
@@ -547,7 +581,7 @@ const CalculatorPage: React.FC = () => {
             <td>${item.traceUnit}</td>
             <td>${item.proportion}</td>
             <td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td>
-            <td>${functionDisplay}</td>
+            <td>${functionDisplayHtml}</td>
           </tr>
         `;
       }).join('');
@@ -555,7 +589,7 @@ const CalculatorPage: React.FC = () => {
       if (includeCalVirgem) {
         const calVirgemFunctionData = functionIconMap['Plasticidade']; // Assuming Plasticidade for Cal Virgem
         const calVirgemColorStyle = calVirgemFunctionData ? `background-color: ${calVirgemFunctionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : '';
-        const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${calVirgemColorStyle} margin-right: 5px; vertical-align: middle;"></span>Plasticidade`;
+        const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${calVirgemColorStyle} margin-right: 3px; vertical-align: middle;" title="Plasticidade"></span>`;
 
         html += `
           <tr>
@@ -804,7 +838,7 @@ const CalculatorPage: React.FC = () => {
       isDefault: true,
       proportion: calVirgemProportionDisplay,
       description: defaultCalVirgem?.description || 'Utilizada para melhorar a plasticidade e reduzir a retração.',
-      functionDescription: defaultCalVirgem?.functionDescription || 'Plasticidade',
+      functionDescriptions: defaultCalVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
     };
   }, [calVirgemKg, calVirgemCalculatedCost, calVirgemProportionDisplay]);
 
@@ -923,7 +957,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                     <div className="ml-2 w-10 text-center">
-                      {renderFunctionIcon(item.functionDescription)}
+                      {renderFunctionIcons(item.functionDescriptions)}
                     </div>
                     <div className="flex items-center ml-2 w-10">
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
@@ -939,7 +973,7 @@ const CalculatorPage: React.FC = () => {
                   <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
                   <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
                   <div className="ml-2 w-10 text-center">
-                    {renderFunctionIcon(calVirgemMaterial.functionDescription)}
+                    {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
                   </div>
                   <div className="flex items-center ml-2 w-10">
                     <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(calVirgemMaterial)} />
@@ -985,7 +1019,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                     <div className="ml-2 w-10 text-center">
-                      {renderFunctionIcon(item.functionDescription)}
+                      {renderFunctionIcons(item.functionDescriptions)}
                     </div>
                     <div className="flex items-center ml-2 w-10">
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
@@ -1028,7 +1062,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                     <div className="ml-2 w-10 text-center">
-                      {renderFunctionIcon(item.functionDescription)}
+                      {renderFunctionIcons(item.functionDescriptions)}
                     </div>
                     <div className="flex items-center ml-2 w-10">
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
@@ -1080,7 +1114,7 @@ const CalculatorPage: React.FC = () => {
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                       <div className="ml-2 w-10 text-center">
-                        {renderFunctionIcon(item.functionDescription)}
+                        {renderFunctionIcons(item.functionDescriptions)}
                       </div>
                     </div>
                   ))}
@@ -1091,7 +1125,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemProportionDisplay}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
                     <div className="ml-2 w-10 text-center">
-                      {renderFunctionIcon(calVirgemMaterial.functionDescription)}
+                      {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
                     </div>
                   </div>
                   <div className="flex items-center py-1 font-medium">
@@ -1116,7 +1150,7 @@ const CalculatorPage: React.FC = () => {
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                       <div className="ml-2 w-10 text-center">
-                        {renderFunctionIcon(item.functionDescription)}
+                        {renderFunctionIcons(item.functionDescriptions)}
                       </div>
                     </div>
                   ))}
@@ -1134,7 +1168,7 @@ const CalculatorPage: React.FC = () => {
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                       <div className="ml-2 w-10 text-center">
-                        {renderFunctionIcon(item.functionDescription)}
+                        {renderFunctionIcons(item.functionDescriptions)}
                       </div>
                     </div>
                   ))}
@@ -1246,22 +1280,37 @@ const CalculatorPage: React.FC = () => {
                 className="col-span-3"
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="newCustomItemFunctionDescription" className="text-right">Função</Label>
-              <div className="col-span-3 flex items-center gap-2">
-                <Select value={newCustomItemFunctionDescription} onValueChange={setNewCustomItemFunctionDescription}>
-                  <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Selecione a função" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableFunctions.map(func => (
-                      <SelectItem key={func} value={func}>{func}</SelectItem>
+            <div className="grid grid-cols-4 items-start gap-4"> {/* Changed to items-start for multi-line content */}
+              <Label htmlFor="newCustomItemFunctionSelection" className="text-right pt-2">Funções</Label>
+              <div className="col-span-3 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <Select value={currentNewFunctionSelection} onValueChange={setCurrentNewFunctionSelection}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Selecione a função" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableFunctions.filter(func => !newCustomItemFunctionDescriptions.includes(func)).map(func => (
+                        <SelectItem key={func} value={func}>{func}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="icon" onClick={addFunctionToNewMaterial} disabled={!currentNewFunctionSelection}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                {newCustomItemFunctionDescriptions.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {newCustomItemFunctionDescriptions.map(func => (
+                      <Badge key={func} variant="secondary" className="flex items-center gap-1">
+                        {func}
+                        <X className="h-3 w-3 cursor-pointer" onClick={() => removeFunctionFromNewMaterial(func)} />
+                      </Badge>
                     ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
-                  <Plus className="h-4 w-4" />
-                </Button>
+                  </div>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
@@ -1380,22 +1429,37 @@ const CalculatorPage: React.FC = () => {
                 className="col-span-3"
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="editMaterialFunctionDescription" className="text-right">Função</Label>
-              <div className="col-span-3 flex items-center gap-2">
-                <Select value={editMaterialFunctionDescription} onValueChange={setEditMaterialFunctionDescription}>
-                  <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Selecione a função" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableFunctions.map(func => (
-                      <SelectItem key={func} value={func}>{func}</SelectItem>
+            <div className="grid grid-cols-4 items-start gap-4"> {/* Changed to items-start for multi-line content */}
+              <Label htmlFor="editMaterialFunctionSelection" className="text-right pt-2">Funções</Label>
+              <div className="col-span-3 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <Select value={currentEditFunctionSelection} onValueChange={setCurrentEditFunctionSelection}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Selecione a função" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableFunctions.filter(func => !editMaterialFunctionDescriptions.includes(func)).map(func => (
+                        <SelectItem key={func} value={func}>{func}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="icon" onClick={addFunctionToEditMaterial} disabled={!currentEditFunctionSelection}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                {editMaterialFunctionDescriptions.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {editMaterialFunctionDescriptions.map(func => (
+                      <Badge key={func} variant="secondary" className="flex items-center gap-1">
+                        {func}
+                        <X className="h-3 w-3 cursor-pointer" onClick={() => removeFunctionFromEditMaterial(func)} />
+                      </Badge>
                     ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
-                  <Plus className="h-4 w-4" />
-                </Button>
+                  </div>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
