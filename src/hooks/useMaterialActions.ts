@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Material, CustomMaterial } from "@/types/materials";
-import { useCalculatorState } from "./useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";

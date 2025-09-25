@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
@@ -16,7 +16,7 @@ import { Redo, X } from "lucide-react";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
-  const calculatorState = useCalculatorState();
+  const calculatorState = useCalculatorState(); // Now from context
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
   const traceManagement = useTraceManagement(calculatorState);

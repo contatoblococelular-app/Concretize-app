@@ -12,6 +12,7 @@ import CartModal from "@/components/CartModal";
 import { useCart } from "@/hooks/useCart";
 import Login from "./pages/Login"; // Importando a página de Login
 import { AuthProvider, useAuth } from "./contexts/AuthContext"; // Importando AuthProvider e useAuth
+import { CalculatorProvider } from "./contexts/CalculatorContext"; // Importando CalculatorProvider
 import React from "react"; // Importando React para o componente ProtectedRoute
 
 const queryClient = new QueryClient();
@@ -32,7 +33,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  return <>{children}</ProtectedRoute>;
 };
 
 const AppContent = () => {
@@ -96,7 +97,9 @@ const App = () => {
         <Toaster />
         <Sonner />
         <AuthProvider>
-          <AppContent />
+          <CalculatorProvider> {/* Wrap with CalculatorProvider */}
+            <AppContent />
+          </CalculatorProvider>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>

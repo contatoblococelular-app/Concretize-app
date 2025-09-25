@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, SquarePlus } from "lucide-react";
-import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
@@ -12,11 +12,11 @@ import { Material, CustomMaterial } from "@/types/materials";
 import MaterialModals from "@/components/calculator/MaterialModals"; // Importação explícita do componente MaterialModals
 
 const MaterialManagerPage: React.FC = () => {
-  const calculatorState = useCalculatorState();
+  const calculatorState = useCalculatorState(); // Now from context
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
-  const { dataLoading, availableFunctions, allUserCustomMaterials } = calculatorState;
+  const { dataLoading, availableFunctions, allUserCustomMaterials, fetchUserData } = calculatorState; // Added fetchUserData
   const { removeItem, restoreCustomItem, permanentlyDeleteCustomItem } = materialActions;
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 

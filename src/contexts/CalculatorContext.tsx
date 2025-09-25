@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
@@ -6,11 +6,63 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+// Define the type for the context value
+interface CalculatorContextType {
+  projectName: string;
+  setProjectName: (name: string) => void;
+  projectDate: string;
+  setProjectDate: (date: string) => void;
+  formSize: number;
+  setFormSize: (size: number) => void;
+  basicMaterials: Material[];
+  setBasicMaterials: React.Dispatch<React.SetStateAction<Material[]>>;
+  aggregates: Material[];
+  setAggregates: React.Dispatch<React.SetStateAction<Material[]>>;
+  additives: Material[];
+  setAdditives: React.Dispatch<React.SetStateAction<Material[]>>;
+  allUserCustomMaterials: CustomMaterial[];
+  setAllUserCustomMaterials: React.Dispatch<React.SetStateAction<CustomMaterial[]>>;
+  savedTraces: SavedTrace[];
+  setSavedTraces: React.Dispatch<React.SetStateAction<SavedTrace[]>>;
+  massaBaseTotal: number;
+  resumoPropAreia: string;
+  resumoPropGesso: string;
+  resumoPropFilito: string;
+  totalTraceCost: number;
+  availableFunctions: string[];
+  setAvailableFunctions: React.Dispatch<React.SetStateAction<string[]>>;
+  activeMaterialIds: Set<string>;
+  calculateTrace: (
+    currentBasicMaterials: Material[],
+    currentAggregates: Material[],
+    currentAdditives: Material[],
+    currentFormSize: number
+  ) => {
+    updatedBasicMaterials: Material[];
+    updatedAggregates: Material[];
+    updatedAdditives: Material[];
+    massaBaseTotal: number;
+    resumoPropAreia: string;
+    resumoPropGesso: string;
+    resumoPropFilito: string;
+    totalTraceCost: number;
+  };
+  dataLoading: boolean;
+  userId: string | undefined;
+  saveCustomMaterialToSupabase: (material: CustomMaterial) => Promise<void>;
+  deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
+  saveTraceToSupabase: (trace: Omit<SavedTrace, 'id' | 'created_at'>) => Promise<SavedTrace | null>;
+  deleteTraceFromSupabase: (traceId: string) => Promise<void>;
+  fetchUserData: () => Promise<void>; // Expose fetchUserData to allow manual refresh
+}
+
+const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
+
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) =>
   allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
 
-export const useCalculatorState = () => {
+export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id;
 
@@ -55,7 +107,7 @@ export const useCalculatorState = () => {
     if (Array.isArray(additives)) {
       additives.forEach(m => ids.add(m.id));
     }
-    console.log("[useCalculatorState] 🆔 activeMaterialIds re-evaluated:", Array.from(ids));
+    console.log("[CalculatorContext] 🆔 activeMaterialIds re-evaluated:", Array.from(ids));
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
@@ -83,7 +135,7 @@ export const useCalculatorState = () => {
           console.error("Erro ao carregar materiais personalizados:", customMaterialsError.message);
           throw customMaterialsError;
         }
-        console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
+        console.log("[CalculatorContext] 📥 Fetched custom materials from Supabase:", customMaterialsData);
         setAllUserCustomMaterials(customMaterialsData || []);
         activeCustomMaterials = (customMaterialsData || []).filter(m => !m.is_deleted);
 
@@ -97,7 +149,7 @@ export const useCalculatorState = () => {
           console.error("Erro ao carregar traços salvos:", tracesError.message);
           throw tracesError;
         }
-        console.log("[useCalculatorState] 📥 Fetched saved traces from Supabase:", tracesData);
+        console.log("[CalculatorContext] 📥 Fetched saved traces from Supabase:", tracesData);
         userSavedTraces = tracesData || [];
 
         toast.success("Dados da calculadora carregados com sucesso!");
@@ -110,7 +162,7 @@ export const useCalculatorState = () => {
       // If no user, ensure custom materials and traces are empty
       setAllUserCustomMaterials([]);
       setSavedTraces([]);
-      console.log("[useCalculatorState] 🚫 No user ID, using only default materials.");
+      console.log("[CalculatorContext] 🚫 No user ID, using only default materials.");
     }
 
     // Combine default and active custom materials for the active lists
@@ -146,7 +198,7 @@ export const useCalculatorState = () => {
 
   // Log allUserCustomMaterials whenever it changes
   useEffect(() => {
-    console.log("[useCalculatorState] 🔄 allUserCustomMaterials updated:", allUserCustomMaterials);
+    console.log("[CalculatorContext] 🔄 allUserCustomMaterials updated:", allUserCustomMaterials);
   }, [allUserCustomMaterials]);
 
 
@@ -155,7 +207,7 @@ export const useCalculatorState = () => {
   // Save custom materials to Supabase
   const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
     if (!userId) return;
-    console.log("[useCalculatorState] ⬆️ Saving custom material to Supabase:", material);
+    console.log("[CalculatorContext] ⬆️ Saving custom material to Supabase:", material);
     const { error } = await supabase
       .from('custom_materials')
       .upsert({ ...material, user_id: userId }, { onConflict: 'id' });
@@ -163,14 +215,14 @@ export const useCalculatorState = () => {
       console.error("Erro ao salvar material personalizado:", error.message);
       toast.error("Erro ao salvar material personalizado.");
     } else {
-      console.log("[useCalculatorState] ✅ Custom material saved successfully.");
+      console.log("[CalculatorContext] ✅ Custom material saved successfully.");
     }
   }, [userId]);
 
   // Delete custom material from Supabase
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
     if (!userId) return;
-    console.log("[useCalculatorState] 🗑️ Deleting custom material from Supabase (permanently):", materialId);
+    console.log("[CalculatorContext] 🗑️ Deleting custom material from Supabase (permanently):", materialId);
     const { error } = await supabase
       .from('custom_materials')
       .delete()
@@ -180,7 +232,7 @@ export const useCalculatorState = () => {
       console.error("Erro ao deletar material personalizado permanentemente:", error.message);
       toast.error("Erro ao deletar material personalizado permanentemente.");
     } else {
-      console.log("[useCalculatorState] ✅ Custom material permanently deleted successfully.");
+      console.log("[CalculatorContext] ✅ Custom material permanently deleted successfully.");
     }
   }, [userId]);
 
@@ -190,7 +242,7 @@ export const useCalculatorState = () => {
       toast.error("Você precisa estar logado para salvar um traço.");
       return null;
     }
-    console.log("[useCalculatorState] ⬆️ Saving trace to Supabase:", trace);
+    console.log("[CalculatorContext] ⬆️ Saving trace to Supabase:", trace);
     const { data, error } = await supabase
       .from('traces')
       .insert({ ...trace, user_id: userId })
@@ -202,7 +254,7 @@ export const useCalculatorState = () => {
       return null;
     } else {
       toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
-      console.log("[useCalculatorState] ✅ Trace saved successfully:", data ? data[0] : null);
+      console.log("[CalculatorContext] ✅ Trace saved successfully:", data ? data[0] : null);
       return data ? data[0] : null; // Return the inserted trace with its new ID
     }
   }, [userId]);
@@ -213,7 +265,7 @@ export const useCalculatorState = () => {
       toast.error("Você precisa estar logado para excluir traços.");
       return;
     }
-    console.log("[useCalculatorState] 🗑️ Deleting trace from Supabase:", traceId);
+    console.log("[CalculatorContext] 🗑️ Deleting trace from Supabase:", traceId);
     const { error } = await supabase
       .from('traces')
       .delete()
@@ -224,7 +276,7 @@ export const useCalculatorState = () => {
       toast.error("Erro ao deletar traço.");
     } else {
       toast.success("Traço salvo excluído com sucesso!");
-      console.log("[useCalculatorState] ✅ Trace deleted successfully.");
+      console.log("[CalculatorContext] ✅ Trace deleted successfully.");
     }
   }, [userId]);
 
@@ -342,7 +394,7 @@ export const useCalculatorState = () => {
     setTotalTraceCost,
   ]);
 
-  return {
+  const contextValue = useMemo(() => ({
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
@@ -350,7 +402,6 @@ export const useCalculatorState = () => {
     aggregates, setAggregates,
     additives, setAdditives,
     allUserCustomMaterials, setAllUserCustomMaterials,
-    // deletedCustomMaterials, // Removido
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
@@ -359,12 +410,51 @@ export const useCalculatorState = () => {
     totalTraceCost,
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
-    calculateTrace: calculateTracePure, // Expose the pure function
+    calculateTrace: calculateTracePure,
     dataLoading,
     userId,
     saveCustomMaterialToSupabase,
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-  };
+    fetchUserData, // Expose fetchUserData
+  }), [
+    projectName, setProjectName,
+    projectDate, setProjectDate,
+    formSize, setFormSize,
+    basicMaterials, setBasicMaterials,
+    aggregates, setAggregates,
+    additives, setAdditives,
+    allUserCustomMaterials, setAllUserCustomMaterials,
+    savedTraces, setSavedTraces,
+    massaBaseTotal,
+    resumoPropAreia,
+    resumoPropGesso,
+    resumoPropFilito,
+    totalTraceCost,
+    availableFunctions, setAvailableFunctions,
+    activeMaterialIds,
+    calculateTracePure,
+    dataLoading,
+    userId,
+    saveCustomMaterialToSupabase,
+    deleteCustomMaterialFromSupabase,
+    saveTraceToSupabase,
+    deleteTraceFromSupabase,
+    fetchUserData,
+  ]);
+
+  return (
+    <CalculatorContext.Provider value={contextValue}>
+      {children}
+    </CalculatorContext.Provider>
+  );
+};
+
+export const useCalculatorState = () => {
+  const context = useContext(CalculatorContext);
+  if (context === undefined) {
+    throw new Error("useCalculatorState must be used within a CalculatorProvider");
+  }
+  return context;
 };
