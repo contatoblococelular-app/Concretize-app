@@ -16,6 +16,7 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
 }) => {
   // Garante que savedTraces seja sempre um array, mesmo que venha como undefined
   const currentSavedTraces = savedTraces || [];
+  console.log("SavedTracesSection rendering. currentSavedTraces:", currentSavedTraces); // Log para depuração
 
   return (
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">

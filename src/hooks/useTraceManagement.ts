@@ -57,6 +57,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     const updatedTraces = [...savedTraces, newTrace];
     setSavedTraces(updatedTraces);
     localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    console.log("Saved trace:", newTrace); // Log para depuração
+    console.log("All saved traces after save:", updatedTraces); // Log para depuração
     alert(`Traço "${projectName}" salvo com sucesso!`);
     resetForm();
   }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
