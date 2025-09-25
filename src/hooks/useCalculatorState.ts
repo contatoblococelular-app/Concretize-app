@@ -184,9 +184,12 @@ export const useCalculatorState = () => {
     const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
 
     let currentMassaBase = 0;
-    basicMaterials.forEach(item => {
-      currentMassaBase += item.traceQuantity;
-    });
+    // Ensure basicMaterials is an array before iterating
+    if (Array.isArray(basicMaterials)) {
+      basicMaterials.forEach(item => {
+        currentMassaBase += item.traceQuantity;
+      });
+    }
 
     setMassaBaseTotal(currentMassaBase);
 
