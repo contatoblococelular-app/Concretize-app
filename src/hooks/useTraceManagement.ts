@@ -54,8 +54,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       return;
     }
 
-    const newTrace: SavedTrace = {
-      id: `trace-${Date.now()}`, // Generate local ID
+    // Prepare the trace data without a client-generated ID
+    const newTraceData = {
       user_id: userId, // Link to current user
       project_name: projectName,
       project_date: projectDate,
@@ -63,14 +63,17 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       basic_materials: basicMaterials,
       aggregates: aggregates,
       additives: additives,
-      created_at: new Date().toISOString(),
+      // created_at will be set by Supabase DEFAULT NOW()
     };
 
-    // Save to Supabase
-    await saveTraceToSupabase(newTrace);
-    // Update local state after successful Supabase save
-    setSavedTraces(prev => [...prev, newTrace]);
-    resetForm();
+    // Save to Supabase and get the returned trace with its generated ID
+    const savedTrace = await saveTraceToSupabase(newTraceData);
+
+    if (savedTrace) {
+      // Update local state with the trace including the Supabase-generated ID
+      setSavedTraces(prev => [...prev, savedTrace]);
+      resetForm();
+    }
   }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, setSavedTraces, resetForm, saveTraceToSupabase]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
