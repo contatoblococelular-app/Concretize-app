@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import CalculatorPage from "./pages/CalculatorPage";
+import MaterialManagerPage from "./pages/MaterialManagerPage"; // Importando a nova página
 import HeaderComponent from "@/components/layout/HeaderComponent";
 import CartModal from "@/components/CartModal";
 import { useCart } from "@/hooks/useCart";
@@ -62,7 +63,14 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          {/* REMOVED: MaterialEditorPage route */}
+          <Route
+            path="/material-manager" // Nova rota
+            element={
+              <ProtectedRoute>
+                <MaterialManagerPage />
+              </ProtectedRoute>
+            }
+          />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
