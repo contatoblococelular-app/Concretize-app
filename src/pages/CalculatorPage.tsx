@@ -628,7 +628,7 @@ const CalculatorPage: React.FC = () => {
 
         html += `
           <tr>
-            <td>${calVirVirgemFunctionDisplay}</td>
+            <td>${calVirgemFunctionDisplay}</td>
             <td>Cal Virgem</td>
             <td>${calVirgemKg.toFixed(2)}</td>
             <td>kg</td>
@@ -885,7 +885,8 @@ const CalculatorPage: React.FC = () => {
 
 
   return (
-    <> {/* React.Fragment adicionado aqui */}
+    <> 
+      {/* React.Fragment adicionado aqui */}
       <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
         <div className="container mx-auto px-4 py-8 max-w-5xl">
           <header className="mb-8 flex flex-col sm:flex-row items-center justify-center">
@@ -1615,7 +1616,7 @@ const CalculatorPage: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </> // React.Fragment fechado aqui
+    </> 
   );
 };
 
