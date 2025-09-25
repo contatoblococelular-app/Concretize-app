@@ -1,44 +1,60 @@
-import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import DeletedMaterialButton from "@/components/DeletedMaterialButton";
-import { Material } from "@/types/materials";
+"use client";
+
+import React from 'react';
+import { CustomMaterial } from '@/types/materials';
+import { Button } from '@/components/ui/button';
+import { Trash2, Undo2 } from 'lucide-react';
 
 interface DeletedMaterialsSectionProps {
-  deletedMaterials: Material[];
-  onRestoreMaterial: (materialId: string) => void;
-  onPermanentlyDeleteMaterial: (materialId: string) => void;
+  currentDeletedMaterials: CustomMaterial[];
+  onRestore: (id: string) => void;
+  onPermanentlyDelete: (id: string) => void;
 }
 
 const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
-  deletedMaterials,
-  onRestoreMaterial,
-  onPermanentlyDeleteMaterial,
+  currentDeletedMaterials,
+  onRestore,
+  onPermanentlyDelete,
 }) => {
-  // Adiciona um console.log para depuração
-  console.log("[DeletedMaterialsSection] Recebeu materiais excluídos:", deletedMaterials);
-
-  const currentDeletedMaterials = Array.isArray(deletedMaterials) ? deletedMaterials : [];
+  console.log("[DeletedMaterialsSection] Materiais excluídos recebidos:", currentDeletedMaterials);
 
   return (
-    <div className="mt-8 mb-8">
-      <h2 className="text-2xl font-bold text-primary mb-6 text-center">Materiais Excluídos</h2>
-      <p className="text-muted-foreground text-center mb-8">
-        Aqui estão os materiais que você removeu da sua lista ativa. Você pode restaurá-los ou excluí-los permanentemente.
-      </p>
+    <div className="mt-8 p-4 border rounded-lg bg-gray-50">
+      <h2 className="text-xl font-semibold mb-4 text-gray-700">Materiais Excluídos</h2>
       {currentDeletedMaterials.length === 0 ? (
         <div className="text-center py-8 border border-dashed border-muted-foreground/30 rounded-md text-muted-foreground text-lg">
           <p>Nenhum material excluído ainda.</p>
           <p className="mt-2 text-sm">Remova um material personalizado para vê-lo aqui!</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {currentDeletedMaterials.map(material => (
-            <DeletedMaterialButton
+        <div className="space-y-3">
+          {currentDeletedMaterials.map((material) => (
+            <div
               key={material.id}
-              material={material}
-              onRestore={onRestoreMaterial}
-              onPermanentlyDelete={onPermanentlyDeleteMaterial}
-            />
+              className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-md shadow-sm"
+            >
+              <span className="font-medium text-gray-800">{material.name}</span>
+              <div className="flex space-x-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onRestore(material.id)}
+                  title="Restaurar material"
+                  className="text-green-600 hover:bg-green-50"
+                >
+                  <Undo2 className="h-4 w-4 mr-1" /> Restaurar
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onPermanentlyDelete(material.id)}
+                  title="Excluir permanentemente"
+                  className="text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4 mr-1" /> Excluir
+                </Button>
+              </div>
+            </div>
           ))}
         </div>
       )}
