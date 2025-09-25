@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
@@ -16,7 +16,7 @@ import { Redo, X } from "lucide-react";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
-  const calculatorState = useCalculatorState(); // Now from context
+  const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
   const traceManagement = useTraceManagement(calculatorState);
@@ -112,6 +112,7 @@ const CalculatorPage: React.FC = () => {
             onAddMaterial={handleAddMaterial}
             onRemoveMaterial={removeItem}
             onOpenEditMaterialModal={openEditMaterialModal}
+            onAddCustomMaterial={handleAddCustomMaterialToCategory} {/* Passando a função aqui */}
           />
         </div>
 
