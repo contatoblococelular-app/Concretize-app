@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus } from "lucide-react"; // 'Plus' adicionado aqui
+import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -75,7 +75,7 @@ const CalculatorPage: React.FC = () => {
   const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg");
   const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0);
   const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg");
-  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0);
+  const [editMaterialFullPrice, setNewCustomItemFullPrice] = useState<number>(0);
   const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
   const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]); // Changed to array
   const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
@@ -838,7 +838,7 @@ const CalculatorPage: React.FC = () => {
       isDefault: true,
       proportion: calVirgemProportionDisplay,
       description: defaultCalVirgem?.description || 'Utilizada para melhorar a plasticidade e reduzir a retração.',
-      functionDescriptions: defaultCalVirVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
+      functionDescriptions: defaultCalVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
     };
   }, [calVirgemKg, calVirgemCalculatedCost, calVirgemProportionDisplay]);
 
@@ -916,7 +916,7 @@ const CalculatorPage: React.FC = () => {
               <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                 <span>Materiais Básicos</span>
                 <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => setIsCustomMaterialModalOpen(true)}>
-                  <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Personalizado {/* Ícone alterado aqui */}
+                  <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Personalizado
                 </Button>
               </div>
 
@@ -1249,7 +1249,7 @@ const CalculatorPage: React.FC = () => {
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
-          <p class="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
+          <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
         </footer>
       </div>
 
@@ -1396,7 +1396,7 @@ const CalculatorPage: React.FC = () => {
               Cancelar
             </Button>
             <AppButton onClick={addCustomMaterial}>
-              <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material {/* Ícone alterado aqui */}
+              <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
             </AppButton>
           </DialogFooter>
         </DialogContent>
