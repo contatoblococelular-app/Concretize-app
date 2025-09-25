@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, SquarePlus, CheckCircle, XCircle } from "lucide-react"; // Importando XCircle
+import { PlusSquare, Pencil, Circle, SquarePlus, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -11,25 +11,23 @@ interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onAddMaterial: (material: Material) => void;
-  onRemoveMaterial: (materialId: string, type: Material['type']) => void; // Nova prop
+  onRemoveMaterial: (materialId: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
-  onAddCustomMaterialToCategory: (type: Material['type']) => void; // Mantido para compatibilidade
+  onAddCustomMaterialToCategory: (type: Material['type']) => void;
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
   allUserCustomMaterials,
   activeMaterialIds,
   onAddMaterial,
-  onRemoveMaterial, // Usando a nova prop
+  onRemoveMaterial,
   onOpenEditMaterialModal,
   onAddCustomMaterialToCategory,
 }) => {
-  // Combine default materials and active custom materials
   const availableMaterials = React.useMemo(() => {
     const activeCustom = allUserCustomMaterials.filter(m => !m.is_deleted);
     const combined = [...allDefaultMaterials, ...activeCustom];
 
-    // Filter out duplicates if a custom material has the same ID as a default (shouldn't happen with current ID generation)
     const uniqueMaterials = Array.from(new Map(combined.map(item => [item.id, item])).values());
     return uniqueMaterials;
   }, [allUserCustomMaterials]);
@@ -40,8 +38,8 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          const IconComponent = functionData ? functionData.icon : Circle; // Fallback para Circle
-          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500'; // Fallback para cinza
+          const IconComponent = functionData ? functionData.icon : Circle;
+          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500';
           return (
             <span key={index} className="flex items-center justify-center" title={func}>
               <IconComponent size={16} className={cn(iconColorClass)} />
@@ -54,10 +52,8 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
 
   const handleMaterialClick = (material: Material) => {
     if (activeMaterialIds.has(material.id)) {
-      // If material is already active, remove it
       onRemoveMaterial(material.id, material.type);
     } else {
-      // If material is not active, add it
       onAddMaterial(material);
     }
   };
@@ -66,7 +62,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     <Card className="bg-card rounded-lg shadow-md p-4 border border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <CardTitle className="text-lg font-semibold text-primary">Todos os Materiais Disponíveis</CardTitle>
-        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterialToCategory('materiaisBasicos')}> {/* Chama com tipo padrão */}
+        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterialToCategory('materiaisBasicos')}>
           <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Novo Material
         </Button>
       </CardHeader>
@@ -85,13 +81,13 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
                     "transition-all duration-200 ease-in-out",
                     isAddedToCalculator ? "bg-primary text-primary-foreground hover:bg-primary-dark" : "hover:bg-primary/10 hover:border-primary/50",
                   )}
-                  onClick={() => handleMaterialClick(material)} {/* Usando o novo handler */}
+                  onClick={() => handleMaterialClick(material)}
                 >
                   <div className="flex items-center gap-2">
                     {renderFunctionIcons(material.functionDescriptions)}
                     <span className="truncate">{material.name}</span>
                   </div>
-                  {isAddedToCalculator ? <XCircle className="h-4 w-4" /> : <PlusSquare className="h-4 w-4" />} {/* Ícone dinâmico */}
+                  {isAddedToCalculator ? <XCircle className="h-4 w-4" /> : <PlusSquare className="h-4 w-4" />}
                 </Button>
                 <Button
                   variant="ghost"
