@@ -10,6 +10,7 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
+import MaterialWall from "@/components/calculator/MaterialWall"; // Importando MaterialWall
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -35,14 +36,15 @@ const CalculatorPage: React.FC = () => {
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
-    // deletedCustomMaterials, // Removido
+    allUserCustomMaterials, // Necessário para o MaterialWall
   } = calculatorState;
 
   const {
+    handleAddMaterial, // Necessário para o MaterialWall
     removeItem,
     handleMaterialValueChange,
-    restoreCustomItem, // Get restore function
-    permanentlyDeleteCustomItem, // Get permanently delete function
+    restoreCustomItem,
+    permanentlyDeleteCustomItem,
   } = materialActions;
 
   const {
@@ -66,8 +68,6 @@ const CalculatorPage: React.FC = () => {
       </div>
     );
   }
-
-  // console.log("[CalculatorPage] deletedCustomMaterials:", deletedCustomMaterials); // Removido
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
@@ -101,6 +101,17 @@ const CalculatorPage: React.FC = () => {
             onLoadTrace={loadTrace}
             onDeleteSavedTrace={deleteSavedTrace}
             onClearAllSavedTraces={clearAllSavedTraces}
+          />
+        </div>
+
+        {/* Novo Mural de Materiais */}
+        <div className="mt-8 mb-8">
+          <MaterialWall
+            allUserCustomMaterials={allUserCustomMaterials}
+            activeMaterialIds={activeMaterialIds}
+            onAddMaterial={handleAddMaterial}
+            onOpenEditMaterialModal={openEditMaterialModal}
+            onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
           />
         </div>
 
@@ -141,13 +152,6 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
         </div>
-
-        {/* Seção de Materiais Excluídos - REMOVIDA */}
-        {/* <DeletedMaterialsSection
-          deletedMaterials={deletedCustomMaterials}
-          onRestoreMaterial={restoreCustomItem}
-          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-        /> */}
 
         {/* Seção de resultados do cálculo e o botão PDF */}
         <div className="mt-8">
