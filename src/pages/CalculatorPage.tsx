@@ -121,7 +121,7 @@ const CalculatorPage: React.FC = () => {
               deletedCustomMaterials={deletedCustomMaterials}
               onRestoreMaterial={restoreCustomItem}
               onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-              onEditMaterial={openEditMaterialModal}
+              // onEditMaterial={openEditMaterialModal} // Removido: prop não utilizada
             />
             <SavedTracesSection
               savedTraces={savedTraces}
