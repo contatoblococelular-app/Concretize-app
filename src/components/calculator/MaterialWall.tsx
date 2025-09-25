@@ -25,15 +25,27 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onAddCustomMaterial,
 }) => {
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
-    const activeCustom = allUserCustomMaterials.filter(m => !m.is_deleted);
-    
-    // Ensure default materials are not duplicated if a user creates one with the same ID
-    const customMaterialIds = new Set(activeCustom.map(m => m.id));
-    const uniqueDefault = allDefaultMaterials.filter(m => !customMaterialIds.has(m.id));
+    const materialsMap = new Map<string, Material>();
 
+    // Adiciona todos os materiais padrão ao mapa primeiro.
+    allDefaultMaterials.forEach(material => {
+      materialsMap.set(material.id, material);
+    });
+
+    // Em seguida, adiciona os materiais personalizados do usuário.
+    // Se um material personalizado tiver o mesmo ID de um padrão, ele o substituirá.
+    allUserCustomMaterials
+      .filter(m => !m.is_deleted)
+      .forEach(customMaterial => {
+        materialsMap.set(customMaterial.id, { ...customMaterial, isDefault: false });
+      });
+
+    const allMaterials = Array.from(materialsMap.values());
+
+    // Separa a lista única em materiais padrão e personalizados.
     return {
-      defaultMaterials: uniqueDefault,
-      customMaterials: activeCustom,
+      defaultMaterials: allMaterials.filter(m => m.isDefault),
+      customMaterials: allMaterials.filter(m => !m.isDefault),
     };
   }, [allUserCustomMaterials]);
 
