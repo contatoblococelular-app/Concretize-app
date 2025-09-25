@@ -7,14 +7,12 @@ interface DeletedMaterialsSectionProps {
   deletedMaterials: Material[];
   onRestoreMaterial: (materialId: string) => void;
   onPermanentlyDeleteMaterial: (materialId: string) => void;
-  // onEditMaterial: (material: Material) => void; // Removido: prop não utilizada
 }
 
 const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
   deletedMaterials,
   onRestoreMaterial,
   onPermanentlyDeleteMaterial,
-  // onEditMaterial, // Removido da desestruturação
 }) => {
   // Adiciona uma verificação robusta para garantir que deletedMaterials é um array
   if (!Array.isArray(deletedMaterials) || deletedMaterials.length === 0) {

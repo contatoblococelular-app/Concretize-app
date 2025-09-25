@@ -5,10 +5,11 @@ import { PlusSquare, Pencil, Trash2, Redo } from "lucide-react";
 import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
+import { toast } from "sonner";
 
 interface MaterialCardProps {
   material: Material;
-  onAdd: (material: Material) => void; // Still needed for restoreCustomItem -> handleAddMaterial
+  onAdd: (material: Material) => void;
   onEdit: (material: Material) => void;
   isAdded: boolean;
   isDefault: boolean;
@@ -27,6 +28,14 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
   onRestore,
   onPermanentlyDelete,
 }) => {
+  const handleAddClick = () => {
+    if (isAdded) {
+      toast.info(`"${material.name}" já está na sua lista ativa.`);
+      return;
+    }
+    onAdd(material);
+  };
+
   return (
     <Card className={cn(
       "flex flex-col justify-between h-full transition-all duration-200 ease-in-out",
@@ -63,7 +72,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
       <CardFooter className="flex flex-col gap-2">
         {!isDeletedCustom && (
           <Button
-            onClick={() => onAdd(material)}
+            onClick={handleAddClick}
             disabled={isAdded}
             className="w-full"
             variant={isAdded ? "secondary" : "default"}
@@ -99,7 +108,6 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
             >
               <Pencil className="mr-2 h-4 w-4" /> Editar
             </Button>
-            {/* onHide button removed as MaterialWall is removed */}
           </>
         )}
       </CardFooter>

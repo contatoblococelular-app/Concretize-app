@@ -1,18 +1,25 @@
 import { useCallback } from "react";
 import { useCalculatorState } from "./useCalculatorState";
 import { Material, SavedTrace } from "@/types/materials";
-import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
+import { functionIconMap } from "@/utils/functionIcons";
+import { allDefaultMaterials } from "@/data/defaultMaterials";
+import {
+  saveUserTrace,
+  deleteUserTrace,
+  clearAllUserTraces,
+} from "@/integrations/supabase/api";
+import { toast } from "sonner";
 
 export const useTraceManagement = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
+    userId,
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
     basicMaterials, setBasicMaterials,
     aggregates, setAggregates,
     additives, setAdditives,
-    deletedCustomMaterials, setDeletedCustomMaterials,
+    setAllUserCustomMaterials, // To reset custom materials
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
@@ -33,75 +40,89 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
     setBasicMaterials(getInitialMaterials('materiaisBasicos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAggregates(getInitialMaterials('agregados').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setDeletedCustomMaterials([]);
+    setAggregates(getInitialMaterials('agregados').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    // Note: setAllUserCustomMaterials is handled by useCalculatorState on user change,
+    // but for a local form reset, we don't clear user's custom materials from DB.
     console.log("[useTraceManagement] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
+  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
 
-  const saveTrace = useCallback(() => {
-    console.log("[useTraceManagement] 💾 Attempting to save trace...");
+  const saveTrace = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para salvar um traço.");
+      return;
+    }
     if (!projectName.trim()) {
-      alert("Por favor, insira um nome para o projeto antes de salvar.");
-      console.warn("[useTraceManagement] ❌ Save aborted: Project name is empty.");
+      toast.error("Por favor, insira um nome para o projeto antes de salvar.");
       return;
     }
 
-    const newTrace: SavedTrace = {
-      id: `trace-${Date.now()}`,
-      projectName,
-      projectDate,
-      formSize,
-      basicMaterials,
-      // calVirgemProp removed
-      aggregates,
-      additives,
+    const newTraceData: Omit<SavedTrace, 'id' | 'created_at'> = {
+      project_name: projectName,
+      project_date: projectDate,
+      form_size: formSize,
+      basic_materials: basicMaterials,
+      aggregates: aggregates,
+      additives: additives,
     };
 
-    const updatedTraces = [...savedTraces, newTrace];
-    
-    // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
-    setSavedTraces(updatedTraces); 
-    
-    console.log("[useTraceManagement] ✅ Saved new trace to state:", newTrace);
-    alert(`Traço "${projectName}" salvo com sucesso!`);
-    resetForm();
-  }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
+    try {
+      const saved = await saveUserTrace(userId, newTraceData);
+      setSavedTraces(prev => [...prev, saved]);
+      toast.success(`Traço "${projectName}" salvo com sucesso!`);
+      resetForm();
+    } catch (error: any) {
+      toast.error(`Erro ao salvar traço: ${error.message}`);
+    }
+  }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, setSavedTraces, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
-    console.log("[useTraceManagement] 📥 Attempting to load trace:", trace.projectName, "ID:", trace.id);
-    setProjectName(trace.projectName);
-    setProjectDate(trace.projectDate);
-    setFormSize(trace.formSize);
-    setBasicMaterials(trace.basicMaterials.map(m => ({ ...m, calculatedCost: 0 })));
-    // calVirgemProp removed
+    if (!userId) {
+      toast.error("Você precisa estar logado para carregar um traço.");
+      return;
+    }
+    setProjectName(trace.project_name);
+    setProjectDate(trace.project_date);
+    setFormSize(trace.form_size);
+    setBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 })));
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
-    setDeletedCustomMaterials([]);
-    console.log("[useTraceManagement] ✅ Trace loaded successfully.");
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
+    // When loading a trace, we don't touch deletedCustomMaterials directly,
+    // as they are managed by the user's overall custom materials.
+    toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
+  }, [userId, setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
 
-  const deleteSavedTrace = useCallback((idToDelete: string) => {
-    console.log("[useTraceManagement] 🗑️ Attempting to delete saved trace with ID:", idToDelete);
-    const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
-    
-    // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
-    setSavedTraces(updatedTraces); 
-    console.log("[useTraceManagement] ✅ Saved trace deleted from state. Remaining traces:", updatedTraces);
-    alert("Traço salvo excluído com sucesso!");
-  }, [savedTraces, setSavedTraces]);
-
-  const clearAllSavedTraces = useCallback(() => {
-    if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
-      console.log("[useTraceManagement] 🗑️🗑️ Attempting to clear ALL saved traces...");
-      // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
-      setSavedTraces([]); // Clear from state
-      console.log("[useTraceManagement] ✅ ALL saved traces cleared.");
-      alert("Todos os traços salvos foram excluídos.");
+  const deleteSavedTrace = useCallback(async (idToDelete: string) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para deletar um traço.");
+      return;
     }
-  }, [setSavedTraces]);
+    try {
+      await deleteUserTrace(idToDelete);
+      setSavedTraces(prev => prev.filter(trace => trace.id !== idToDelete));
+      toast.success("Traço salvo excluído com sucesso!");
+    } catch (error: any) {
+      toast.error(`Erro ao excluir traço: ${error.message}`);
+    }
+  }, [userId, setSavedTraces]);
 
-  // PDF Generation
+  const clearAllSavedTraces = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para excluir todos os traços.");
+      return;
+    }
+    if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
+      try {
+        await clearAllUserTraces(userId);
+        setSavedTraces([]);
+        toast.success("Todos os traços salvos foram excluídos.");
+      } catch (error: any) {
+        toast.error(`Erro ao excluir todos os traços: ${error.message}`);
+      }
+    }
+  }, [userId, setSavedTraces]);
+
+  // PDF Generation (remains mostly the same, but ensures data is up-to-date)
   const generatePDF = useCallback(() => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -372,7 +393,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     saveTrace,
     loadTrace,
     deleteSavedTrace,
-    clearAllSavedTraces, // Expondo a nova função
+    clearAllSavedTraces,
     generatePDF,
   };
 };

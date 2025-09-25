@@ -2,24 +2,36 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { Material, SavedTrace } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
+import { useAuth } from "@/contexts/AuthContext"; // Import useAuth
+import {
+  fetchUserTraces,
+  fetchUserCustomMaterials,
+  insertUserCustomMaterial,
+  updateUserCustomMaterial,
+  permanentlyDeleteUserCustomMaterial,
+} from "@/integrations/supabase/api"; // Import Supabase API functions
+import { toast } from "sonner";
 
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) =>
   allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
 
 export const useCalculatorState = () => {
+  const { user, loading: authLoading } = useAuth(); // Get user from AuthContext
+  const userId = user?.id;
+
   // Project Info State
   const [projectName, setProjectName] = useState<string>("");
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
 
   // Material States
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>(getInitialMaterials('materiaisBasicos'));
-  const [aggregates, setAggregates] = useState<Material[]>(getInitialMaterials('agregados'));
-  const [additives, setAdditives] = useState<Material[]>(getInitialMaterials('aditivos'));
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
+  const [aggregates, setAggregates] = useState<Material[]>([]);
+  const [additives, setAdditives] = useState<Material[]>([]);
 
-  // Deleted Materials State (for custom materials and removed default materials)
-  const [deletedCustomMaterials, setDeletedCustomMaterials] = useState<Material[]>([]);
+  // Custom Materials (active and deleted)
+  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<Material[]>([]);
 
   // Saved Traces State
   const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
@@ -34,6 +46,14 @@ export const useCalculatorState = () => {
   // State for available functions (for modals)
   const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap));
 
+  // Loading state for Supabase data
+  const [dataLoading, setDataLoading] = useState<boolean>(true);
+
+  // Derived state for deleted custom materials
+  const deletedCustomMaterials = useMemo(() => {
+    return allUserCustomMaterials.filter(m => m.is_deleted);
+  }, [allUserCustomMaterials]);
+
   // Active material IDs for the MaterialWall to know which are already added
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
@@ -43,59 +63,69 @@ export const useCalculatorState = () => {
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
-  // Load saved data from localStorage on component mount
+  // Load data from Supabase when user changes or on initial load
   useEffect(() => {
-    console.log("[useCalculatorState] 🔄 Attempting to load savedTraces and deletedCustomMaterials from localStorage...");
-    try {
-      const storedTraces = localStorage.getItem('savedTraces');
-      if (storedTraces) {
-        const parsedTraces = JSON.parse(storedTraces);
-        setSavedTraces(parsedTraces);
-        console.log("[useCalculatorState] ✅ Successfully loaded savedTraces from localStorage:", parsedTraces);
-      } else {
-        console.log("[useCalculatorState] ⚠️ No savedTraces found in localStorage. Initializing with empty array.");
-        setSavedTraces([]); // Initialize with empty array if nothing found
+    const loadUserData = async () => {
+      if (!userId) {
+        // Clear all user-specific data if no user is logged in
+        setSavedTraces([]);
+        setAllUserCustomMaterials([]);
+        setBasicMaterials(getInitialMaterials('materiaisBasicos'));
+        setAggregates(getInitialMaterials('agregados'));
+        setAdditives(getInitialMaterials('aditivos'));
+        setDataLoading(false);
+        return;
       }
 
-      const storedDeletedMaterials = localStorage.getItem('deletedCustomMaterials');
-      if (storedDeletedMaterials) {
-        const parsedDeletedMaterials = JSON.parse(storedDeletedMaterials);
-        setDeletedCustomMaterials(parsedDeletedMaterials);
-        console.log("[useCalculatorState] ✅ Successfully loaded deletedCustomMaterials from localStorage:", parsedDeletedMaterials);
-      } else {
-        console.log("[useCalculatorState] ⚠️ No deletedCustomMaterials found in localStorage. Initializing with empty array.");
-        setDeletedCustomMaterials([]); // Initialize with empty array if nothing found
+      setDataLoading(true);
+      try {
+        // Fetch traces
+        const traces = await fetchUserTraces(userId);
+        setSavedTraces(traces);
+
+        // Fetch custom materials
+        const customMaterials = await fetchUserCustomMaterials(userId);
+        setAllUserCustomMaterials(customMaterials);
+
+        // Combine default materials with active custom materials
+        const activeCustomMaterials = customMaterials.filter(m => !m.is_deleted);
+        
+        const initialBasic = getInitialMaterials('materiaisBasicos').map(defaultMat => {
+          const customVersion = activeCustomMaterials.find(cm => cm.name === defaultMat.name && cm.type === defaultMat.type);
+          return customVersion ? { ...customVersion, isDefault: false } : defaultMat;
+        });
+        const initialAggregates = getInitialMaterials('agregados').map(defaultMat => {
+          const customVersion = activeCustomMaterials.find(cm => cm.name === defaultMat.name && cm.type === defaultMat.type);
+          return customVersion ? { ...customVersion, isDefault: false } : defaultMat;
+        });
+        const initialAdditives = getInitialMaterials('aditivos').map(defaultMat => {
+          const customVersion = activeCustomMaterials.find(cm => cm.name === defaultMat.name && cm.type === defaultMat.type);
+          return customVersion ? { ...customVersion, isDefault: false } : defaultMat;
+        });
+
+        setBasicMaterials(initialBasic);
+        setAggregates(initialAggregates);
+        setAdditives(initialAdditives);
+
+        toast.success("Dados do usuário carregados com sucesso!");
+      } catch (error: any) {
+        console.error("Erro ao carregar dados do usuário do Supabase:", error.message);
+        toast.error("Erro ao carregar dados do usuário.");
+        // Fallback to initial state on error
+        setSavedTraces([]);
+        setAllUserCustomMaterials([]);
+        setBasicMaterials(getInitialMaterials('materiaisBasicos'));
+        setAggregates(getInitialMaterials('agregados'));
+        setAdditives(getInitialMaterials('aditivos'));
+      } finally {
+        setDataLoading(false);
       }
+    };
 
-    } catch (error) {
-      console.error("[useCalculatorState] ❌ Failed to load data from localStorage. Initializing with empty arrays.", error);
-      setSavedTraces([]); // Ensure state is clean on error
-      setDeletedCustomMaterials([]); // Ensure state is clean on error
+    if (!authLoading) {
+      loadUserData();
     }
-  }, []); // Empty dependency array means it runs once on mount
-
-  // Persist savedTraces to localStorage whenever it changes
-  useEffect(() => {
-    if (savedTraces.length > 0) {
-      console.log("[useCalculatorState] 💾 savedTraces state updated, persisting to localStorage:", savedTraces);
-      localStorage.setItem('savedTraces', JSON.stringify(savedTraces));
-    } else {
-      // If savedTraces becomes empty, clear it from localStorage
-      console.log("[useCalculatorState] 🗑️ savedTraces state is empty, clearing from localStorage.");
-      localStorage.removeItem('savedTraces');
-    }
-  }, [savedTraces]);
-
-  // Persist deletedCustomMaterials to localStorage whenever it changes
-  useEffect(() => {
-    if (deletedCustomMaterials.length > 0) {
-      console.log("[useCalculatorState] 💾 deletedCustomMaterials state updated, persisting to localStorage:", deletedCustomMaterials);
-      localStorage.setItem('deletedCustomMaterials', JSON.stringify(deletedCustomMaterials));
-    } else {
-      console.log("[useCalculatorState] 🗑️ deletedCustomMaterials state is empty, clearing from localStorage.");
-      localStorage.removeItem('deletedCustomMaterials');
-    }
-  }, [deletedCustomMaterials]);
+  }, [userId, authLoading]); // Rerun when user or authLoading changes
 
   // Main Calculation Function
   const calculateTrace = useCallback(() => {
@@ -173,7 +203,8 @@ export const useCalculatorState = () => {
     basicMaterials, setBasicMaterials,
     aggregates, setAggregates,
     additives, setAdditives,
-    deletedCustomMaterials, setDeletedCustomMaterials,
+    allUserCustomMaterials, setAllUserCustomMaterials, // Expose for MaterialActions
+    deletedCustomMaterials, // Derived state
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
@@ -183,5 +214,7 @@ export const useCalculatorState = () => {
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
     calculateTrace, // Expose for PDF generation
+    dataLoading, // Expose loading state
+    userId, // Expose userId
   };
 };

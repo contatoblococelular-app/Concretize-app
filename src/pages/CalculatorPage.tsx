@@ -28,7 +28,7 @@ const CalculatorPage: React.FC = () => {
     basicMaterials,
     aggregates,
     additives,
-    deletedCustomMaterials,
+    deletedCustomMaterials, // Agora é um estado derivado
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -36,6 +36,7 @@ const CalculatorPage: React.FC = () => {
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
+    dataLoading, // Novo estado de carregamento
   } = calculatorState;
 
   const {
@@ -58,6 +59,14 @@ const CalculatorPage: React.FC = () => {
     clearAllSavedTraces,
     generatePDF,
   } = traceManagement;
+
+  if (dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        Carregando seus dados...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">

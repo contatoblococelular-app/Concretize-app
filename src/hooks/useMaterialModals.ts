@@ -2,14 +2,16 @@ import { useState, useCallback } from "react";
 import { Material } from "@/types/materials";
 import { useCalculatorState } from "./useCalculatorState";
 import { useMaterialActions } from "./useMaterialActions";
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
+import { insertUserCustomMaterial, updateUserCustomMaterial } from "@/integrations/supabase/api";
+import { toast } from "sonner";
 
 export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
   const {
+    userId,
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
-    basicMaterials, aggregates, additives, deletedCustomMaterials,
-    // calVirgemMaterial, // Removed as Cal Virgem is now a regular material
+    basicMaterials, aggregates, additives,
+    allUserCustomMaterials, setAllUserCustomMaterials,
   } = calculatorState;
 
   const { handleAddMaterial, saveEditedMaterial, generateId } = materialActions;
@@ -48,6 +50,10 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Custom Material Modal Actions ---
   const handleAddCustomMaterialToCategory = useCallback((type: Material['type']) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para adicionar materiais personalizados.");
+      return;
+    }
     setNewCustomItemType(type);
     setNewCustomItemName('');
     setNewCustomItemTraceQuantity(1);
@@ -59,61 +65,63 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setNewCustomItemFunctionDescriptions([]);
     setCurrentNewFunctionSelection("");
     setIsCustomMaterialModalOpen(true);
-  }, []);
+  }, [userId]);
 
-  const addCustomMaterial = useCallback(() => {
+  const addCustomMaterial = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para adicionar materiais personalizados.");
+      return;
+    }
     if (!newCustomItemName.trim()) {
-      alert('Por favor, insira um nome para o material.');
+      toast.error('Por favor, insira um nome para o material.');
       return;
     }
     if (newCustomItemBaseQuantity <= 0 || newCustomItemFullPrice < 0) {
-      alert('Quantidade base e preço cheio devem ser valores válidos.');
+      toast.error('Quantidade base e preço cheio devem ser valores válidos.');
       return;
     }
 
-    const id = generateId(newCustomItemName); // Use the generateId from useMaterialActions
-
-    // Collect all existing material IDs (default, active, and deleted custom)
-    const allExistingMaterialIds = new Set<string>();
-    allDefaultMaterials.forEach(m => allExistingMaterialIds.add(m.id)); // Add all default IDs
-    activeMaterialIds.forEach(id => allExistingMaterialIds.add(id));
-    deletedCustomMaterials.forEach(m => allExistingMaterialIds.add(m.id));
-
-    if (allExistingMaterialIds.has(id)) {
-      alert('Já existe um material com este nome ou um ID similar. Por favor, escolha outro nome.');
+    // Check for existing material with the same name (case-insensitive)
+    const nameExists = allUserCustomMaterials.some(m => m.name.toLowerCase() === newCustomItemName.trim().toLowerCase());
+    if (nameExists) {
+      toast.error('Já existe um material com este nome. Por favor, escolha outro nome.');
       return;
     }
 
-    const newItem: Material = {
-      id,
-      name: newCustomItemName.trim(),
-      traceQuantity: newCustomItemTraceQuantity,
-      traceUnit: newCustomItemTraceUnit,
-      baseQuantity: newCustomItemBaseQuantity,
-      baseUnit: newCustomItemBaseUnit,
-      fullPrice: newCustomItemFullPrice,
-      calculatedCost: 0,
-      type: newCustomItemType,
-      isDefault: false,
-      proportion: '0.00%',
-      description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
-      functionDescriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined,
-    };
+    try {
+      const newItem: Omit<Material, 'id' | 'calculatedCost' | 'proportion' | 'isDefault' | 'created_at'> = {
+        name: newCustomItemName.trim(),
+        description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
+        function_descriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined,
+        trace_quantity: newCustomItemTraceQuantity,
+        trace_unit: newCustomItemTraceUnit,
+        base_quantity: newCustomItemBaseQuantity,
+        base_unit: newCustomItemBaseUnit,
+        full_price: newCustomItemFullPrice,
+        type: newCustomItemType,
+      };
 
-    handleAddMaterial(newItem);
-    setIsCustomMaterialModalOpen(false);
-    // Reset form fields after adding
-    setNewCustomItemName('');
-    setNewCustomItemTraceQuantity(1);
-    setNewCustomItemTraceUnit('kg');
-    setNewCustomItemBaseQuantity(1);
-    setNewCustomItemBaseUnit('kg');
-    setNewCustomItemFullPrice(0);
-    setNewCustomItemDescription('');
-    setNewCustomItemFunctionDescriptions([]);
-    setCurrentNewFunctionSelection("");
+      const insertedMaterial = await insertUserCustomMaterial(userId, newItem);
+      setAllUserCustomMaterials(prev => [...prev, insertedMaterial]);
+      handleAddMaterial(insertedMaterial); // Add to active list in local state
 
-  }, [newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemType, handleAddMaterial, activeMaterialIds, deletedCustomMaterials, generateId]);
+      setIsCustomMaterialModalOpen(false);
+      toast.success(`Material "${insertedMaterial.name}" adicionado com sucesso!`);
+      // Reset form fields after adding
+      setNewCustomItemName('');
+      setNewCustomItemTraceQuantity(1);
+      setNewCustomItemTraceUnit('kg');
+      setNewCustomItemBaseQuantity(1);
+      setNewCustomItemBaseUnit('kg');
+      setNewCustomItemFullPrice(0);
+      setNewCustomItemDescription('');
+      setNewCustomItemFunctionDescriptions([]);
+      setCurrentNewFunctionSelection("");
+    } catch (error: any) {
+      toast.error(`Erro ao adicionar material personalizado: ${error.message}`);
+    }
+
+  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemType, handleAddMaterial, allUserCustomMaterials, setAllUserCustomMaterials]);
 
   const addFunctionToNewMaterial = useCallback(() => {
     if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
@@ -128,6 +136,10 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para editar materiais.");
+      return;
+    }
     setEditingMaterial(material);
     setEditMaterialName(material.name);
     setEditMaterialTraceQuantity(material.traceQuantity);
@@ -140,25 +152,30 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setEditMaterialType(material.type);
     setCurrentEditFunctionSelection("");
 
+    // Determine source for display/logic, though actual saving will use saveEditedMaterial
     if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id)) {
       setEditingMaterialSource('active');
-    } else if (deletedCustomMaterials.some(m => m.id === material.id)) {
+    } else if (allUserCustomMaterials.some(m => m.id === material.id && m.is_deleted)) {
       setEditingMaterialSource('deletedCustom');
     } else {
       setEditingMaterialSource('default'); // This case is for materials from allDefaultMaterials not currently active
     }
     setIsEditMaterialModalOpen(true);
-  }, [basicMaterials, aggregates, additives, deletedCustomMaterials]);
+  }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials]);
 
-  const saveEditedMaterialHandler = useCallback(() => {
+  const saveEditedMaterialHandler = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para salvar alterações nos materiais.");
+      return;
+    }
     if (!editingMaterial || !editingMaterialSource) return;
 
     if (!editMaterialName.trim()) {
-      alert('Por favor, insira um nome para o material.');
+      toast.error('Por favor, insira um nome para o material.');
       return;
     }
     if (editMaterialBaseQuantity <= 0 || editMaterialFullPrice < 0) {
-      alert('Quantidade base e preço cheio devem ser valores válidos.');
+      toast.error('Quantidade base e preço cheio devem ser valores válidos.');
       return;
     }
 
@@ -174,12 +191,12 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       type: editMaterialType,
     };
 
-    saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource);
+    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource);
 
     setIsEditMaterialModalOpen(false);
     setEditingMaterial(null);
     setEditingMaterialSource(null);
-  }, [editingMaterial, editingMaterialSource, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialType, saveEditedMaterial]);
+  }, [userId, editingMaterial, editingMaterialSource, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialType, saveEditedMaterial]);
 
   const addFunctionToEditMaterial = useCallback(() => {
     if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {
@@ -195,12 +212,15 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   // --- Add Function Modal Actions ---
   const handleAddFunction = useCallback(() => {
     if (!newFunctionInput.trim()) {
-      alert('Por favor, insira um nome para a função.');
+      toast.error('Por favor, insira um nome para a função.');
       return;
     }
     const normalizedNewFunction = newFunctionInput.trim();
     if (!availableFunctions.includes(normalizedNewFunction)) {
       setAvailableFunctions(prev => [...prev, normalizedNewFunction]);
+      toast.success(`Função "${normalizedNewFunction}" adicionada!`);
+    } else {
+      toast.info(`A função "${normalizedNewFunction}" já existe.`);
     }
     setNewFunctionInput("");
     setIsAddFunctionModalOpen(false);
