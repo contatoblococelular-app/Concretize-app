@@ -135,7 +135,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         const updatedMaterial = { ...foundInAllCustom, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
         setAllUserCustomMaterials(prev => {
           const newState = prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m);
-          console.log("[removeItem] allUserCustomMaterials após soft delete (newState):", newState);
+          console.log("[removeItem] allUserCustomMaterials após soft delete (newState):", newState); // NOVO LOG AQUI
           return newState;
         });
         await saveCustomMaterialToSupabase(updatedMaterial); // Await Supabase call
