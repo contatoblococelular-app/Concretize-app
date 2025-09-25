@@ -27,6 +27,7 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
     handleAddMaterial,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
+    removeItem, // Destructure removeItem
   } = materialActions;
 
   const {
@@ -58,6 +59,7 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
+        onRemoveMaterial={removeItem} // Pass removeItem here
       />
 
       <MaterialCategorySection
@@ -69,6 +71,7 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
+        onRemoveMaterial={removeItem} // Pass removeItem here
       />
 
       <MaterialCategorySection
@@ -80,6 +83,7 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
+        onRemoveMaterial={removeItem} // Pass removeItem here
       />
 
       {/* Seção de Materiais Excluídos - Agora separada e abaixo das categorias */}

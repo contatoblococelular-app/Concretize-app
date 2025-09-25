@@ -1,7 +1,7 @@
 import React from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PlusSquare, Pencil, Trash2, Redo, Link as LinkIcon } from "lucide-react"; // Import LinkIcon
+import { PlusSquare, Pencil, Trash2, Redo, Link as LinkIcon, XCircle } from "lucide-react"; // Import XCircle for remove button
 import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
@@ -17,6 +17,7 @@ interface MaterialCardProps {
   isDeletedCustom?: boolean;
   onRestore?: (materialId: string) => void;
   onPermanentlyDelete?: (materialId: string) => void;
+  onRemove?: (materialId: string, type: Material['type']) => void; // New prop for removing active custom materials
 }
 
 const MaterialCard: React.FC<MaterialCardProps> = ({ 
@@ -28,6 +29,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
   isDeletedCustom = false,
   onRestore,
   onPermanentlyDelete,
+  onRemove, // Destructure new prop
 }) => {
   const handleAddClick = () => {
     if (isAdded) {
@@ -37,10 +39,16 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
     onAdd(material);
   };
 
+  const handleRemoveClick = () => {
+    if (onRemove) {
+      onRemove(material.id, material.type);
+    }
+  };
+
   return (
     <Card className={cn(
       "flex flex-col justify-between h-full transition-all duration-200 ease-in-out",
-      isAdded && !isDeletedCustom ? "opacity-60 cursor-not-allowed" : "hover:shadow-lg hover:-translate-y-1",
+      isAdded && !isDeletedCustom && isDefault ? "opacity-60 cursor-not-allowed" : "hover:shadow-lg hover:-translate-y-1", // Only disable default materials if added
       isDeletedCustom && "border-dashed border-destructive/50 bg-destructive/5"
     )}>
       <CardHeader>
@@ -88,7 +96,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
                       className="flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <LinkIcon className="h-4 w-4 flex-shrink-0" />
-                      <span className="truncate">{link}</span>
+                      <span className="truncate max-w-[100px]">{link.split('/')[2]}</span>
                     </a>
                   ))}
                 </div>
@@ -98,18 +106,6 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
         )}
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
-        {!isDeletedCustom && (
-          <Button
-            onClick={handleAddClick}
-            disabled={isAdded}
-            className="w-full"
-            variant={isAdded ? "secondary" : "default"}
-          >
-            <PlusSquare className="mr-2 h-4 w-4" />
-            {isAdded ? "Adicionado" : "Adicionar"}
-          </Button>
-        )}
-        
         {isDeletedCustom ? (
           <>
             <Button
@@ -129,6 +125,24 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
           </>
         ) : (
           <>
+            {!isDefault && ( // Only show remove button for custom materials that are not deleted
+              <Button
+                onClick={handleRemoveClick}
+                className="w-full"
+                variant="destructive"
+              >
+                <XCircle className="mr-2 h-4 w-4" /> Remover
+              </Button>
+            )}
+            <Button
+              onClick={handleAddClick}
+              disabled={isAdded && isDefault} // Only disable default materials if added
+              className="w-full"
+              variant={isAdded && isDefault ? "secondary" : "default"}
+            >
+              <PlusSquare className="mr-2 h-4 w-4" />
+              {isAdded ? "Adicionado" : "Adicionar"}
+            </Button>
             <Button
               onClick={() => onEdit(material)}
               className="w-full"

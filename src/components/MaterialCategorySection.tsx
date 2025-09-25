@@ -14,6 +14,7 @@ interface MaterialCategorySectionProps {
   onAddMaterial: (material: Material) => void;
   onEditMaterial: (material: Material) => void;
   onAddCustomMaterialToCategory: (type: Material['type']) => void;
+  onRemoveMaterial: (materialId: string, type: Material['type']) => void; // New prop
 }
 
 const MaterialCategorySection: React.FC<MaterialCategorySectionProps> = ({
@@ -25,6 +26,7 @@ const MaterialCategorySection: React.FC<MaterialCategorySectionProps> = ({
   onAddMaterial,
   onEditMaterial,
   onAddCustomMaterialToCategory,
+  onRemoveMaterial, // Destructure new prop
 }) => {
   return (
     <Card className="bg-card rounded-lg shadow-md p-6 border border-border">
@@ -68,6 +70,7 @@ const MaterialCategorySection: React.FC<MaterialCategorySectionProps> = ({
                 onEdit={onEditMaterial}
                 isAdded={activeMaterialIds.has(material.id)}
                 isDefault={false}
+                onRemove={onRemoveMaterial} // Pass onRemoveMaterial here
               />
             ))
           )}
