@@ -53,7 +53,8 @@ export const useCalculatorState = () => {
         setSavedTraces(parsedTraces);
         console.log("[useCalculatorState] ✅ Successfully loaded savedTraces from localStorage:", parsedTraces);
       } else {
-        console.log("[useCalculatorState] ⚠️ No savedTraces found in localStorage.");
+        console.log("[useCalculatorState] ⚠️ No savedTraces found in localStorage. Initializing with empty array.");
+        setSavedTraces([]); // Initialize with empty array if nothing found
       }
 
       const storedDeletedMaterials = localStorage.getItem('deletedCustomMaterials');
@@ -62,11 +63,14 @@ export const useCalculatorState = () => {
         setDeletedCustomMaterials(parsedDeletedMaterials);
         console.log("[useCalculatorState] ✅ Successfully loaded deletedCustomMaterials from localStorage:", parsedDeletedMaterials);
       } else {
-        console.log("[useCalculatorState] ⚠️ No deletedCustomMaterials found in localStorage.");
+        console.log("[useCalculatorState] ⚠️ No deletedCustomMaterials found in localStorage. Initializing with empty array.");
+        setDeletedCustomMaterials([]); // Initialize with empty array if nothing found
       }
 
     } catch (error) {
-      console.error("[useCalculatorState] ❌ Failed to load data from localStorage", error);
+      console.error("[useCalculatorState] ❌ Failed to load data from localStorage. Initializing with empty arrays.", error);
+      setSavedTraces([]); // Ensure state is clean on error
+      setDeletedCustomMaterials([]); // Ensure state is clean on error
     }
   }, []); // Empty dependency array means it runs once on mount
 

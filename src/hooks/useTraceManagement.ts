@@ -60,15 +60,10 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
     const updatedTraces = [...savedTraces, newTrace];
     
-    // --- CRITICAL FIX: Explicitly save to localStorage BEFORE updating state and resetting form ---
-    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
-    console.log("[useTraceManagement] ✅ Saved new trace to localStorage directly:", newTrace);
-    // --- END CRITICAL FIX ---
-
-    setSavedTraces(updatedTraces); // This will still update the state, and the useEffect in useCalculatorState will also run.
+    // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
+    setSavedTraces(updatedTraces); 
     
     console.log("[useTraceManagement] ✅ Saved new trace to state:", newTrace);
-    console.log("[useTraceManagement] All saved traces after save (before localStorage update):", updatedTraces);
     alert(`Traço "${projectName}" salvo com sucesso!`);
     resetForm();
   }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
@@ -90,12 +85,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     console.log("[useTraceManagement] 🗑️ Attempting to delete saved trace with ID:", idToDelete);
     const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
     
-    // --- CRITICAL FIX: Explicitly save to localStorage after deleting ---
-    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
-    console.log("[useTraceManagement] ✅ Deleted trace from localStorage directly. Remaining traces:", updatedTraces);
-    // --- END CRITICAL FIX ---
-
-    setSavedTraces(updatedTraces); // This will still update the state, and the useEffect in useCalculatorState will also run.
+    // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
+    setSavedTraces(updatedTraces); 
     console.log("[useTraceManagement] ✅ Saved trace deleted from state. Remaining traces:", updatedTraces);
     alert("Traço salvo excluído com sucesso!");
   }, [savedTraces, setSavedTraces]);
@@ -103,7 +94,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
   const clearAllSavedTraces = useCallback(() => {
     if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
       console.log("[useTraceManagement] 🗑️🗑️ Attempting to clear ALL saved traces...");
-      localStorage.removeItem('savedTraces'); // Clear from localStorage
+      // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
       setSavedTraces([]); // Clear from state
       console.log("[useTraceManagement] ✅ ALL saved traces cleared.");
       alert("Todos os traços salvos foram excluídos.");
