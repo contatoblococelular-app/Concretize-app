@@ -3,8 +3,25 @@ import MaterialEditor from "@/components/MaterialEditor";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
+import { useCalculatorState } from "@/hooks/useCalculatorState"; // Import useCalculatorState
+import { useMaterialActions } from "@/hooks/useMaterialActions"; // Import useMaterialActions
 
 const MaterialEditorPage: React.FC = () => {
+  const calculatorState = useCalculatorState();
+  const materialActions = useMaterialActions(calculatorState);
+
+  const { deletedCustomMaterials, dataLoading } = calculatorState;
+  const { restoreCustomItem, permanentlyDeleteCustomItem } = materialActions;
+
+  if (dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        Carregando seus dados...
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
       <div className="container mx-auto px-4 py-8 max-w-5xl">
@@ -22,6 +39,13 @@ const MaterialEditorPage: React.FC = () => {
         </header>
 
         <MaterialEditor />
+
+        {/* Seção de Materiais Excluídos */}
+        <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
+          onRestoreMaterial={restoreCustomItem}
+          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+        />
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
