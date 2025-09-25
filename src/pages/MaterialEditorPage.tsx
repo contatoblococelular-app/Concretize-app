@@ -3,16 +3,16 @@ import MaterialEditor from "@/components/MaterialEditor";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
-import { useCalculatorState } from "@/hooks/useCalculatorState"; // Import useCalculatorState
-import { useMaterialActions } from "@/hooks/useMaterialActions"; // Import useMaterialActions
+import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { useMaterialActions } from "@/hooks/useMaterialActions";
+import { useMaterialModals } from "@/hooks/useMaterialModals";
 
 const MaterialEditorPage: React.FC = () => {
   const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
+  const materialModals = useMaterialModals(calculatorState, materialActions); // Pass materialActions here
 
-  const { deletedCustomMaterials, dataLoading } = calculatorState;
-  const { restoreCustomItem, permanentlyDeleteCustomItem } = materialActions;
+  const { dataLoading } = calculatorState;
 
   if (dataLoading) {
     return (
@@ -38,13 +38,10 @@ const MaterialEditorPage: React.FC = () => {
           <div className="w-auto sm:w-[150px]"></div> {/* Placeholder para alinhar o título */}
         </header>
 
-        <MaterialEditor />
-
-        {/* Seção de Materiais Excluídos */}
-        <DeletedMaterialsSection
-          deletedMaterials={deletedCustomMaterials}
-          onRestoreMaterial={restoreCustomItem}
-          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+        <MaterialEditor
+          calculatorState={calculatorState}
+          materialActions={materialActions}
+          materialModals={materialModals}
         />
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
