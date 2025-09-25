@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, Plus, X, Save } from "lucide-react";
+import { Redo, FileText, Plus, X, Save, Pencil } from "lucide-react"; // Importando Pencil
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall"; // Import MaterialWall
 import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import default materials
@@ -57,6 +57,19 @@ const CalculatorPage: React.FC = () => {
   const [newCustomItemFullPrice, setNewCustomItemFullPrice] = useState<number>(0);
   const [newCustomItemDescription, setNewCustomItemDescription] = useState<string>("");
   const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
+
+  // Modal State for editing existing materials
+  const [isEditMaterialModalOpen, setIsEditMaterialModalOpen] = useState<boolean>(false);
+  const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
+  const [editMaterialName, setEditMaterialName] = useState<string>("");
+  const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0);
+  const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg");
+  const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0);
+  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg");
+  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0);
+  const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
+  const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
+
 
   // Helper to generate unique IDs
   const generateId = (name: string) => name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
@@ -346,6 +359,60 @@ const CalculatorPage: React.FC = () => {
     setNewCustomItemFullPrice(0);
     setNewCustomItemDescription('');
     setNewCustomItemType('materiaisBasicos');
+  };
+
+  // Open Edit Material Modal
+  const openEditMaterialModal = (material: Material) => {
+    setEditingMaterial(material);
+    setEditMaterialName(material.name);
+    setEditMaterialTraceQuantity(material.traceQuantity);
+    setEditMaterialTraceUnit(material.traceUnit);
+    setEditMaterialBaseQuantity(material.baseQuantity);
+    setEditMaterialBaseUnit(material.baseUnit);
+    setEditMaterialFullPrice(material.fullPrice);
+    setEditMaterialDescription(material.description);
+    setEditMaterialType(material.type);
+    setIsEditMaterialModalOpen(true);
+  };
+
+  // Save Edited Material
+  const saveEditedMaterial = () => {
+    if (!editingMaterial) return;
+
+    if (!editMaterialName.trim()) {
+      alert('Por favor, insira um nome para o material.');
+      return;
+    }
+    if (editMaterialBaseQuantity <= 0 || editMaterialFullPrice < 0) {
+      alert('Quantidade base e preço cheio devem ser valores válidos.');
+      return;
+    }
+
+    const updatedMaterial: Material = {
+      ...editingMaterial,
+      name: editMaterialName.trim(),
+      traceQuantity: editMaterialTraceQuantity,
+      traceUnit: editMaterialTraceUnit,
+      baseQuantity: editMaterialBaseQuantity,
+      baseUnit: editMaterialBaseUnit,
+      fullPrice: editMaterialFullPrice,
+      description: editMaterialDescription.trim(),
+      type: editMaterialType,
+    };
+
+    const updateMaterialList = (prevList: Material[]) =>
+      prevList.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item));
+
+    if (editingMaterial.type === 'materiaisBasicos') {
+      setBasicMaterials(updateMaterialList);
+    } else if (editingMaterial.type === 'agregados') {
+      setAggregates(updateMaterialList);
+    } else if (editingMaterial.type === 'aditivos') {
+      setAdditives(updateMaterialList);
+    }
+
+    setIsEditMaterialModalOpen(false);
+    setEditingMaterial(null);
   };
 
 
@@ -721,6 +788,7 @@ const CalculatorPage: React.FC = () => {
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
                   <div className="ml-2 w-[80px] text-center">Custo</div>
+                  <div className="w-10"></div> {/* Espaço para os ícones */}
                 </div>
 
                 <div className="space-y-1">
@@ -730,6 +798,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right"></span>
+                    <div className="w-10"></div> {/* Espaço para os ícones */}
                   </div>
 
                   {basicMaterials.map(item => (
@@ -747,7 +816,10 @@ const CalculatorPage: React.FC = () => {
                       <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                      <div className="flex items-center ml-2 w-10">
+                        <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
+                        <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                      </div>
                     </div>
                   ))}
                   {/* Cal Virgem input is special as its value is calculated */}
@@ -777,6 +849,7 @@ const CalculatorPage: React.FC = () => {
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">% Forma</div>
                   <div className="ml-2 w-[80px] text-center">Custo</div>
+                  <div className="w-10"></div> {/* Espaço para os ícones */}
                 </div>
 
                 <div className="space-y-1">
@@ -795,7 +868,10 @@ const CalculatorPage: React.FC = () => {
                       <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                      <div className="flex items-center ml-2 w-10">
+                        <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
+                        <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -812,6 +888,7 @@ const CalculatorPage: React.FC = () => {
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
                   <div className="ml-2 w-[80px] text-center">Custo</div>
+                  <div className="w-10"></div> {/* Espaço para os ícones */}
                 </div>
 
                 <div className="space-y-1">
@@ -830,7 +907,10 @@ const CalculatorPage: React.FC = () => {
                       <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                      <div className="flex items-center ml-2 w-10">
+                        <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
+                        <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1093,6 +1173,122 @@ const CalculatorPage: React.FC = () => {
             </Button>
             <AppButton onClick={addCustomMaterial}>
               Adicionar Material
+            </AppButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para editar material existente */}
+      <Dialog open={isEditMaterialModalOpen} onOpenChange={setIsEditMaterialModalOpen}>
+        <DialogContent className="w-[90%] max-w-md p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-medium text-primary">Editar Material: {editingMaterial?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialName" className="text-right">Nome</Label>
+              <Input
+                id="editMaterialName"
+                value={editMaterialName}
+                onChange={(e) => setEditMaterialName(e.target.value)}
+                placeholder="Nome do Material"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialDescription" className="text-right">Descrição</Label>
+              <Input
+                id="editMaterialDescription"
+                value={editMaterialDescription}
+                onChange={(e) => setEditMaterialDescription(e.target.value)}
+                placeholder="Breve descrição do material"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialTraceQuantity" className="text-right">Quant. Traço</Label>
+              <Input
+                id="editMaterialTraceQuantity"
+                type="number"
+                value={editMaterialTraceQuantity}
+                onChange={(e) => setEditMaterialTraceQuantity(parseFloat(e.target.value) || 0)}
+                min="0"
+                step="0.1"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialTraceUnit" className="text-right">Unid. Traço</Label>
+              <Select value={editMaterialTraceUnit} onValueChange={setEditMaterialTraceUnit}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Selecione a unidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="kg">kg</SelectItem>
+                  <SelectItem value="L">L</SelectItem>
+                  <SelectItem value="g">g</SelectItem>
+                  <SelectItem value="ml">ml</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialBaseQuantity" className="text-right">Quant. Base</Label>
+              <Input
+                id="editMaterialBaseQuantity"
+                type="number"
+                value={editMaterialBaseQuantity}
+                onChange={(e) => setEditMaterialBaseQuantity(parseFloat(e.target.value) || 0)}
+                min="0"
+                step="0.1"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialBaseUnit" className="text-right">Unid. Base</Label>
+              <Select value={editMaterialBaseUnit} onValueChange={setEditMaterialBaseUnit}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Selecione a unidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="kg">kg</SelectItem>
+                  <SelectItem value="L">L</SelectItem>
+                  <SelectItem value="g">g</SelectItem>
+                  <SelectItem value="ml">ml</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialFullPrice" className="text-right">Preço Cheio (R$)</Label>
+              <Input
+                id="editMaterialFullPrice"
+                type="number"
+                value={editMaterialFullPrice}
+                onChange={(e) => setEditMaterialFullPrice(parseFloat(e.target.value) || 0)}
+                min="0"
+                step="0.01"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="editMaterialType" className="text-right">Tipo</Label>
+              <Select value={editMaterialType} onValueChange={(value: 'materiaisBasicos' | 'agregados' | 'aditivos') => setEditMaterialType(value)}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Selecione o tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="materiaisBasicos">Materiais Básicos</SelectItem>
+                  <SelectItem value="agregados">Agregados</SelectItem>
+                  <SelectItem value="aditivos">Aditivos e Líquidos</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditMaterialModalOpen(false)}>
+              Cancelar
+            </Button>
+            <AppButton onClick={saveEditedMaterial}>
+              Salvar Alterações
             </AppButton>
           </DialogFooter>
         </DialogContent>
