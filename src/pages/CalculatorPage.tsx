@@ -64,7 +64,8 @@ const CalculatorPage: React.FC = () => {
   const [newCustomItemFullPrice, setNewCustomItemFullPrice] = useState<number>(0);
   const [newCustomItemDescription, setNewCustomItemDescription] = useState<string>("");
   const [newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions] = useState<string[]>([]); // Changed to array
-  const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
+  const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos'); // Keep this state, but it will be set by the button click
+
   const [currentNewFunctionSelection, setCurrentNewFunctionSelection] = useState<string>(""); // For adding one function at a time
 
   // Modal State for editing existing materials
@@ -373,7 +374,7 @@ const CalculatorPage: React.FC = () => {
     setNewCustomItemDescription('');
     setNewCustomItemFunctionDescriptions([]); // Reset array
     setCurrentNewFunctionSelection(""); // Reset selection
-    setNewCustomItemType('materiaisBasicos');
+    setNewCustomItemType('materiaisBasicos'); // Reset to default type for next custom material
   };
 
   // Open Edit Material Modal
@@ -844,7 +845,7 @@ const CalculatorPage: React.FC = () => {
 
   // Function to handle adding custom material from MaterialWall
   const handleAddCustomMaterialToCategory = (type: Material['type']) => {
-    setNewCustomItemType(type);
+    setNewCustomItemType(type); // Set the type based on which button was clicked
     setIsCustomMaterialModalOpen(true);
   };
 
@@ -971,7 +972,7 @@ const CalculatorPage: React.FC = () => {
                     <div className="w-[40px] text-center"> {/* Removido ml-2 */}
                       {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
                     </div>
-                    <Label htmlFor="propCalVirgem" className="w-[90px] text-sm text-muted-foreground">{calVirgemMaterial.name}:</Label> {/* Removido pl-2 */}
+                    <Label htmlFor="propCalVirgem" className="w-[90px] text-sm text-muted-foreground">Cal Virgem:</Label> {/* Removido pl-2 */}
                     <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[60px] p-1 border border-input rounded-md text-right" />
                     <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
@@ -991,11 +992,14 @@ const CalculatorPage: React.FC = () => {
               <div className="bg-card rounded-lg shadow-md p-6 border border-border">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Agregados</span>
+                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => handleAddCustomMaterialToCategory('agregados')}>
+                    <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Personalizado
+                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
                   <div className="w-[40px] text-center">Função</div>
-                  <div className="w-[90px]">Material</div> {/* Removido pl-2 */}
+                  <div className="w-[90px]">Material</div>
                   <div className="w-[60px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">% Forma</div>
@@ -1006,10 +1010,10 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {aggregates.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-[40px] text-center"> {/* Removido ml-2 */}
+                      <div className="w-[40px] text-center">
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
+                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
@@ -1034,11 +1038,14 @@ const CalculatorPage: React.FC = () => {
               <div className="bg-card rounded-lg shadow-md p-6 border border-border">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                   <span>Aditivos</span>
+                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => handleAddCustomMaterialToCategory('aditivos')}>
+                    <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Personalizado
+                  </Button>
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
                   <div className="w-[40px] text-center">Função</div>
-                  <div className="w-[90px]">Material</div> {/* Removido pl-2 */}
+                  <div className="w-[90px]">Material</div>
                   <div className="w-[60px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
@@ -1049,10 +1056,10 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {additives.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-[40px] text-center"> {/* Removido ml-2 */}
+                      <div className="w-[40px] text-center">
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
+                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
@@ -1256,7 +1263,7 @@ const CalculatorPage: React.FC = () => {
       <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
         <DialogContent className="w-[90%] max-w-md p-6">
           <DialogHeader>
-            <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material Personalizado</DialogTitle>
+            <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material Personalizado ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
@@ -1376,19 +1383,7 @@ const CalculatorPage: React.FC = () => {
                 className="col-span-3"
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="newCustomItemType" className="text-right">Tipo</Label>
-              <Select value={newCustomItemType} onValueChange={(value: 'materiaisBasicos' | 'agregados' | 'aditivos') => setNewCustomItemType(value)}>
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Selecione o tipo" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="materiaisBasicos">Materiais Básicos</SelectItem>
-                  <SelectItem value="agregados">Agregados</SelectItem>
-                  <SelectItem value="aditivos">Aditivos</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Removido o campo de seleção de tipo, pois o tipo é definido pelo botão que abre o modal */}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
