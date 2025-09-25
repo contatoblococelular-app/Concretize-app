@@ -94,7 +94,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
   const removeItem = useCallback(async (idToRemove: string, type: Material['type']) => {
-    console.log("[removeItem] Function called with ID:", idToRemove, "Type:", type); // NEW LOG at the very beginning
+    console.log("[removeItem] 🚀 Iniciando remoção para ID:", idToRemove, "Tipo:", type);
     if (!userId) {
       toast.error("Você precisa estar logado para remover materiais.");
       return;
@@ -116,27 +116,36 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
 
     if (!itemToRemove) {
-      console.warn(`[removeItem] Item with ID ${idToRemove} not found in ${type}.`);
+      console.warn(`[removeItem] ⚠️ Item com ID ${idToRemove} não encontrado em ${type}.`);
       return;
     }
 
-    if (!itemToRemove.isDefault) {
-      console.log("[removeItem] Soft deleting custom material:", itemToRemove.name);
-      // Check if itemToRemove is actually in allUserCustomMaterials before mapping
-      const foundInAllCustom = allUserCustomMaterials.find(m => m.id === itemToRemove.id);
-      console.log("[removeItem] Found in allUserCustomMaterials before update:", foundInAllCustom);
+    console.log("[removeItem] Item encontrado:", itemToRemove);
+    console.log("[removeItem] É material padrão?", itemToRemove.isDefault);
 
-      // Soft delete custom material
-      const updatedMaterial = { ...itemToRemove, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
-      setAllUserCustomMaterials(prev => {
-        const newState = prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m);
-        console.log("[removeItem] allUserCustomMaterials after soft delete (newState):", newState);
-        return newState;
-      });
-      await saveCustomMaterialToSupabase(updatedMaterial); // Await Supabase call
-      toast.info(`Material "${itemToRemove.name}" movido para excluídos.`);
+    if (!itemToRemove.isDefault) {
+      console.log("[removeItem] 🗑️ Soft deletando material personalizado:", itemToRemove.name);
+      
+      // Encontrar o material na lista completa de materiais personalizados do usuário
+      const foundInAllCustom = allUserCustomMaterials.find(m => m.id === itemToRemove.id);
+      console.log("[removeItem] Material encontrado em allUserCustomMaterials antes da atualização:", foundInAllCustom);
+
+      if (foundInAllCustom) {
+        // Soft delete custom material
+        const updatedMaterial = { ...foundInAllCustom, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
+        setAllUserCustomMaterials(prev => {
+          const newState = prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m);
+          console.log("[removeItem] allUserCustomMaterials após soft delete (newState):", newState);
+          return newState;
+        });
+        await saveCustomMaterialToSupabase(updatedMaterial); // Await Supabase call
+        toast.info(`Material "${itemToRemove.name}" movido para excluídos.`);
+      } else {
+        console.warn(`[removeItem] ⚠️ Material personalizado com ID ${idToRemove} não encontrado em allUserCustomMaterials para soft delete.`);
+        toast.error(`Erro ao mover "${itemToRemove.name}" para excluídos. Material não encontrado.`);
+      }
     } else {
-      console.log("[removeItem] Removing default material from active list:", itemToRemove.name);
+      console.log("[removeItem] ❌ Removendo material padrão da lista ativa:", itemToRemove.name);
       toast.info(`Material "${itemToRemove.name}" removido da lista ativa.`);
     }
 
@@ -148,6 +157,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     } else if (type === 'aditivos') {
       setAdditives(updatedList);
     }
+    console.log("[removeItem] ✅ Remoção concluída para ID:", idToRemove);
   }, [userId, basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
 
   const restoreCustomItem = useCallback(async (idToRestore: string) => {
