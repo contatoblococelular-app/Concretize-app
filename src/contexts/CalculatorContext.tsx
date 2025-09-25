@@ -51,7 +51,7 @@ interface CalculatorContextType {
   userId: string | undefined;
   saveCustomMaterialToSupabase: (material: CustomMaterial) => Promise<void>;
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
-  saveTraceToSupabase: (trace: Omit<SavedTrace, 'id' | 'created_at'>) => Promise<SavedTrace | null>;
+  saveTraceToSupabase: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<SavedTrace | null>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
   fetchUserData: () => Promise<void>;
   resetMaterialLibrary: () => Promise<void>; // New function
@@ -64,7 +64,7 @@ const getInitialMaterials = (type: Material['type'], customMaterials: CustomMate
   const customMaterialMap = new Map(customMaterials.map(m => [m.id, m]));
   const deletedIds = new Set(customMaterials.filter(m => m.is_deleted).map(m => m.id));
 
-  const materials = allDefaultMaterials
+  let materials = allDefaultMaterials
     .filter(m => m.type === type && !deletedIds.has(m.id)) // Exclude deleted defaults
     .map(defaultMaterial => {
       // If user has a custom version, use it, otherwise use default
@@ -76,6 +76,11 @@ const getInitialMaterials = (type: Material['type'], customMaterials: CustomMate
   // Add custom materials that are not overrides of defaults
   const newCustomMaterials = customMaterials.filter(m => !m.is_deleted && !allDefaultMaterials.some(dm => dm.id === m.id));
   
+  // Filter out Filito from the initial active list for basic materials
+  if (type === 'materiaisBasicos') {
+    materials = materials.filter(m => m.id !== 'filito');
+  }
+
   return [...materials, ...newCustomMaterials].map(m => ({ ...m, calculatedCost: 0 }));
 };
 
@@ -187,12 +192,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     if (error) toast.error("Erro ao deletar material personalizado permanentemente.");
   }, [userId]);
 
-  const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'id' | 'created_at'>) => {
+  const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => {
     if (!userId) {
       toast.error("Você precisa estar logado para salvar um traço.");
       return null;
     }
-    const { data, error } = await supabase.from('traces').insert({ ...trace, user_id: userId }).select();
+    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }).select();
     if (error) {
       toast.error("Erro ao salvar traço.");
       return null;

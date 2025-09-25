@@ -37,7 +37,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
-    setBasicMaterials(getInitialMaterials('materiaisBasicos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setBasicMaterials(getInitialMaterials('materiaisBasicos').filter(m => m.id !== 'filito').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     setAggregates(getInitialMaterials('agregados').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     toast.info("Formulário resetado para valores padrão.");
@@ -54,27 +54,38 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       return;
     }
 
-    // Prepare the trace data without a client-generated ID
-    const newTraceData = {
-      user_id: userId, // Link to current user
-      project_name: projectName,
+    const existingTrace = savedTraces.find(trace => trace.project_name.toLowerCase() === projectName.trim().toLowerCase());
+
+    if (existingTrace) {
+      if (!window.confirm(`Já existe um traço com o nome "${projectName}". Deseja sobrescrevê-lo?`)) {
+        return; // User cancelled
+      }
+    }
+
+    const traceData = {
+      id: existingTrace?.id, // Pass ID for upsert if it exists
+      user_id: userId,
+      project_name: projectName.trim(),
       project_date: projectDate,
       form_size: formSize,
       basic_materials: basicMaterials,
       aggregates: aggregates,
       additives: additives,
-      // created_at will be set by Supabase DEFAULT NOW()
     };
 
-    // Save to Supabase and get the returned trace with its generated ID
-    const savedTrace = await saveTraceToSupabase(newTraceData);
+    const savedTrace = await saveTraceToSupabase(traceData);
 
     if (savedTrace) {
-      // Update local state with the trace including the Supabase-generated ID
-      setSavedTraces(prev => [...prev, savedTrace]);
+      if (existingTrace) {
+        // Replace existing trace in local state
+        setSavedTraces(prev => prev.map(t => t.id === savedTrace.id ? savedTrace : t));
+      } else {
+        // Add new trace to local state
+        setSavedTraces(prev => [...prev, savedTrace]);
+      }
       resetForm();
     }
-  }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, setSavedTraces, resetForm, saveTraceToSupabase]);
+  }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm, saveTraceToSupabase]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
     setProjectName(trace.project_name);

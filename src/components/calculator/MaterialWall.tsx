@@ -10,7 +10,7 @@ import { allDefaultMaterials } from "@/data/defaultMaterials";
 interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
-  onAddMaterial: (material: Material) => void;
+  onToggleMaterial: (material: Material) => void;
   onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
@@ -19,7 +19,7 @@ interface MaterialWallProps {
 const MaterialWall: React.FC<MaterialWallProps> = ({
   allUserCustomMaterials,
   activeMaterialIds,
-  onAddMaterial,
+  onToggleMaterial,
   onDeleteCustomMaterial,
   onOpenEditMaterialModal,
   onAddCustomMaterial,
@@ -67,10 +67,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     );
   };
 
-  const handleMaterialClick = (material: Material) => {
-    onAddMaterial(material);
-  };
-
   const renderMaterialButton = (material: Material) => {
     const isAddedToCalculator = activeMaterialIds.has(material.id);
     return (
@@ -82,7 +78,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
             "transition-all duration-200 ease-in-out",
             isAddedToCalculator ? "bg-primary text-primary-foreground hover:bg-primary-dark" : "hover:bg-primary/10 hover:border-primary/50",
           )}
-          onClick={() => handleMaterialClick(material)}
+          onClick={() => onToggleMaterial(material)}
         >
           <div className="flex items-center gap-2">
             {renderFunctionIcons(material.functionDescriptions)}

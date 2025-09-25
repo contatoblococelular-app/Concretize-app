@@ -11,7 +11,7 @@ interface MaterialInputSectionProps {
   title: string;
   materials: Material[];
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
-  onRemoveItem: (id: string, type: Material['type']) => void;
+  onRemoveItem: (material: Material) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
   type: Material['type'];
@@ -89,7 +89,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
               <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => onOpenEditMaterialModal(item)} />
               <Trash2
                 className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80"
-                onClick={() => onRemoveItem(item.id, item.type)}
+                onClick={() => onRemoveItem(item)}
                 title="Remover da lista de cálculo"
               />
             </div>

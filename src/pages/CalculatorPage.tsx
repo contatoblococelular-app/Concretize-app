@@ -40,8 +40,7 @@ const CalculatorPage: React.FC = () => {
   } = calculatorState;
 
   const {
-    handleAddMaterial,
-    removeItemFromActiveList,
+    toggleMaterialInActiveList,
     softDeleteCustomItem,
     handleMaterialValueChange,
   } = materialActions;
@@ -108,7 +107,7 @@ const CalculatorPage: React.FC = () => {
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
-            onAddMaterial={handleAddMaterial}
+            onToggleMaterial={toggleMaterialInActiveList}
             onDeleteCustomMaterial={softDeleteCustomItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
@@ -122,7 +121,7 @@ const CalculatorPage: React.FC = () => {
               title="Materiais Básicos"
               materials={basicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={removeItemFromActiveList}
+              onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="materiaisBasicos"
@@ -132,7 +131,7 @@ const CalculatorPage: React.FC = () => {
               title="Agregados"
               materials={aggregates}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={removeItemFromActiveList}
+              onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="agregados"
@@ -145,7 +144,7 @@ const CalculatorPage: React.FC = () => {
               title="Aditivos"
               materials={additives}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={removeItemFromActiveList}
+              onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="aditivos"

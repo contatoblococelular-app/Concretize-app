@@ -20,57 +20,32 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     deleteCustomMaterialFromSupabase,
   } = state;
 
-  const handleAddMaterial = useCallback((material: Material) => {
-    const addToList = (setter: React.Dispatch<React.SetStateAction<Material[]>>) => {
+  const toggleMaterialInActiveList = useCallback((material: Material) => {
+    const toggleInList = (setter: React.Dispatch<React.SetStateAction<Material[]>>) => {
       setter(prevList => {
-        if (prevList.some(item => item.id === material.id)) {
-          toast.info(`"${material.name}" já está na lista de cálculo.`);
-          return prevList;
+        const exists = prevList.some(item => item.id === material.id);
+        if (exists) {
+          toast.info(`"${material.name}" removido da lista de cálculo.`);
+          return prevList.filter(item => item.id !== material.id);
+        } else {
+          toast.success(`"${material.name}" adicionado à lista de cálculo.`);
+          return [...prevList, { ...material, calculatedCost: 0, proportion: '0.00%' }];
         }
-        toast.success(`"${material.name}" adicionado à lista de cálculo.`);
-        return [...prevList, { ...material, calculatedCost: 0, proportion: '0.00%' }];
       });
     };
 
-    if (material.type === 'materiaisBasicos') addToList(setBasicMaterials);
-    else if (material.type === 'agregados') addToList(setAggregates);
-    else if (material.type === 'aditivos') addToList(setAdditives);
-  }, [setBasicMaterials, setAggregates, setAdditives]);
-
-  const removeItemFromActiveList = useCallback((id: string, type: Material['type']) => {
-    const removeFromList = (setter: React.Dispatch<React.SetStateAction<Material[]>>) => {
-      setter(prevList => prevList.filter(item => item.id !== id));
-    };
-
-    if (type === 'materiaisBasicos') removeFromList(setBasicMaterials);
-    else if (type === 'agregados') removeFromList(setAggregates);
-    else if (type === 'aditivos') removeFromList(setAdditives);
-  }, [setBasicMaterials, setAggregates, setAdditives]);
-
-  const softDeleteCustomItem = useCallback(async (materialId: string, type: Material['type']) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para desativar materiais.");
-      return;
+    switch (material.type) {
+      case 'materiaisBasicos':
+        toggleInList(setBasicMaterials);
+        break;
+      case 'agregados':
+        toggleInList(setAggregates);
+        break;
+      case 'aditivos':
+        toggleInList(setAdditives);
+        break;
     }
-
-    let materialToUpdate: CustomMaterial | undefined;
-    setAllUserCustomMaterials(prev => {
-      const updatedList = prev.map(m => {
-        if (m.id === materialId) {
-          materialToUpdate = { ...m, is_deleted: true, updated_at: new Date().toISOString() };
-          return materialToUpdate;
-        }
-        return m;
-      });
-      return updatedList;
-    });
-
-    if (materialToUpdate) {
-      await saveCustomMaterialToSupabase(materialToUpdate);
-      removeItemFromActiveList(materialId, type);
-      toast.success(`Material "${materialToUpdate.name}" desativado e removido da lista.`);
-    }
-  }, [userId, setAllUserCustomMaterials, saveCustomMaterialToSupabase, removeItemFromActiveList]);
+  }, [setBasicMaterials, setAggregates, setAdditives]);
 
   const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
     const updateList = (prevList: Material[]) => prevList.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item);
@@ -167,9 +142,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [userId, setAllUserCustomMaterials, deleteCustomMaterialFromSupabase, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
   return {
-    handleAddMaterial,
-    removeItemFromActiveList,
-    softDeleteCustomItem,
+    toggleMaterialInActiveList,
     handleMaterialValueChange,
     saveEditedMaterial,
     permanentlyDeleteItem,
