@@ -99,10 +99,35 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         proportion: '0.00%',
         calculatedCost: 0
       };
-      console.log("Calling handleAddMaterial from restoreCustomItem for:", materialToReAdd.name);
-      handleAddMaterial(materialToReAdd); // Use handleAddMaterial to re-add
+      console.log("Attempting to re-add material directly:", materialToReAdd.name);
+
+      // Directly add to the correct list based on its type
+      if (materialToReAdd.type === 'materiaisBasicos') {
+        setBasicMaterials(prev => {
+          // Check if already exists in active list to prevent duplicates
+          if (!prev.some(m => m.id === materialToReAdd.id)) {
+            return [...prev, materialToReAdd];
+          }
+          return prev;
+        });
+      } else if (materialToReAdd.type === 'agregados') {
+        setAggregates(prev => {
+          if (!prev.some(m => m.id === materialToReAdd.id)) {
+            return [...prev, materialToReAdd];
+          }
+          return prev;
+        });
+      } else if (materialToReAdd.type === 'aditivos') {
+        setAdditives(prev => {
+          if (!prev.some(m => m.id === materialToReAdd.id)) {
+            return [...prev, materialToReAdd];
+          }
+          return prev;
+        });
+      }
+      console.log(`${materialToReAdd.name} re-added successfully to its original section.`);
     }
-  }, [setDeletedCustomMaterials, handleAddMaterial]); // handleAddMaterial is a dependency
+  }, [setDeletedCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
 
   // Permanently delete custom material
   const permanentlyDeleteCustomItem = useCallback((idToRemove: string) => {
