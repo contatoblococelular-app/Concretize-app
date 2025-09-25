@@ -44,6 +44,9 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
     );
   };
 
+  // Ensure materials is an array before mapping
+  const currentMaterials = Array.isArray(materials) ? materials : [];
+
   return (
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
       <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
@@ -64,7 +67,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
       </div>
 
       <div className="space-y-1">
-        {materials.map(item => (
+        {currentMaterials.map(item => (
           <div key={item.id} className="flex items-center py-1">
             <div className="w-[80px] text-center">
               {renderFunctionIcons(item.functionDescriptions)}
