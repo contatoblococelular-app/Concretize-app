@@ -132,10 +132,10 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     updatedFields: Partial<Material>,
     editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null
   ) => {
-    // No userId check needed for local storage
     if (!editingMaterial || !editingMaterialSource) return;
 
     const originalType = editingMaterial.type;
+    const originalId = editingMaterial.id; // ID do material antes da edição
 
     const updatedMaterialData = {
       name: updatedFields.name?.trim() || editingMaterial.name,
@@ -149,59 +149,70 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       type: updatedFields.type ?? editingMaterial.type,
     };
 
-    let finalMaterial: Material;
-    if (editingMaterial.isDefault) {
-      // If editing a default material, create a new custom material in local state
-      const newId = generateId(updatedMaterialData.name);
-      finalMaterial = { ...editingMaterial, ...updatedMaterialData, id: newId, isDefault: false, is_deleted: false };
-      setAllUserCustomMaterials(prev => [...prev, finalMaterial]);
-      toast.success(`Material padrão "${editingMaterial.name}" editado e salvo como novo material personalizado.`);
-    } else {
-      // If editing an existing custom material (active or deleted)
-      finalMaterial = { ...editingMaterial, ...updatedMaterialData, isDefault: false };
-      setAllUserCustomMaterials(prev => prev.map(m => m.id === finalMaterial.id ? finalMaterial : m));
-      toast.success(`Material "${finalMaterial.name}" atualizado.`);
-    }
+    let materialToUpdateActiveLists: Material; // O material que será usado para atualizar as listas ativas
 
-    // --- Handle moving material between active lists if type changed ---
-    if (originalType !== finalMaterial.type) {
-      // Remove from old list
-      const removeFromList = (prevList: Material[]) => prevList.filter(item => item.id !== finalMaterial.id);
+    if (editingMaterial.isDefault) {
+      // Se estiver editando um material padrão, crie um novo material personalizado
+      const newId = generateId(updatedMaterialData.name);
+      materialToUpdateActiveLists = { ...editingMaterial, ...updatedMaterialData, id: newId, isDefault: false, is_deleted: false };
+      setAllUserCustomMaterials(prev => [...prev, materialToUpdateActiveLists]);
+      toast.success(`Material padrão "${editingMaterial.name}" editado e salvo como novo material personalizado.`);
+
+      // Remova o material padrão original da sua lista ativa
+      const removeFromOriginalList = (prevList: Material[]) => prevList.filter(item => item.id !== originalId);
       if (originalType === 'materiaisBasicos') {
-        setBasicMaterials(removeFromList);
+        setBasicMaterials(removeFromOriginalList);
       } else if (originalType === 'agregados') {
-        setAggregates(removeFromList);
+        setAggregates(removeFromOriginalList);
       } else if (originalType === 'aditivos') {
-        setAdditives(removeFromList);
+        setAdditives(removeFromOriginalList);
       }
 
-      // Add to new list (only if it's not already there, and it's not deleted)
+    } else {
+      // Se estiver editando um material personalizado existente (ativo ou excluído)
+      materialToUpdateActiveLists = { ...editingMaterial, ...updatedMaterialData, isDefault: false };
+      setAllUserCustomMaterials(prev => prev.map(m => m.id === materialToUpdateActiveLists.id ? materialToUpdateActiveLists : m));
+      toast.success(`Material "${materialToUpdateActiveLists.name}" atualizado.`);
+    }
+
+    // --- Atualize as listas ativas com base no material final (materialToUpdateActiveLists) ---
+    // Se o tipo mudou, remova da lista antiga e adicione à nova
+    if (originalType !== materialToUpdateActiveLists.type) {
+      // Remova da lista ativa antiga (se o material editado estava nela)
+      const removeFromOldActiveList = (prevList: Material[]) => prevList.filter(item => item.id !== originalId && item.id !== materialToUpdateActiveLists.id);
+      if (originalType === 'materiaisBasicos') {
+        setBasicMaterials(removeFromOldActiveList);
+      } else if (originalType === 'agregados') {
+        setAggregates(removeFromOldActiveList);
+      } else if (originalType === 'aditivos') {
+        setAdditives(removeFromOldActiveList);
+      }
+
+      // Adicione à nova lista ativa
       const addToList = (prevList: Material[]) => {
-        if (!prevList.some(item => item.id === finalMaterial.id)) {
-          // When moving a material, preserve its current traceQuantity and traceUnit
-          // from finalMaterial, and reset only calculated fields.
-          return [...prevList, { ...finalMaterial, proportion: '0.00%', calculatedCost: 0 }];
+        if (!prevList.some(item => item.id === materialToUpdateActiveLists.id)) {
+          return [...prevList, { ...materialToUpdateActiveLists, proportion: '0.00%', calculatedCost: 0 }];
         }
         return prevList;
       };
 
-      if (finalMaterial.type === 'materiaisBasicos') {
+      if (materialToUpdateActiveLists.type === 'materiaisBasicos') {
         setBasicMaterials(addToList);
-      } else if (finalMaterial.type === 'agregados') {
+      } else if (materialToUpdateActiveLists.type === 'agregados') {
         setAggregates(addToList);
-      } else if (finalMaterial.type === 'aditivos') {
+      } else if (materialToUpdateActiveLists.type === 'aditivos') {
         setAdditives(addToList);
       }
     } else {
-      // If type did not change, just update the material in its current active list
+      // Se o tipo não mudou, apenas atualize o material em sua lista ativa atual
       const updateLocalList = (prevList: Material[]) =>
-        prevList.map(item => (item.id === finalMaterial.id ? finalMaterial : item));
+        prevList.map(item => (item.id === materialToUpdateActiveLists.id || (editingMaterial.isDefault && item.id === originalId)) ? materialToUpdateActiveLists : item);
 
-      if (finalMaterial.type === 'materiaisBasicos') {
+      if (materialToUpdateActiveLists.type === 'materiaisBasicos') {
         setBasicMaterials(updateLocalList);
-      } else if (finalMaterial.type === 'agregados') {
+      } else if (materialToUpdateActiveLists.type === 'agregados') {
         setAggregates(updateLocalList);
-      } else if (finalMaterial.type === 'aditivos') {
+      } else if (materialToUpdateActiveLists.type === 'aditivos') {
         setAdditives(updateLocalList);
       }
     }
