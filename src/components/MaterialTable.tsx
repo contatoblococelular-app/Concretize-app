@@ -62,16 +62,16 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[150px]">Nome</TableHead>
-            <TableHead className="w-[80px] text-center">Tipo</TableHead>
-            <TableHead className="w-[200px]">Descrição</TableHead>
-            <TableHead className="w-[100px] text-center">Funções</TableHead>
-            <TableHead className="w-[120px] text-center">Quant. Traço</TableHead>
-            <TableHead className="w-[120px] text-center">Quant. Base</TableHead>
-            <TableHead className="w-[100px] text-right">Preço Cheio</TableHead>
-            <TableHead className="w-[120px] text-center">Links</TableHead>
-            <TableHead className="w-[80px] text-center">Status</TableHead>
-            <TableHead className="w-[150px] text-center">Ações</TableHead>
+            <TableHead className="w-[160px]">Nome</TableHead>
+            <TableHead className="w-[70px] text-center">Tipo</TableHead>
+            <TableHead className="w-[160px]">Descrição</TableHead>
+            <TableHead className="w-[70px] text-center">Funções</TableHead>
+            <TableHead className="w-[90px] text-center">Quant. Traço</TableHead>
+            <TableHead className="w-[90px] text-center">Quant. Base</TableHead>
+            <TableHead className="w-[80px] text-right">Preço Cheio</TableHead>
+            <TableHead className="w-[70px] text-center">Links</TableHead>
+            <TableHead className="w-[70px] text-center">Status</TableHead>
+            <TableHead className="w-[100px] text-center">Ações</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -88,7 +88,7 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
               )}>
                 <TableCell className="font-medium">{material.name}</TableCell>
                 <TableCell className="text-center">{getMaterialTypeLabel(material.type)}</TableCell>
-                <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{material.description}</TableCell>
+                <TableCell className="text-sm text-muted-foreground max-w-[160px] truncate">{material.description}</TableCell>
                 <TableCell className="text-center">{renderFunctionIcons(material.functionDescriptions)}</TableCell>
                 <TableCell className="text-center">{material.traceQuantity} {material.traceUnit}</TableCell>
                 <TableCell className="text-center">{material.baseQuantity} {material.baseUnit}</TableCell>
