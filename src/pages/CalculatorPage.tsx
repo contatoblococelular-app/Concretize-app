@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle } from "lucide-react"; // Alterado para SquarePlus e adicionado CheckCircle
+import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus } from "lucide-react"; // 'Plus' adicionado aqui
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -838,7 +838,7 @@ const CalculatorPage: React.FC = () => {
       isDefault: true,
       proportion: calVirgemProportionDisplay,
       description: defaultCalVirgem?.description || 'Utilizada para melhorar a plasticidade e reduzir a retração.',
-      functionDescriptions: defaultCalVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
+      functionDescriptions: defaultCalVirVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
     };
   }, [calVirgemKg, calVirgemCalculatedCost, calVirgemProportionDisplay]);
 
@@ -1249,7 +1249,7 @@ const CalculatorPage: React.FC = () => {
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
-          <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
+          <p class="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
         </footer>
       </div>
 
