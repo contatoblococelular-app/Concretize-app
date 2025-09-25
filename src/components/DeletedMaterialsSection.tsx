@@ -16,19 +16,22 @@ const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
   onRestore,
   onPermanentlyDelete,
 }) => {
-  console.log("[DeletedMaterialsSection] Materiais excluídos recebidos:", currentDeletedMaterials);
+  // Garante que currentDeletedMaterials seja sempre um array, mesmo que undefined seja passado
+  const materialsToDisplay = currentDeletedMaterials || [];
+
+  console.log("[DeletedMaterialsSection] Materiais excluídos recebidos:", materialsToDisplay);
 
   return (
     <div className="mt-8 p-4 border rounded-lg bg-gray-50">
       <h2 className="text-xl font-semibold mb-4 text-gray-700">Materiais Excluídos</h2>
-      {currentDeletedMaterials.length === 0 ? (
+      {materialsToDisplay.length === 0 ? (
         <div className="text-center py-8 border border-dashed border-muted-foreground/30 rounded-md text-muted-foreground text-lg">
           <p>Nenhum material excluído ainda.</p>
           <p className="mt-2 text-sm">Remova um material personalizado para vê-lo aqui!</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {currentDeletedMaterials.map((material) => (
+          {materialsToDisplay.map((material) => (
             <div
               key={material.id}
               className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-md shadow-sm"
