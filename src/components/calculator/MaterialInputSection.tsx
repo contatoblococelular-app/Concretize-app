@@ -61,7 +61,6 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
         <div className="w-[120px] pl-2">Material</div>
         <div className="w-[70px] text-center">Quant.</div>
         <div className="ml-2 w-[50px]">Unid.</div>
-        <div className="ml-2 w-[80px] text-center">{type === 'agregados' ? '% Forma' : 'Proporção'}</div>
         <div className="ml-2 w-[90px] text-center">Custo</div>
         <div className="w-[50px]"></div>
       </div>
@@ -83,7 +82,6 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
               className="w-[70px] p-1 border border-input rounded-md text-right"
             />
             <span className="ml-2 text-sm text-muted-foreground w-[50px]">{item.traceUnit}</span>
-            <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">{item.proportion}</span>
             <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
             <div className="flex items-center ml-2 w-[50px]">
               <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => onOpenEditMaterialModal(item)} />
