@@ -46,7 +46,7 @@ export const useCalculatorState = () => {
   // Derived state for deleted custom materials
   const deletedCustomMaterials = useMemo(() => {
     const filtered = allUserCustomMaterials.filter(m => m.is_deleted);
-    console.log("[useCalculatorState] deletedCustomMaterials re-evaluated:", filtered);
+    console.log("[useCalculatorState] 🔍 deletedCustomMaterials re-evaluated:", filtered);
     return filtered;
   }, [allUserCustomMaterials]);
 
@@ -63,7 +63,7 @@ export const useCalculatorState = () => {
     if (Array.isArray(additives)) {
       additives.forEach(m => ids.add(m.id));
     }
-    console.log("[useCalculatorState] activeMaterialIds re-evaluated:", Array.from(ids));
+    console.log("[useCalculatorState] 🆔 activeMaterialIds re-evaluated:", Array.from(ids));
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
@@ -81,7 +81,7 @@ export const useCalculatorState = () => {
       setAllUserCustomMaterials([]);
       setSavedTraces([]);
       setAvailableFunctions(Object.keys(functionIconMap));
-      console.log("[useCalculatorState] No user ID, resetting to default states.");
+      console.log("[useCalculatorState] 🚫 No user ID, resetting to default states.");
       return;
     }
 
@@ -94,7 +94,7 @@ export const useCalculatorState = () => {
         .eq('user_id', userId);
 
       if (customMaterialsError) throw customMaterialsError;
-      console.log("[useCalculatorState] Fetched custom materials from Supabase:", customMaterialsData); // NEW LOG
+      console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
       setAllUserCustomMaterials(customMaterialsData || []);
 
       // Fetch saved traces
@@ -131,6 +131,12 @@ export const useCalculatorState = () => {
       fetchUserData();
     }
   }, [authLoading, fetchUserData]);
+
+  // Log allUserCustomMaterials whenever it changes
+  useEffect(() => {
+    console.log("[useCalculatorState] 🔄 allUserCustomMaterials updated:", allUserCustomMaterials);
+  }, [allUserCustomMaterials]);
+
 
   // --- Supabase Data Saving (for custom materials and traces) ---
 
