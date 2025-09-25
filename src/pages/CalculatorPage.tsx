@@ -93,10 +93,10 @@ const CalculatorPage: React.FC = () => {
           saveTrace={saveTrace}
         />
 
-        {/* Seção de Traços Salvos movida para cá */}
+        {/* Seção de Traços Salvos */}
         <div className="mt-8 mb-8">
           <SavedTracesSection
-            savedTraces={calculatorState.savedTraces} // Use calculatorState.savedTraces directly
+            savedTraces={calculatorState.savedTraces}
             onLoadTrace={loadTrace}
             onDeleteSavedTrace={deleteSavedTrace}
             onClearAllSavedTraces={clearAllSavedTraces}
@@ -104,7 +104,7 @@ const CalculatorPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
-          {/* Coluna Esquerda: Entradas de Materiais */}
+          {/* Coluna Esquerda: Materiais Básicos e Agregados */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
@@ -125,7 +125,10 @@ const CalculatorPage: React.FC = () => {
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="agregados"
             />
+          </div>
 
+          {/* Coluna Direita: Aditivos e Materiais Excluídos */}
+          <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
               materials={additives}
@@ -135,10 +138,6 @@ const CalculatorPage: React.FC = () => {
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="aditivos"
             />
-          </div>
-
-          {/* Coluna Direita: Materiais Excluídos */}
-          <div className="flex flex-col gap-6">
             <DeletedMaterialsSection
               deletedMaterials={deletedCustomMaterials}
               onRestoreMaterial={restoreCustomItem}
