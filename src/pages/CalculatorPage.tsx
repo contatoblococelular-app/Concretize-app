@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus, Settings } from "lucide-react"; // Importando Settings
+import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -100,7 +100,8 @@ const CalculatorPage: React.FC = () => {
 
   // Filter default materials to display in the wall
   const displayableDefaultMaterials = useMemo(() => {
-    return allDefaultMaterials.filter(m => !hiddenDefaultMaterialIds.has(m.id));
+    // Exclude 'calvirgem' always from the wall, and also any other hidden default materials
+    return allDefaultMaterials.filter(m => m.id !== 'calvirgem' && !hiddenDefaultMaterialIds.has(m.id));
   }, [hiddenDefaultMaterialIds]);
 
   // Load saved traces from localStorage on component mount
@@ -627,7 +628,7 @@ const CalculatorPage: React.FC = () => {
 
         html += `
           <tr>
-            <td>${calVirgemFunctionDisplay}</td>
+            <td>${calVirVirgemFunctionDisplay}</td>
             <td>Cal Virgem</td>
             <td>${calVirgemKg.toFixed(2)}</td>
             <td>kg</td>
@@ -971,22 +972,22 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[60px] text-center">Função</div>
-                  <div className="w-[100px] pl-2">Material</div>
-                  <div className="w-[60px] text-center">Quant.</div>
-                  <div className="ml-2 w-[40px]">Unid.</div>
-                  <div className="ml-2 w-[70px] text-center">Proporção</div>
-                  <div className="ml-2 w-[80px] text-center">Custo</div>
-                  <div className="w-[40px]"></div> {/* Espaço para os ícones de ação */}
+                  <div className="w-[80px] text-center">Função</div> {/* Aumentado para 80px */}
+                  <div className="w-[120px] pl-2">Material</div> {/* Aumentado para 120px */}
+                  <div className="w-[70px] text-center">Quant.</div> {/* Aumentado para 70px */}
+                  <div className="ml-2 w-[50px]">Unid.</div> {/* Aumentado para 50px */}
+                  <div className="ml-2 w-[80px] text-center">Proporção</div> {/* Aumentado para 80px */}
+                  <div className="ml-2 w-[90px] text-center">Custo</div> {/* Aumentado para 90px */}
+                  <div className="w-[50px]"></div> {/* Espaço para os ícones de ação */}
                 </div>
 
                 <div className="space-y-1">
                   {basicMaterials.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-[60px] text-center">
+                      <div className="w-[80px] text-center"> {/* Aumentado para 80px */}
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <Label htmlFor={item.id} className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label> {/* Aumentado para 120px */}
                       <Input
                         type="number"
                         id={item.id}
@@ -994,12 +995,12 @@ const CalculatorPage: React.FC = () => {
                         min="0"
                         step="0.1"
                         onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[60px] p-1 border border-input rounded-md text-right"
+                        className="w-[70px] p-1 border border-input rounded-md text-right" {/* Aumentado para 70px */}
                       />
-                      <span className="ml-2 text-sm text-muted-foreground w-[40px]">{item.traceUnit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">{item.proportion}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <div className="flex items-center ml-2 w-[40px]">
+                      <span className="ml-2 text-sm text-muted-foreground w-[50px]">{item.traceUnit}</span> {/* Aumentado para 50px */}
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">{item.proportion}</span> {/* Aumentado para 80px */}
+                      <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span> {/* Aumentado para 90px */}
+                      <div className="flex items-center ml-2 w-[50px]"> {/* Aumentado para 50px */}
                         <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
                         <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                       </div>
@@ -1007,15 +1008,15 @@ const CalculatorPage: React.FC = () => {
                   ))}
                   {/* Cal Virgem input is special as its value is calculated */}
                   <div className="flex items-center py-1">
-                    <div className="w-[60px] text-center">
+                    <div className="w-[80px] text-center"> {/* Aumentado para 80px */}
                       {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
                     </div>
-                    <Label htmlFor="propCalVirgem" className="w-[100px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[60px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-[40px]">%</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">{calVirgemKg.toFixed(2)} kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <div className="flex items-center ml-2 w-[40px]">
+                    <Label htmlFor="propCalVirgem" className="w-[120px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label> {/* Aumentado para 120px */}
+                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[70px] p-1 border border-input rounded-md text-right" /> {/* Aumentado para 70px */}
+                    <span className="ml-2 text-sm text-muted-foreground w-[50px]">%</span> {/* Aumentado para 50px */}
+                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">{calVirgemKg.toFixed(2)} kg</span> {/* Aumentado para 80px */}
+                    <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span> {/* Aumentado para 90px */}
+                    <div className="flex items-center ml-2 w-[50px]"> {/* Aumentado para 50px */}
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(calVirgemMaterial)} />
                       <X 
                         className={cn("h-4 w-4 text-destructive cursor-pointer", calVirgemProp === 0 ? "opacity-30 cursor-not-allowed" : "hover:text-destructive/80")} 
@@ -1036,22 +1037,22 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[60px] text-center">Função</div>
-                  <div className="w-[100px] pl-2">Material</div>
-                  <div className="w-[60px] text-center">Quant.</div>
-                  <div className="ml-2 w-[40px]">Unid.</div>
-                  <div className="ml-2 w-[70px] text-center">% Forma</div>
-                  <div className="ml-2 w-[80px] text-center">Custo</div>
-                  <div className="w-[40px]"></div> {/* Espaço para os ícones de ação */}
+                  <div className="w-[80px] text-center">Função</div> {/* Aumentado para 80px */}
+                  <div className="w-[120px] pl-2">Material</div> {/* Aumentado para 120px */}
+                  <div className="w-[70px] text-center">Quant.</div> {/* Aumentado para 70px */}
+                  <div className="ml-2 w-[50px]">Unid.</div> {/* Aumentado para 50px */}
+                  <div className="ml-2 w-[80px] text-center">% Forma</div> {/* Aumentado para 80px */}
+                  <div className="ml-2 w-[90px] text-center">Custo</div> {/* Aumentado para 90px */}
+                  <div className="w-[50px]"></div> {/* Espaço para os ícones de ação */}
                 </div>
 
                 <div className="space-y-1">
                   {aggregates.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-[60px] text-center">
+                      <div className="w-[80px] text-center"> {/* Aumentado para 80px */}
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <Label htmlFor={item.id} className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label> {/* Aumentado para 120px */}
                       <Input
                         type="number"
                         id={item.id}
@@ -1059,12 +1060,12 @@ const CalculatorPage: React.FC = () => {
                         min="0"
                         step="0.1"
                         onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[60px] p-1 border border-input rounded-md text-right"
+                        className="w-[70px] p-1 border border-input rounded-md text-right" {/* Aumentado para 70px */}
                       />
-                      <span className="ml-2 text-sm text-muted-foreground w-[40px]">{item.traceUnit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">{item.proportion}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <div className="flex items-center ml-2 w-[40px]">
+                      <span className="ml-2 text-sm text-muted-foreground w-[50px]">{item.traceUnit}</span> {/* Aumentado para 50px */}
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">{item.proportion}</span> {/* Aumentado para 80px */}
+                      <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span> {/* Aumentado para 90px */}
+                      <div className="flex items-center ml-2 w-[50px]"> {/* Aumentado para 50px */}
                         <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
                         <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                       </div>
@@ -1082,22 +1083,22 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[60px] text-center">Função</div>
-                  <div className="w-[100px] pl-2">Material</div>
-                  <div className="w-[60px] text-center">Quant.</div>
-                  <div className="ml-2 w-[40px]">Unid.</div>
-                  <div className="ml-2 w-[70px] text-center">Proporção</div>
-                  <div className="ml-2 w-[80px] text-center">Custo</div>
-                  <div className="w-[40px]"></div> {/* Espaço para os ícones de ação */}
+                  <div className="w-[80px] text-center">Função</div> {/* Aumentado para 80px */}
+                  <div className="w-[120px] pl-2">Material</div> {/* Aumentado para 120px */}
+                  <div className="w-[70px] text-center">Quant.</div> {/* Aumentado para 70px */}
+                  <div className="ml-2 w-[50px]">Unid.</div> {/* Aumentado para 50px */}
+                  <div className="ml-2 w-[80px] text-center">Proporção</div> {/* Aumentado para 80px */}
+                  <div className="ml-2 w-[90px] text-center">Custo</div> {/* Aumentado para 90px */}
+                  <div className="w-[50px]"></div> {/* Espaço para os ícones de ação */}
                 </div>
 
                 <div className="space-y-1">
                   {additives.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-[60px] text-center">
+                      <div className="w-[80px] text-center"> {/* Aumentado para 80px */}
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <Label htmlFor={item.id} className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label> {/* Aumentado para 120px */}
                       <Input
                         type="number"
                         id={item.id}
@@ -1105,12 +1106,12 @@ const CalculatorPage: React.FC = () => {
                         min="0"
                         step="0.1"
                         onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[60px] p-1 border border-input rounded-md text-right"
+                        className="w-[70px] p-1 border border-input rounded-md text-right" {/* Aumentado para 70px */}
                       />
-                      <span className="ml-2 text-sm text-muted-foreground w-[40px]">{item.traceUnit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">{item.proportion}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <div className="flex items-center ml-2 w-[40px]">
+                      <span className="ml-2 text-sm text-muted-foreground w-[50px]">{item.traceUnit}</span> {/* Aumentado para 50px */}
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">{item.proportion}</span> {/* Aumentado para 80px */}
+                      <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span> {/* Aumentado para 90px */}
+                      <div className="flex items-center ml-2 w-[50px]"> {/* Aumentado para 50px */}
                         <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
                         <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                       </div>
