@@ -1,7 +1,7 @@
 import React from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Pencil } from "lucide-react";
+import { PlusSquare, Pencil } from "lucide-react"; // Alterado para PlusSquare
 import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons"; // Importando o mapeamento de ícones
@@ -49,7 +49,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, onAdd, onEdit, is
           className="w-full"
           variant={isAdded ? "secondary" : "default"}
         >
-          <PlusCircle className="mr-2 h-4 w-4" />
+          <PlusSquare className="mr-2 h-4 w-4" /> {/* Ícone alterado aqui */}
           {isAdded ? "Adicionado" : "Adicionar"}
         </Button>
         <Button

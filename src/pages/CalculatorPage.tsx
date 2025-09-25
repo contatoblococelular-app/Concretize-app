@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, Plus, X, Save, Pencil } from "lucide-react";
+import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle } from "lucide-react"; // Alterado para SquarePlus e adicionado CheckCircle
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -916,7 +916,7 @@ const CalculatorPage: React.FC = () => {
               <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
                 <span>Materiais Básicos</span>
                 <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => setIsCustomMaterialModalOpen(true)}>
-                  <Plus className="h-3 w-3 mr-1" /> Adicionar Personalizado
+                  <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Personalizado {/* Ícone alterado aqui */}
                 </Button>
               </div>
 
@@ -1396,7 +1396,7 @@ const CalculatorPage: React.FC = () => {
               Cancelar
             </Button>
             <AppButton onClick={addCustomMaterial}>
-              Adicionar Material
+              <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material {/* Ícone alterado aqui */}
             </AppButton>
           </DialogFooter>
         </DialogContent>
