@@ -12,57 +12,76 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const navigate = useNavigate();
 
-  const handleAuth = async (isSignUp: boolean) => {
+  const dummyPassword = "password123"; // A generic password for internal Supabase auth
+
+  const handleSignUp = async () => {
     setLoading(true);
     const dummyEmail = `${username.toLowerCase().replace(/\s/g, '')}@concretize.com`;
-    const dummyPassword = "password123"; // A generic password for internal Supabase auth
 
     try {
-      let authResponse;
-      if (isSignUp) {
-        authResponse = await supabase.auth.signUp({
-          email: dummyEmail,
-          password: dummyPassword,
-          options: {
-            data: {
-              username: username,
-            },
+      const { data, error } = await supabase.auth.signUp({
+        email: dummyEmail,
+        password: dummyPassword,
+        options: {
+          data: {
+            username: username,
           },
-        });
-      } else {
-        authResponse = await supabase.auth.signInWithPassword({
-          email: dummyEmail,
-          password: dummyPassword,
-        });
-      }
+        },
+      });
 
-      if (authResponse.error) {
-        if (isSignUp && authResponse.error.message.includes("User already registered")) {
-          // If sign-up fails because user exists, try to sign in
-          toast.info("Usuário já existe, tentando fazer login...");
-          await handleAuth(false); // Try to sign in
+      if (error) {
+        if (error.message.includes("User already registered")) {
+          toast.error("Este nome de usuário já está em uso. Por favor, tente fazer login.");
         } else {
-          throw authResponse.error;
+          throw error;
         }
-      } else if (authResponse.data.user) {
-        toast.success(`Bem-vindo, ${username}!`);
-        navigate("/calculator");
+      } else if (data.user) {
+        toast.success(`Conta "${username}" criada com sucesso! Por favor, faça login.`);
+        // Optionally, you could automatically sign them in here if desired,
+        // but for clarity, we'll ask them to click "Entrar".
       }
     } catch (error: any) {
-      console.error("Erro de autenticação:", error.message);
-      toast.error(`Erro: ${error.message}`);
+      console.error("Erro ao criar conta:", error.message);
+      toast.error(`Erro ao criar conta: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignIn = async () => {
+    setLoading(true);
+    const dummyEmail = `${username.toLowerCase().replace(/\s/g, '')}@concretize.com`;
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: dummyEmail,
+        password: dummyPassword,
+      });
+
+      if (error) {
+        if (error.message.includes("Invalid login credentials")) {
+          toast.error("Nome de usuário não encontrado ou credenciais inválidas. Por favor, crie uma conta.");
+        } else {
+          throw error;
+        }
+      } else if (data.user) {
+        toast.success(`Bem-vindo de volta, ${username}!`);
+        navigate("/calculator");
+      }
+    } catch (error: any) {
+      console.error("Erro ao fazer login:", error.message);
+      toast.error(`Erro ao fazer login: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const validateUsername = () => {
     if (!username.trim()) {
       toast.error("Por favor, insira um nome de usuário.");
-      return;
+      return false;
     }
-    await handleAuth(true); // Always try to sign up first
+    return true;
   };
 
   return (
@@ -75,7 +94,7 @@ const Login: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-6">
             <div>
               <Label htmlFor="username" className="text-lg">Nome de Usuário</Label>
               <Input
@@ -88,10 +107,26 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            <Button type="submit" className="w-full py-3 text-lg" disabled={loading}>
-              {loading ? "Carregando..." : "Entrar / Criar Conta"}
-            </Button>
-          </form>
+            <div className="flex flex-col gap-4">
+              <Button
+                type="button"
+                className="w-full py-3 text-lg"
+                onClick={() => validateUsername() && handleSignUp()}
+                disabled={loading}
+              >
+                {loading ? "Criando..." : "Criar Conta"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full py-3 text-lg"
+                onClick={() => validateUsername() && handleSignIn()}
+                disabled={loading}
+              >
+                {loading ? "Entrando..." : "Entrar"}
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
