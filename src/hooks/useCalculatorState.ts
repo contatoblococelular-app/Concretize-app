@@ -63,6 +63,7 @@ export const useCalculatorState = () => {
     if (Array.isArray(additives)) {
       additives.forEach(m => ids.add(m.id));
     }
+    console.log("[useCalculatorState] activeMaterialIds re-evaluated:", Array.from(ids));
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
@@ -80,6 +81,7 @@ export const useCalculatorState = () => {
       setAllUserCustomMaterials([]);
       setSavedTraces([]);
       setAvailableFunctions(Object.keys(functionIconMap));
+      console.log("[useCalculatorState] No user ID, resetting to default states.");
       return;
     }
 
@@ -92,6 +94,7 @@ export const useCalculatorState = () => {
         .eq('user_id', userId);
 
       if (customMaterialsError) throw customMaterialsError;
+      console.log("[useCalculatorState] Fetched custom materials:", customMaterialsData); // ADDED LOG
       setAllUserCustomMaterials(customMaterialsData || []);
 
       // Fetch saved traces

@@ -115,17 +115,21 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
 
     if (!itemToRemove) {
-      console.warn(`Item with ID ${idToRemove} not found in ${type}.`);
+      console.warn(`[removeItem] Item with ID ${idToRemove} not found in ${type}.`);
       return;
     }
 
     if (!itemToRemove.isDefault) {
       console.log("[removeItem] Soft deleting custom material:", itemToRemove.name);
+      // Check if itemToRemove is actually in allUserCustomMaterials before mapping
+      const foundInAllCustom = allUserCustomMaterials.find(m => m.id === itemToRemove.id);
+      console.log("[removeItem] Found in allUserCustomMaterials before update:", foundInAllCustom);
+
       // Soft delete custom material
       const updatedMaterial = { ...itemToRemove, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
       setAllUserCustomMaterials(prev => {
         const newState = prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m);
-        console.log("[removeItem] allUserCustomMaterials after soft delete:", newState);
+        console.log("[removeItem] allUserCustomMaterials after soft delete (newState):", newState);
         return newState;
       });
       await saveCustomMaterialToSupabase(updatedMaterial); // Await Supabase call
@@ -143,7 +147,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     } else if (type === 'aditivos') {
       setAdditives(updatedList);
     }
-  }, [userId, basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
+  }, [userId, basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
 
   const restoreCustomItem = useCallback(async (idToRestore: string) => {
     if (!userId) {
@@ -245,7 +249,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setAggregates(prev => updateCategoryList(prev, 'agregados'));
     setAdditives(prev => updateCategoryList(prev, 'aditivos'));
 
-  }, [userId, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
+  }, [userId, setBasicMaterials, setAggregates, setAdditives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
 
   return {
     handleAddMaterial,

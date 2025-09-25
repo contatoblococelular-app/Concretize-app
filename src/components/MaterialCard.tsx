@@ -40,6 +40,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
   };
 
   const handleRemoveClick = () => {
+    console.log("[MaterialCard] Remove clicked for:", material.name, "isDefault:", isDefault, "type:", material.type); // ADDED LOG
     if (onRemove) {
       onRemove(material.id, material.type);
     }
