@@ -6,18 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Trash2, Undo2 } from 'lucide-react';
 
 interface DeletedMaterialsSectionProps {
-  currentDeletedMaterials: CustomMaterial[];
-  onRestore: (id: string) => void;
-  onPermanentlyDelete: (id: string) => void;
+  deletedMaterials: CustomMaterial[]; // Renomeado para refletir o nome da prop no useCalculatorState
+  onRestoreMaterial: (id: string) => void;
+  onPermanentlyDeleteMaterial: (id: string) => void;
 }
 
 const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
-  currentDeletedMaterials,
-  onRestore,
-  onPermanentlyDelete,
+  deletedMaterials, // Usando o nome da prop atualizado
+  onRestoreMaterial,
+  onPermanentlyDeleteMaterial,
 }) => {
-  // Garante que currentDeletedMaterials seja sempre um array, mesmo que undefined seja passado
-  const materialsToDisplay = currentDeletedMaterials || [];
+  // Garante que materialsToDisplay seja sempre um array, mesmo que undefined seja passado
+  const materialsToDisplay = deletedMaterials || [];
 
   console.log("[DeletedMaterialsSection] Materiais excluídos recebidos:", materialsToDisplay);
 
@@ -41,7 +41,7 @@ const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onRestore(material.id)}
+                  onClick={() => onRestoreMaterial(material.id)}
                   title="Restaurar material"
                   className="text-green-600 hover:bg-green-50"
                 >
@@ -50,7 +50,7 @@ const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onPermanentlyDelete(material.id)}
+                  onClick={() => onPermanentlyDeleteMaterial(material.id)}
                   title="Excluir permanentemente"
                   className="text-red-600 hover:bg-red-50"
                 >

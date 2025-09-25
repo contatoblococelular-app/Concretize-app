@@ -6,13 +6,14 @@ import { ArrowLeft } from "lucide-react";
 import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
 
 const MaterialEditorPage: React.FC = () => {
   const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions); // Pass materialActions here
 
-  const { dataLoading } = calculatorState;
+  const { dataLoading, deletedCustomMaterials } = calculatorState; // Get deletedCustomMaterials
 
   if (dataLoading) {
     return (
@@ -42,6 +43,13 @@ const MaterialEditorPage: React.FC = () => {
           calculatorState={calculatorState}
           materialActions={materialActions}
           materialModals={materialModals}
+        />
+
+        {/* Seção de Materiais Excluídos - Adicionada aqui também */}
+        <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
+          onRestoreMaterial={materialActions.restoreCustomItem}
+          onPermanentlyDeleteMaterial={materialActions.permanentlyDeleteCustomItem}
         />
 
         <footer className="text-center text-muted-foreground text-sm mt-8">

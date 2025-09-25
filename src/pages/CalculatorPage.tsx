@@ -145,7 +145,7 @@ const CalculatorPage: React.FC = () => {
 
         {/* Seção de Materiais Excluídos - AGORA AQUI, ACIMA DOS RESULTADOS */}
         <DeletedMaterialsSection
-          deletedMaterials={deletedCustomMaterials}
+          deletedMaterials={deletedCustomMaterials} // Passando a prop corretamente
           onRestoreMaterial={restoreCustomItem}
           onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
         />

@@ -93,10 +93,11 @@ export const useCalculatorState = () => {
         .select('*')
         .eq('user_id', userId);
 
-      if (customMaterialsError) throw customMaterialsError;
+      if (customMaterialsError) {
+        console.error("Erro ao carregar materiais personalizados:", customMaterialsError.message);
+        throw customMaterialsError;
+      }
       console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
-      // Adicionado log para verificar o status is_deleted
-      customMaterialsData?.forEach(m => console.log(`  - Material: ${m.name}, ID: ${m.id}, is_deleted: ${m.is_deleted}`));
       setAllUserCustomMaterials(customMaterialsData || []);
 
       // Fetch saved traces
@@ -105,7 +106,11 @@ export const useCalculatorState = () => {
         .select('*')
         .eq('user_id', userId);
 
-      if (tracesError) throw tracesError;
+      if (tracesError) {
+        console.error("Erro ao carregar traços salvos:", tracesError.message);
+        throw tracesError;
+      }
+      console.log("[useCalculatorState] 📥 Fetched saved traces from Supabase:", tracesData);
       setSavedTraces(tracesData || []);
 
       // For project info, we'll keep it local to the session for now,
@@ -145,26 +150,32 @@ export const useCalculatorState = () => {
   // Save custom materials to Supabase
   const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
     if (!userId) return;
+    console.log("[useCalculatorState] ⬆️ Saving custom material to Supabase:", material);
     const { error } = await supabase
       .from('custom_materials')
       .upsert({ ...material, user_id: userId }, { onConflict: 'id' });
     if (error) {
       console.error("Erro ao salvar material personalizado:", error.message);
       toast.error("Erro ao salvar material personalizado.");
+    } else {
+      console.log("[useCalculatorState] ✅ Custom material saved successfully.");
     }
   }, [userId]);
 
   // Delete custom material from Supabase
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
     if (!userId) return;
+    console.log("[useCalculatorState] 🗑️ Deleting custom material from Supabase (permanently):", materialId);
     const { error } = await supabase
       .from('custom_materials')
       .delete()
       .eq('id', materialId)
       .eq('user_id', userId);
     if (error) {
-      console.error("Erro ao deletar material personalizado:", error.message);
-      toast.error("Erro ao deletar material personalizado.");
+      console.error("Erro ao deletar material personalizado permanentemente:", error.message);
+      toast.error("Erro ao deletar material personalizado permanentemente.");
+    } else {
+      console.log("[useCalculatorState] ✅ Custom material permanently deleted successfully.");
     }
   }, [userId]);
 
@@ -174,6 +185,7 @@ export const useCalculatorState = () => {
       toast.error("Você precisa estar logado para salvar um traço.");
       return null;
     }
+    console.log("[useCalculatorState] ⬆️ Saving trace to Supabase:", trace);
     const { data, error } = await supabase
       .from('traces')
       .insert({ ...trace, user_id: userId })
@@ -185,6 +197,7 @@ export const useCalculatorState = () => {
       return null;
     } else {
       toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
+      console.log("[useCalculatorState] ✅ Trace saved successfully:", data ? data[0] : null);
       return data ? data[0] : null; // Return the inserted trace with its new ID
     }
   }, [userId]);
@@ -195,6 +208,7 @@ export const useCalculatorState = () => {
       toast.error("Você precisa estar logado para excluir traços.");
       return;
     }
+    console.log("[useCalculatorState] 🗑️ Deleting trace from Supabase:", traceId);
     const { error } = await supabase
       .from('traces')
       .delete()
@@ -205,6 +219,7 @@ export const useCalculatorState = () => {
       toast.error("Erro ao deletar traço.");
     } else {
       toast.success("Traço salvo excluído com sucesso!");
+      console.log("[useCalculatorState] ✅ Trace deleted successfully.");
     }
   }, [userId]);
 
