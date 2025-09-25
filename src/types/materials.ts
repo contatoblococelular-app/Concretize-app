@@ -24,3 +24,9 @@ export interface SavedTrace {
   aggregates: Material[];
   additives: Material[];
 }
+
+export interface CustomFunction {
+  name: string;
+  iconName: string; // Name of a LucideIcon, e.g., 'Circle'
+  colorClass: string; // Tailwind color class, e.g., 'text-gray-500'
+}

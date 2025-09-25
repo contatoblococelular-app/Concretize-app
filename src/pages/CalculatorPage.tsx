@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus } from "lucide-react";
+import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus, Settings } from "lucide-react"; // Importando Settings
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -910,6 +910,11 @@ const CalculatorPage: React.FC = () => {
                 <AppButton onClick={generatePDF} className="flex items-center text-sm">
                   <FileText className="mr-1 h-4 w-4" /> Gerar PDF
                 </AppButton>
+                <Link to="/material-editor"> {/* Botão para a nova página */}
+                  <Button variant="outline" className="flex items-center text-sm">
+                    <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais
+                  </Button>
+                </Link>
               </div>
             </div>
 
