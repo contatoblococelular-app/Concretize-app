@@ -2,39 +2,51 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { Material, SavedTrace } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
-import { useAuth } from "@/contexts/AuthContext"; // Import useAuth
-import {
-  fetchUserTraces,
-  fetchUserCustomMaterials,
-  insertUserCustomMaterial,
-  updateUserCustomMaterial,
-  permanentlyDeleteUserCustomMaterial,
-} from "@/integrations/supabase/api"; // Import Supabase API functions
-import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext"; // Still need useAuth for user info, but not for Supabase data
 
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) =>
   allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
 
+// Helper to load from localStorage
+const loadFromLocalStorage = <T>(key: string, defaultValue: T): T => {
+  try {
+    const storedValue = localStorage.getItem(key);
+    return storedValue ? JSON.parse(storedValue) : defaultValue;
+  } catch (error) {
+    console.error(`Error loading from localStorage for key "${key}":`, error);
+    return defaultValue;
+  }
+};
+
+// Helper to save to localStorage
+const saveToLocalStorage = <T>(key: string, value: T) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(`Error saving to localStorage for key "${key}":`, error);
+  }
+};
+
 export const useCalculatorState = () => {
   const { user, loading: authLoading } = useAuth(); // Get user from AuthContext
-  const userId = user?.id;
+  const userId = user?.id; // Will be a mock ID now
 
   // Project Info State
-  const [projectName, setProjectName] = useState<string>("");
-  const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
-  const [formSize, setFormSize] = useState<number>(21);
+  const [projectName, setProjectName] = useState<string>(() => loadFromLocalStorage("projectName", ""));
+  const [projectDate, setProjectDate] = useState<string>(() => loadFromLocalStorage("projectDate", new Date().toISOString().split("T")[0]));
+  const [formSize, setFormSize] = useState<number>(() => loadFromLocalStorage("formSize", 21));
 
   // Material States
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
-  const [aggregates, setAggregates] = useState<Material[]>([]);
-  const [additives, setAdditives] = useState<Material[]>([]);
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>(() => loadFromLocalStorage("basicMaterials", getInitialMaterials('materiaisBasicos')));
+  const [aggregates, setAggregates] = useState<Material[]>(() => loadFromLocalStorage("aggregates", getInitialMaterials('agregados')));
+  const [additives, setAdditives] = useState<Material[]>(() => loadFromLocalStorage("additives", getInitialMaterials('aditivos')));
 
   // Custom Materials (active and deleted)
-  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<Material[]>([]);
+  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<Material[]>(() => loadFromLocalStorage("allUserCustomMaterials", []));
 
   // Saved Traces State
-  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
+  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>(() => loadFromLocalStorage("savedTraces", []));
 
   // Calculated Totals
   const [massaBaseTotal, setMassaBaseTotal] = useState<number>(0);
@@ -44,9 +56,9 @@ export const useCalculatorState = () => {
   const [totalTraceCost, setTotalTraceCost] = useState<number>(0);
 
   // State for available functions (for modals)
-  const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap));
+  const [availableFunctions, setAvailableFunctions] = useState<string[]>(() => loadFromLocalStorage("availableFunctions", Object.keys(functionIconMap)));
 
-  // Loading state for Supabase data
+  // Loading state (now just for initial local storage load)
   const [dataLoading, setDataLoading] = useState<boolean>(true);
 
   // Derived state for deleted custom materials
@@ -63,69 +75,22 @@ export const useCalculatorState = () => {
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
-  // Load data from Supabase when user changes or on initial load
+  // Effect to save states to localStorage whenever they change
+  useEffect(() => { saveToLocalStorage("projectName", projectName); }, [projectName]);
+  useEffect(() => { saveToLocalStorage("projectDate", projectDate); }, [projectDate]);
+  useEffect(() => { saveToLocalStorage("formSize", formSize); }, [formSize]);
+  useEffect(() => { saveToLocalStorage("basicMaterials", basicMaterials); }, [basicMaterials]);
+  useEffect(() => { saveToLocalStorage("aggregates", aggregates); }, [aggregates]);
+  useEffect(() => { saveToLocalStorage("additives", additives); }, [additives]);
+  useEffect(() => { saveToLocalStorage("allUserCustomMaterials", allUserCustomMaterials); }, [allUserCustomMaterials]);
+  useEffect(() => { saveToLocalStorage("savedTraces", savedTraces); }, [savedTraces]);
+  useEffect(() => { saveToLocalStorage("availableFunctions", availableFunctions); }, [availableFunctions]);
+
+  // Initial data loading (now from localStorage)
   useEffect(() => {
-    const loadUserData = async () => {
-      if (!userId) {
-        // Clear all user-specific data if no user is logged in
-        setSavedTraces([]);
-        setAllUserCustomMaterials([]);
-        setBasicMaterials(getInitialMaterials('materiaisBasicos'));
-        setAggregates(getInitialMaterials('agregados'));
-        setAdditives(getInitialMaterials('aditivos'));
-        setDataLoading(false);
-        return;
-      }
-
-      setDataLoading(true);
-      try {
-        // Fetch traces
-        const traces = await fetchUserTraces(userId);
-        setSavedTraces(traces);
-
-        // Fetch custom materials
-        const customMaterials = await fetchUserCustomMaterials(userId);
-        setAllUserCustomMaterials(customMaterials);
-
-        // Combine default materials with active custom materials
-        const activeCustomMaterials = customMaterials.filter(m => !m.is_deleted);
-        
-        const initialBasic = getInitialMaterials('materiaisBasicos').map(defaultMat => {
-          const customVersion = activeCustomMaterials.find(cm => cm.name === defaultMat.name && cm.type === defaultMat.type);
-          return customVersion ? { ...customVersion, isDefault: false } : defaultMat;
-        });
-        const initialAggregates = getInitialMaterials('agregados').map(defaultMat => {
-          const customVersion = activeCustomMaterials.find(cm => cm.name === defaultMat.name && cm.type === defaultMat.type);
-          return customVersion ? { ...customVersion, isDefault: false } : defaultMat;
-        });
-        const initialAdditives = getInitialMaterials('aditivos').map(defaultMat => {
-          const customVersion = activeCustomMaterials.find(cm => cm.name === defaultMat.name && cm.type === defaultMat.type);
-          return customVersion ? { ...customVersion, isDefault: false } : defaultMat;
-        });
-
-        setBasicMaterials(initialBasic);
-        setAggregates(initialAggregates);
-        setAdditives(initialAdditives);
-
-        toast.success("Dados do usuário carregados com sucesso!");
-      } catch (error: any) {
-        console.error("Erro ao carregar dados do usuário do Supabase:", error.message);
-        toast.error("Erro ao carregar dados do usuário.");
-        // Fallback to initial state on error
-        setSavedTraces([]);
-        setAllUserCustomMaterials([]);
-        setBasicMaterials(getInitialMaterials('materiaisBasicos'));
-        setAggregates(getInitialMaterials('agregados'));
-        setAdditives(getInitialMaterials('aditivos'));
-      } finally {
-        setDataLoading(false);
-      }
-    };
-
-    if (!authLoading) {
-      loadUserData();
-    }
-  }, [userId, authLoading]); // Rerun when user or authLoading changes
+    // Simulate loading delay if needed, or just set to false immediately
+    setDataLoading(false);
+  }, []);
 
   // Main Calculation Function
   const calculateTrace = useCallback(() => {
@@ -203,8 +168,8 @@ export const useCalculatorState = () => {
     basicMaterials, setBasicMaterials,
     aggregates, setAggregates,
     additives, setAdditives,
-    allUserCustomMaterials, setAllUserCustomMaterials, // Expose for MaterialActions
-    deletedCustomMaterials, // Derived state
+    allUserCustomMaterials, setAllUserCustomMaterials,
+    deletedCustomMaterials,
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
@@ -213,8 +178,8 @@ export const useCalculatorState = () => {
     totalTraceCost,
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
-    calculateTrace, // Expose for PDF generation
-    dataLoading, // Expose loading state
-    userId, // Expose userId
+    calculateTrace,
+    dataLoading,
+    userId,
   };
 };

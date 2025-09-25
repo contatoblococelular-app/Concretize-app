@@ -28,7 +28,7 @@ const CalculatorPage: React.FC = () => {
     basicMaterials,
     aggregates,
     additives,
-    deletedCustomMaterials, // Agora é um estado derivado
+    deletedCustomMaterials,
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -36,7 +36,7 @@ const CalculatorPage: React.FC = () => {
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    dataLoading, // Novo estado de carregamento
+    dataLoading,
   } = calculatorState;
 
   const {
@@ -96,7 +96,7 @@ const CalculatorPage: React.FC = () => {
         {/* Seção de Traços Salvos movida para cá */}
         <div className="mt-8 mb-8">
           <SavedTracesSection
-            savedTraces={traceManagement.savedTraces}
+            savedTraces={calculatorState.savedTraces} // Use calculatorState.savedTraces directly
             onLoadTrace={loadTrace}
             onDeleteSavedTrace={deleteSavedTrace}
             onClearAllSavedTraces={clearAllSavedTraces}

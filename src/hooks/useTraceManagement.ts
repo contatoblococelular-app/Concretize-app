@@ -3,16 +3,11 @@ import { useCalculatorState } from "./useCalculatorState";
 import { Material, SavedTrace } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import {
-  saveUserTrace,
-  deleteUserTrace,
-  clearAllUserTraces,
-} from "@/integrations/supabase/api";
 import { toast } from "sonner";
 
 export const useTraceManagement = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
-    userId,
+    userId, // Still available, but not used for Supabase calls
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
@@ -44,83 +39,57 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     // Note: setAllUserCustomMaterials is handled by useCalculatorState on user change,
     // but for a local form reset, we don't clear user's custom materials from DB.
+    toast.info("Formulário resetado para valores padrão.");
     console.log("[useTraceManagement] ✅ Form reset complete.");
   }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
 
-  const saveTrace = useCallback(async () => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para salvar um traço.");
-      return;
-    }
+  const saveTrace = useCallback(() => {
+    // No userId check needed for local storage
     if (!projectName.trim()) {
       toast.error("Por favor, insira um nome para o projeto antes de salvar.");
       return;
     }
 
-    const newTraceData: Omit<SavedTrace, 'id' | 'created_at'> = {
+    const newTrace: SavedTrace = {
+      id: `trace-${Date.now()}`, // Generate local ID
       project_name: projectName,
       project_date: projectDate,
       form_size: formSize,
       basic_materials: basicMaterials,
       aggregates: aggregates,
       additives: additives,
+      created_at: new Date().toISOString(),
     };
 
-    try {
-      const saved = await saveUserTrace(userId, newTraceData);
-      setSavedTraces(prev => [...prev, saved]);
-      toast.success(`Traço "${projectName}" salvo com sucesso!`);
-      resetForm();
-    } catch (error: any) {
-      toast.error(`Erro ao salvar traço: ${error.message}`);
-    }
-  }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, setSavedTraces, resetForm]);
+    setSavedTraces(prev => [...prev, newTrace]);
+    toast.success(`Traço "${projectName}" salvo com sucesso!`);
+    resetForm();
+  }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, setSavedTraces, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para carregar um traço.");
-      return;
-    }
+    // No userId check needed for local storage
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
     setBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 })));
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
-    // When loading a trace, we don't touch deletedCustomMaterials directly,
-    // as they are managed by the user's overall custom materials.
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [userId, setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
 
-  const deleteSavedTrace = useCallback(async (idToDelete: string) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para deletar um traço.");
-      return;
-    }
-    try {
-      await deleteUserTrace(idToDelete);
-      setSavedTraces(prev => prev.filter(trace => trace.id !== idToDelete));
-      toast.success("Traço salvo excluído com sucesso!");
-    } catch (error: any) {
-      toast.error(`Erro ao excluir traço: ${error.message}`);
-    }
-  }, [userId, setSavedTraces]);
+  const deleteSavedTrace = useCallback((idToDelete: string) => {
+    // No userId check needed for local storage
+    setSavedTraces(prev => prev.filter(trace => trace.id !== idToDelete));
+    toast.success("Traço salvo excluído com sucesso!");
+  }, [setSavedTraces]);
 
-  const clearAllSavedTraces = useCallback(async () => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para excluir todos os traços.");
-      return;
-    }
+  const clearAllSavedTraces = useCallback(() => {
+    // No userId check needed for local storage
     if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
-      try {
-        await clearAllUserTraces(userId);
-        setSavedTraces([]);
-        toast.success("Todos os traços salvos foram excluídos.");
-      } catch (error: any) {
-        toast.error(`Erro ao excluir todos os traços: ${error.message}`);
-      }
+      setSavedTraces([]);
+      toast.success("Todos os traços salvos foram excluídos.");
     }
-  }, [userId, setSavedTraces]);
+  }, [setSavedTraces]);
 
   // PDF Generation (remains mostly the same, but ensures data is up-to-date)
   const generatePDF = useCallback(() => {
