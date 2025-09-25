@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, SquarePlus, XCircle } from "lucide-react";
+import { PlusSquare, Pencil, Circle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -13,7 +13,7 @@ interface MaterialWallProps {
   onAddMaterial: (material: Material) => void;
   onRemoveMaterial: (materialId: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
-  onAddCustomMaterialToCategory: (type: Material['type']) => void;
+  // onAddCustomMaterialToCategory: (type: Material['type']) => void; // Removed
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
@@ -22,7 +22,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onAddMaterial,
   onRemoveMaterial,
   onOpenEditMaterialModal,
-  onAddCustomMaterialToCategory,
+  // onAddCustomMaterialToCategory, // Removed
 }) => {
   const availableMaterials = React.useMemo(() => {
     const activeCustom = allUserCustomMaterials.filter(m => !m.is_deleted);
@@ -62,9 +62,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     <Card className="bg-card rounded-lg shadow-md p-4 border border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <CardTitle className="text-lg font-semibold text-primary">Todos os Materiais Disponíveis</CardTitle>
-        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterialToCategory('materiaisBasicos')}>
-          <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Novo Material
-        </Button>
+        {/* Removed "Adicionar Novo Material" button from here */}
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
         {availableMaterials.length === 0 ? (

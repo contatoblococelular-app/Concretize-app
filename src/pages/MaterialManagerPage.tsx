@@ -1,19 +1,47 @@
 import React from "react";
-import MaterialEditor from "@/components/MaterialEditor";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SquarePlus } from "lucide-react";
 import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import FunctionLegend from "@/components/calculator/FunctionLegend"; // Import FunctionLegend
+import FunctionLegend from "@/components/calculator/FunctionLegend";
+import MaterialTable from "@/components/MaterialTable"; // Import MaterialTable
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import default materials
+import { Material, CustomMaterial } from "@/types/materials";
 
 const MaterialManagerPage: React.FC = () => {
   const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
-  const { dataLoading, availableFunctions } = calculatorState;
+  const { dataLoading, availableFunctions, allUserCustomMaterials } = calculatorState;
+  const { removeItem, restoreCustomItem, permanentlyDeleteCustomItem } = materialActions;
+  const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
+
+  // Combine default materials and user's custom materials for the table
+  const combinedMaterials: (Material | CustomMaterial)[] = React.useMemo(() => {
+    const customMaterialMap = new Map<string, CustomMaterial>();
+    allUserCustomMaterials.forEach(m => customMaterialMap.set(m.id, m));
+
+    const materialsToDisplay: (Material | CustomMaterial)[] = [];
+
+    // Add default materials, unless a custom material with the same ID exists
+    allDefaultMaterials.forEach(defaultMat => {
+      if (!customMaterialMap.has(defaultMat.id)) {
+        materialsToDisplay.push(defaultMat);
+      }
+    });
+
+    // Add all custom materials (including soft-deleted ones)
+    allUserCustomMaterials.forEach(customMat => {
+      materialsToDisplay.push(customMat);
+    });
+
+    // Sort materials for consistent display
+    return materialsToDisplay.sort((a, b) => a.name.localeCompare(b.name));
+  }, [allUserCustomMaterials]);
+
 
   if (dataLoading) {
     return (
@@ -36,13 +64,19 @@ const MaterialManagerPage: React.FC = () => {
             <h1 className="text-3xl font-bold text-primary">Gerenciar Materiais e Funções</h1>
             <p className="text-muted-foreground">Crie, edite e organize seus materiais para a calculadora de traço.</p>
           </div>
-          <div className="w-auto sm:w-[150px]"></div> {/* Placeholder para alinhar o título */}
+          <div className="w-auto sm:w-[150px] flex justify-end">
+            <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => handleAddCustomMaterialToCategory('materiaisBasicos')}>
+              <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Novo Material
+            </Button>
+          </div>
         </header>
 
-        <MaterialEditor
-          calculatorState={calculatorState}
-          materialActions={materialActions}
-          materialModals={materialModals}
+        <MaterialTable
+          allMaterials={combinedMaterials}
+          onEdit={openEditMaterialModal}
+          onRemove={removeItem}
+          onRestore={restoreCustomItem}
+          onPermanentlyDelete={permanentlyDeleteCustomItem}
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />
@@ -52,6 +86,8 @@ const MaterialManagerPage: React.FC = () => {
           <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
         </footer>
       </div>
+
+      <MaterialModals modalState={materialModals} calculatorState={calculatorState} />
     </div>
   );
 };

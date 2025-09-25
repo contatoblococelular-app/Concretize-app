@@ -13,7 +13,7 @@ interface MaterialInputSectionProps {
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
   onRemoveItem: (id: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
-  onAddCustomMaterial: (type: Material['type']) => void; // Mantido para compatibilidade, mas não será usado
+  // onAddCustomMaterial: (type: Material['type']) => void; // Removed
   type: Material['type'];
 }
 
@@ -23,7 +23,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
   onMaterialValueChange,
   onRemoveItem,
   onOpenEditMaterialModal,
-  // onAddCustomMaterial, // Removido
+  // onAddCustomMaterial, // Removed
   type,
 }) => {
   const renderFunctionIcons = (functionDescriptions?: string[]) => {
