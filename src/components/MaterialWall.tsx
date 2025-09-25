@@ -1,21 +1,38 @@
 import React from "react";
 import MaterialCard from "./MaterialCard";
 import { Material } from "@/types/materials";
-import { Plus } from "lucide-react"; // Importando o ícone Plus
+import { Plus, Redo } from "lucide-react"; // Importando o ícone Plus e Redo
 
 interface MaterialWallProps {
-  availableMaterials: Material[];
-  deletedCustomMaterials: Material[]; // Nova prop para materiais personalizados excluídos
+  availableMaterials: Material[]; // Agora são os materiais padrão que NÃO estão ocultos
+  deletedCustomMaterials: Material[]; // Materiais personalizados que foram removidos do traço
   onAddMaterial: (material: Material) => void;
-  onEditMaterial: (material: Material) => void; // Nova prop para edição
+  onEditMaterial: (material: Material) => void;
   activeMaterialIds: Set<string>;
-  onAddCustomMaterialToCategory: (type: Material['type']) => void; // Nova prop
+  onAddCustomMaterialToCategory: (type: Material['type']) => void;
+  onHideDefaultMaterial: (materialId: string) => void; // Nova prop para ocultar material padrão
+  onRestoreDefaultMaterial: (materialId: string) => void; // Nova prop para restaurar material padrão
+  onPermanentlyDeleteCustomMaterial: (materialId: string) => void; // Nova prop para excluir permanentemente material personalizado
 }
 
-const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, deletedCustomMaterials, onAddMaterial, onEditMaterial, activeMaterialIds, onAddCustomMaterialToCategory }) => {
+const MaterialWall: React.FC<MaterialWallProps> = ({ 
+  availableMaterials, 
+  deletedCustomMaterials, 
+  onAddMaterial, 
+  onEditMaterial, 
+  activeMaterialIds, 
+  onAddCustomMaterialToCategory,
+  onHideDefaultMaterial,
+  onRestoreDefaultMaterial,
+  onPermanentlyDeleteCustomMaterial,
+}) => {
   const basicMaterials = availableMaterials.filter(m => m.type === 'materiaisBasicos');
   const aggregates = availableMaterials.filter(m => m.type === 'agregados');
   const additives = availableMaterials.filter(m => m.type === 'aditivos');
+
+  const deletedCustomBasic = deletedCustomMaterials.filter(m => m.type === 'materiaisBasicos');
+  const deletedCustomAggregates = deletedCustomMaterials.filter(m => m.type === 'agregados');
+  const deletedCustomAdditives = deletedCustomMaterials.filter(m => m.type === 'aditivos');
 
   return (
     <div className="mt-12">
@@ -32,6 +49,21 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, deleted
               onAdd={onAddMaterial}
               onEdit={onEditMaterial}
               isAdded={activeMaterialIds.has(material.id)}
+              isDefault={material.isDefault}
+              onHide={onHideDefaultMaterial} // Passar a função de ocultar
+            />
+          ))}
+          {deletedCustomBasic.map(material => (
+            <MaterialCard
+              key={material.id}
+              material={material}
+              onAdd={onAddMaterial}
+              onEdit={onEditMaterial}
+              isAdded={activeMaterialIds.has(material.id)}
+              isDefault={material.isDefault}
+              isDeletedCustom={true} // Indicar que é um material personalizado excluído
+              onRestore={onRestoreDefaultMaterial} // Passar a função de restaurar
+              onPermanentlyDelete={onPermanentlyDeleteCustomMaterial} // Passar a função de exclusão permanente
             />
           ))}
           <div 
@@ -54,6 +86,21 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, deleted
               onAdd={onAddMaterial}
               onEdit={onEditMaterial}
               isAdded={activeMaterialIds.has(material.id)}
+              isDefault={material.isDefault}
+              onHide={onHideDefaultMaterial}
+            />
+          ))}
+          {deletedCustomAggregates.map(material => (
+            <MaterialCard
+              key={material.id}
+              material={material}
+              onAdd={onAddMaterial}
+              onEdit={onEditMaterial}
+              isAdded={activeMaterialIds.has(material.id)}
+              isDefault={material.isDefault}
+              isDeletedCustom={true}
+              onRestore={onRestoreDefaultMaterial}
+              onPermanentlyDelete={onPermanentlyDeleteCustomMaterial}
             />
           ))}
           <div 
@@ -76,6 +123,21 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, deleted
               onAdd={onAddMaterial}
               onEdit={onEditMaterial}
               isAdded={activeMaterialIds.has(material.id)}
+              isDefault={material.isDefault}
+              onHide={onHideDefaultMaterial}
+            />
+          ))}
+          {deletedCustomAdditives.map(material => (
+            <MaterialCard
+              key={material.id}
+              material={material}
+              onAdd={onAddMaterial}
+              onEdit={onEditMaterial}
+              isAdded={activeMaterialIds.has(material.id)}
+              isDefault={material.isDefault}
+              isDeletedCustom={true}
+              onRestore={onRestoreDefaultMaterial}
+              onPermanentlyDelete={onPermanentlyDeleteCustomMaterial}
             />
           ))}
           <div 
@@ -86,23 +148,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, deleted
           </div>
         </div>
       </div>
-
-      {deletedCustomMaterials.length > 0 && (
-        <div className="mb-8">
-          <h3 className="text-xl font-semibold text-foreground mb-4 border-b pb-2">Materiais Personalizados (Excluídos)</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {deletedCustomMaterials.map(material => (
-              <MaterialCard
-                key={material.id}
-                material={material}
-                onAdd={onAddMaterial}
-                onEdit={onEditMaterial}
-                isAdded={activeMaterialIds.has(material.id)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -38,6 +38,8 @@ const CalculatorPage: React.FC = () => {
 
   // Deleted Materials State (only for custom materials)
   const [deletedCustomMaterials, setDeletedCustomMaterials] = useState<Material[]>([]);
+  // New state for default materials hidden from the wall
+  const [hiddenDefaultMaterialIds, setHiddenDefaultMaterialIds] = useState<Set<string>>(new Set());
 
   // Saved Traces State
   const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
@@ -96,6 +98,11 @@ const CalculatorPage: React.FC = () => {
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
+  // Filter default materials to display in the wall
+  const displayableDefaultMaterials = useMemo(() => {
+    return allDefaultMaterials.filter(m => !hiddenDefaultMaterialIds.has(m.id));
+  }, [hiddenDefaultMaterialIds]);
+
   // Load saved traces from localStorage on component mount
   useEffect(() => {
     try {
@@ -103,10 +110,19 @@ const CalculatorPage: React.FC = () => {
       if (storedTraces) {
         setSavedTraces(JSON.parse(storedTraces));
       }
+      const storedHiddenDefaults = localStorage.getItem('hiddenDefaultMaterialIds');
+      if (storedHiddenDefaults) {
+        setHiddenDefaultMaterialIds(new Set(JSON.parse(storedHiddenDefaults)));
+      }
     } catch (error) {
-      console.error("Failed to load saved traces from localStorage", error);
+      console.error("Failed to load data from localStorage", error);
     }
   }, []);
+
+  // Save hidden default material IDs to localStorage
+  useEffect(() => {
+    localStorage.setItem('hiddenDefaultMaterialIds', JSON.stringify(Array.from(hiddenDefaultMaterialIds)));
+  }, [hiddenDefaultMaterialIds]);
 
   // Update material value handler
   const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
@@ -252,6 +268,7 @@ const CalculatorPage: React.FC = () => {
     setAdditives(getInitialMaterials('aditivos')); // Restore initial defaults
 
     setDeletedCustomMaterials([]); // Clear deleted custom materials
+    setHiddenDefaultMaterialIds(new Set()); // Clear hidden default materials
   };
 
   // Add material from MaterialWall or custom material modal
@@ -322,6 +339,20 @@ const CalculatorPage: React.FC = () => {
   // Permanently delete custom material
   const permanentlyDeleteCustomItem = (idToRemove: string) => {
     setDeletedCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
+  };
+
+  // Hide default material from the wall
+  const hideDefaultMaterial = (materialId: string) => {
+    setHiddenDefaultMaterialIds(prev => new Set(prev).add(materialId));
+  };
+
+  // Restore default material to the wall
+  const restoreDefaultMaterial = (materialId: string) => {
+    setHiddenDefaultMaterialIds(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(materialId);
+      return newSet;
+    });
   };
 
   // Add new *custom* material via modal
@@ -528,6 +559,7 @@ const CalculatorPage: React.FC = () => {
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
     setDeletedCustomMaterials([]); // Clear deleted custom materials when loading a trace
+    setHiddenDefaultMaterialIds(new Set()); // Clear hidden default materials when loading a trace
     // The useEffects for calculateCalVirgem and calculateTrace will run automatically
     // after state updates, ensuring proportions and costs are recalculated.
   }, []);
@@ -1227,12 +1259,15 @@ const CalculatorPage: React.FC = () => {
 
           {/* Material Wall Section */}
           <MaterialWall
-            availableMaterials={allDefaultMaterials}
+            availableMaterials={displayableDefaultMaterials} // Pass filtered default materials
             deletedCustomMaterials={deletedCustomMaterials}
             onAddMaterial={handleAddMaterial}
             onEditMaterial={openEditMaterialModal}
             activeMaterialIds={activeMaterialIds}
-            onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory} // Passando a nova função
+            onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
+            onHideDefaultMaterial={hideDefaultMaterial} // New prop
+            onRestoreDefaultMaterial={restoreDefaultMaterial} // New prop
+            onPermanentlyDeleteCustomMaterial={permanentlyDeleteCustomItem} // New prop
           />
 
           {/* Legend Section */}
