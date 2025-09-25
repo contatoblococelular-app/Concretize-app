@@ -4,11 +4,13 @@ import { Material } from "@/types/materials";
 
 interface MaterialWallProps {
   availableMaterials: Material[];
+  deletedCustomMaterials: Material[]; // Nova prop para materiais personalizados excluídos
   onAddMaterial: (material: Material) => void;
+  onEditMaterial: (material: Material) => void; // Nova prop para edição
   activeMaterialIds: Set<string>;
 }
 
-const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, onAddMaterial, activeMaterialIds }) => {
+const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, deletedCustomMaterials, onAddMaterial, onEditMaterial, activeMaterialIds }) => {
   const basicMaterials = availableMaterials.filter(m => m.type === 'materiaisBasicos');
   const aggregates = availableMaterials.filter(m => m.type === 'agregados');
   const additives = availableMaterials.filter(m => m.type === 'aditivos');
@@ -26,6 +28,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, onAddMa
                 key={material.id}
                 material={material}
                 onAdd={onAddMaterial}
+                onEdit={onEditMaterial} // Passando a função de edição
                 isAdded={activeMaterialIds.has(material.id)}
               />
             ))}
@@ -42,6 +45,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, onAddMa
                 key={material.id}
                 material={material}
                 onAdd={onAddMaterial}
+                onEdit={onEditMaterial} // Passando a função de edição
                 isAdded={activeMaterialIds.has(material.id)}
               />
             ))}
@@ -51,14 +55,32 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ availableMaterials, onAddMa
 
       {additives.length > 0 && (
         <div className="mb-8">
-          <h3 className="text-xl font-semibold text-foreground mb-4 border-b pb-2">Aditivos e Líquidos</h3>
+          <h3 className="text-xl font-semibold text-foreground mb-4 border-b pb-2">Aditivos</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {additives.map(material => (
               <MaterialCard
                 key={material.id}
                 material={material}
                 onAdd={onAddMaterial}
+                onEdit={onEditMaterial} // Passando a função de edição
                 isAdded={activeMaterialIds.has(material.id)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {deletedCustomMaterials.length > 0 && (
+        <div className="mb-8">
+          <h3 className="text-xl font-semibold text-foreground mb-4 border-b pb-2">Materiais Personalizados (Excluídos)</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {deletedCustomMaterials.map(material => (
+              <MaterialCard
+                key={material.id}
+                material={material}
+                onAdd={onAddMaterial}
+                onEdit={onEditMaterial} // Passando a função de edição
+                isAdded={activeMaterialIds.has(material.id)} // Um material excluído não deve estar ativo
               />
             ))}
           </div>

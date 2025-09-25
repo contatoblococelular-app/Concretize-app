@@ -71,6 +71,7 @@ const CalculatorPage: React.FC = () => {
   const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
   const [editMaterialFunctionDescription, setEditMaterialFunctionDescription] = useState<string>(""); // New state for function description
   const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
+  const [editingMaterialSource, setEditingMaterialSource] = useState<'active' | 'default' | 'deletedCustom' | null>(null); // To track where the material came from
 
 
   // Helper to generate unique IDs
@@ -377,12 +378,21 @@ const CalculatorPage: React.FC = () => {
     setEditMaterialDescription(material.description);
     setEditMaterialFunctionDescription(material.functionDescription || ''); // Set function description
     setEditMaterialType(material.type);
+
+    // Determine the source of the material being edited
+    if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id)) {
+      setEditingMaterialSource('active');
+    } else if (deletedCustomMaterials.some(m => m.id === material.id)) {
+      setEditingMaterialSource('deletedCustom');
+    } else { // Must be from allDefaultMaterials (not currently in active trace)
+      setEditingMaterialSource('default');
+    }
     setIsEditMaterialModalOpen(true);
   };
 
   // Save Edited Material
   const saveEditedMaterial = () => {
-    if (!editingMaterial) return;
+    if (!editingMaterial || !editingMaterialSource) return;
 
     if (!editMaterialName.trim()) {
       alert('Por favor, insira um nome para o material.');
@@ -406,19 +416,34 @@ const CalculatorPage: React.FC = () => {
       type: editMaterialType,
     };
 
-    const updateMaterialList = (prevList: Material[]) =>
-      prevList.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item));
+    if (editingMaterialSource === 'active') {
+      const updateMaterialList = (prevList: Material[]) =>
+        prevList.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item));
 
-    if (editingMaterial.type === 'materiaisBasicos') {
-      setBasicMaterials(updateMaterialList);
-    } else if (editingMaterial.type === 'agregados') {
-      setAggregates(updateMaterialList);
-    } else if (editingMaterial.type === 'aditivos') {
-      setAdditives(updateMaterialList);
+      if (editingMaterial.type === 'materiaisBasicos') {
+        setBasicMaterials(updateMaterialList);
+      } else if (editingMaterial.type === 'agregados') {
+        setAggregates(updateMaterialList);
+      } else if (editingMaterial.type === 'aditivos') {
+        setAdditives(updateMaterialList);
+      }
+    } else if (editingMaterialSource === 'deletedCustom') {
+      setDeletedCustomMaterials(prev => prev.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item)));
+    } else if (editingMaterialSource === 'default') {
+      // This is a default material from the wall, not currently active.
+      // We create a NEW custom material from the edited default.
+      const newCustomId = generateId(`${updatedMaterial.name}-${Date.now()}`);
+      const newCustomMaterial: Material = {
+        ...updatedMaterial,
+        id: newCustomId, // Assign a new ID to make it a unique custom material
+        isDefault: false, // It's now a custom version
+      };
+      handleAddMaterial(newCustomMaterial); // Add this new custom material to the active trace
     }
 
     setIsEditMaterialModalOpen(false);
     setEditingMaterial(null);
+    setEditingMaterialSource(null);
   };
 
 
@@ -1077,7 +1102,9 @@ const CalculatorPage: React.FC = () => {
         {/* Material Wall Section */}
         <MaterialWall
           availableMaterials={allDefaultMaterials}
+          deletedCustomMaterials={deletedCustomMaterials} // Passando materiais personalizados excluídos
           onAddMaterial={handleAddMaterial}
+          onEditMaterial={openEditMaterialModal} // Passando a função de edição
           activeMaterialIds={activeMaterialIds}
         />
 
