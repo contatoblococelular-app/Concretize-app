@@ -178,7 +178,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       // Add to new list (only if it's not already there, and it's not deleted)
       const addToList = (prevList: Material[]) => {
         if (!prevList.some(item => item.id === finalMaterial.id)) {
-          return [...prevList, { ...finalMaterial, traceQuantity: finalMaterial.baseQuantity, traceUnit: finalMaterial.baseUnit, proportion: '0.00%', calculatedCost: 0 }];
+          // When moving a material, preserve its current traceQuantity and traceUnit
+          // from finalMaterial, and reset only calculated fields.
+          return [...prevList, { ...finalMaterial, proportion: '0.00%', calculatedCost: 0 }];
         }
         return prevList;
       };
