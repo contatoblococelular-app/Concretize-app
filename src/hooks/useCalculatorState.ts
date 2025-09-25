@@ -12,7 +12,13 @@ const getInitialMaterials = (type: Material['type']) =>
 const loadFromLocalStorage = <T>(key: string, defaultValue: T): T => {
   try {
     const storedValue = localStorage.getItem(key);
-    return storedValue ? JSON.parse(storedValue) : defaultValue;
+    if (storedValue) {
+      const parsedValue = JSON.parse(storedValue);
+      console.log(`[useCalculatorState] Loaded "${key}" from localStorage:`, parsedValue); // Add this log
+      return parsedValue;
+    }
+    console.log(`[useCalculatorState] No "${key}" found in localStorage, using default.`, defaultValue); // Add this log
+    return defaultValue;
   } catch (error) {
     console.error(`Error loading from localStorage for key "${key}":`, error);
     return defaultValue;
