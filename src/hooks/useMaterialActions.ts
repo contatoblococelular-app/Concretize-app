@@ -20,7 +20,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   const handleAddMaterial = useCallback((materialToAdd: Material) => {
     console.log("handleAddMaterial called for:", materialToAdd.name, "ID:", materialToAdd.id);
-    console.log("Current activeMaterialIds (before check):", Array.from(activeMaterialIds));
+    console.log("Current activeMaterialIds (before check) in handleAddMaterial:", Array.from(activeMaterialIds));
 
     if (activeMaterialIds.has(materialToAdd.id)) {
       console.warn(`${materialToAdd.name} (ID: ${materialToAdd.id}) already exists in active trace. Skipping addition.`);
@@ -55,21 +55,22 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [activeMaterialIds, setBasicMaterials, setAggregates, setAdditives]);
 
   const removeItem = useCallback((idToRemove: string, type: Material['type']) => {
+    console.log("removeItem called for ID:", idToRemove, "Type:", type);
     const findAndRemove = (prevList: Material[], setList: React.Dispatch<React.SetStateAction<Material[]>>) => {
       const itemToRemove = prevList.find(item => item.id === idToRemove);
       if (itemToRemove) {
         setDeletedCustomMaterials(deletedPrev => {
-          // Ensure no duplicates in deletedCustomMaterials
           if (!deletedPrev.some(deletedItem => deletedItem.id === itemToRemove.id)) {
-            console.log(`${itemToRemove.name} (ID: ${itemToRemove.id}) moved to deleted materials.`);
+            console.log(`removeItem: Moving ${itemToRemove.name} (ID: ${itemToRemove.id}) to deleted materials.`);
             return [...deletedPrev, itemToRemove];
           }
-          console.warn(`${itemToRemove.name} (ID: ${itemToRemove.id}) already exists in deleted materials. Skipping re-addition.`);
+          console.warn(`removeItem: ${itemToRemove.name} (ID: ${itemToRemove.id}) already exists in deleted materials. Skipping re-addition.`);
           return deletedPrev;
         });
       }
       const newList = prevList.filter(item => item.id !== idToRemove);
-      console.log(`Removed ${itemToRemove?.name || idToRemove} from active ${type} list. New list size: ${newList.length}`);
+      console.log(`removeItem: Filtered out ${itemToRemove?.name || idToRemove} from active ${type} list. New list size: ${newList.length}`);
+      console.log(`removeItem: Current active list for ${type} (after filter):`, newList.map(m => m.id));
       return newList;
     };
 
@@ -106,12 +107,12 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       };
       console.log("restoreCustomItem: Material prepared for re-addition:", materialToReAdd.name, "Type:", materialToReAdd.type, "ID:", materialToReAdd.id);
 
-      // Directly add to the correct list, bypassing handleAddMaterial's activeMaterialIds check
+      // Directly add to the correct list
       if (materialToReAdd.type === 'materiaisBasicos') {
         setBasicMaterials(prev => {
-          // Ensure it's not already in the list (though it shouldn't be if removeItem worked)
+          console.log(`restoreCustomItem: BasicMaterials prev state (before check):`, prev.map(m => m.id));
           if (!prev.some(item => item.id === materialToReAdd.id)) {
-            console.log(`restoreCustomItem: Directly adding ${materialToReAdd.name} to basicMaterials.`);
+            console.log(`restoreCustomItem: Adding ${materialToReAdd.name} to basicMaterials.`);
             return [...prev, materialToReAdd];
           }
           console.warn(`restoreCustomItem: ${materialToReAdd.name} already in basicMaterials, skipping direct add.`);
@@ -119,8 +120,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         });
       } else if (materialToReAdd.type === 'agregados') {
         setAggregates(prev => {
+          console.log(`restoreCustomItem: Aggregates prev state (before check):`, prev.map(m => m.id));
           if (!prev.some(item => item.id === materialToReAdd.id)) {
-            console.log(`restoreCustomItem: Directly adding ${materialToReAdd.name} to aggregates.`);
+            console.log(`restoreCustomItem: Adding ${materialToReAdd.name} to aggregates.`);
             return [...prev, materialToReAdd];
           }
           console.warn(`restoreCustomItem: ${materialToReAdd.name} already in aggregates, skipping direct add.`);
@@ -128,8 +130,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         });
       } else if (materialToReAdd.type === 'aditivos') {
         setAdditives(prev => {
+          console.log(`restoreCustomItem: Additives prev state (before check):`, prev.map(m => m.id));
           if (!prev.some(item => item.id === materialToReAdd.id)) {
-            console.log(`restoreCustomItem: Directly adding ${materialToReAdd.name} to additives.`);
+            console.log(`restoreCustomItem: Adding ${materialToReAdd.name} to additives.`);
             return [...prev, materialToReAdd];
           }
           console.warn(`restoreCustomItem: ${materialToReAdd.name} already in additives, skipping direct add.`);
