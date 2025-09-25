@@ -68,6 +68,8 @@ const CalculatorPage: React.FC = () => {
     );
   }
 
+  console.log("[CalculatorPage] deletedCustomMaterials:", deletedCustomMaterials);
+
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
       <div className="container mx-auto px-4 py-8 max-w-5xl">

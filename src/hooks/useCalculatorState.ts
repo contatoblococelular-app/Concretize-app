@@ -45,7 +45,9 @@ export const useCalculatorState = () => {
 
   // Derived state for deleted custom materials
   const deletedCustomMaterials = useMemo(() => {
-    return allUserCustomMaterials.filter(m => m.is_deleted);
+    const filtered = allUserCustomMaterials.filter(m => m.is_deleted);
+    console.log("[useCalculatorState] deletedCustomMaterials re-evaluated:", filtered);
+    return filtered;
   }, [allUserCustomMaterials]);
 
   // Active material IDs for the MaterialWall to know which are already added

@@ -120,12 +120,18 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
 
     if (!itemToRemove.isDefault) {
+      console.log("[removeItem] Soft deleting custom material:", itemToRemove.name);
       // Soft delete custom material
       const updatedMaterial = { ...itemToRemove, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
-      setAllUserCustomMaterials(prev => prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m));
+      setAllUserCustomMaterials(prev => {
+        const newState = prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m);
+        console.log("[removeItem] allUserCustomMaterials after soft delete:", newState);
+        return newState;
+      });
       await saveCustomMaterialToSupabase(updatedMaterial); // Await Supabase call
       toast.info(`Material "${itemToRemove.name}" movido para excluídos.`);
     } else {
+      console.log("[removeItem] Removing default material from active list:", itemToRemove.name);
       toast.info(`Material "${itemToRemove.name}" removido da lista ativa.`);
     }
 
