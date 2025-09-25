@@ -10,6 +10,7 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -35,11 +36,14 @@ const CalculatorPage: React.FC = () => {
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
+    deletedCustomMaterials, // Get deleted materials from calculatorState
   } = calculatorState;
 
   const {
     removeItem,
     handleMaterialValueChange,
+    restoreCustomItem, // Get restore function
+    permanentlyDeleteCustomItem, // Get permanently delete function
   } = materialActions;
 
   const {
@@ -99,6 +103,13 @@ const CalculatorPage: React.FC = () => {
           />
         </div>
 
+        {/* Seção de Materiais Excluídos - AGORA AQUI */}
+        <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
+          onRestoreMaterial={restoreCustomItem}
+          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+        />
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
           {/* Coluna Esquerda: Materiais Básicos e Agregados */}
           <div className="flex flex-col gap-6">
@@ -134,7 +145,6 @@ const CalculatorPage: React.FC = () => {
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="aditivos"
             />
-            {/* DeletedMaterialsSection foi movido para MaterialEditorPage */}
           </div>
         </div>
 
