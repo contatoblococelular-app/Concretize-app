@@ -11,8 +11,6 @@ import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import DeletedMaterialsSection from "@/components/DeletedMaterialsSection";
-import { Button } from "@/components/ui/button";
-import { Redo, X } from "lucide-react";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,17 +28,15 @@ const CalculatorPage: React.FC = () => {
     additives,
     deletedCustomMaterials,
     availableFunctions,
-    activeMaterialIds,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    savedTraces, // Desestruturando savedTraces diretamente do calculatorState
+    savedTraces,
   } = calculatorState;
 
   const {
-    handleAddMaterial,
     removeItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
@@ -128,7 +124,7 @@ const CalculatorPage: React.FC = () => {
               onEditMaterial={openEditMaterialModal}
             />
             <SavedTracesSection
-              savedTraces={savedTraces} {/* CORRIGIDO: Agora usa savedTraces diretamente do calculatorState */}
+              savedTraces={savedTraces}
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
             />
