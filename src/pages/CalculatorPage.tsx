@@ -51,7 +51,7 @@ const CalculatorPage: React.FC = () => {
     permanentlyDeleteCustomItem,
     hideDefaultMaterial,
     restoreDefaultMaterial,
-    handleMaterialValueChange,
+    handleMaterialValueChange, // Correct function name
   } = materialActions;
 
   const {
@@ -104,7 +104,7 @@ const CalculatorPage: React.FC = () => {
               calVirgemKg={calVirgemKg}
               calVirgemCalculatedCost={calVirgemCalculatedCost}
               calVirgemProportionDisplay={calVirgemProportionDisplay}
-              onMaterialValueChange={handleMaterialValueValueChange}
+              onMaterialValueChange={handleMaterialValueChange} {/* Corrected here */}
               onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
@@ -171,7 +171,7 @@ const CalculatorPage: React.FC = () => {
             />
 
             <SavedTracesSection
-              savedTraces={traceManagement.savedTraces} {/* Access savedTraces from traceManagement */}
+              savedTraces={traceManagement.savedTraces}
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
             />
