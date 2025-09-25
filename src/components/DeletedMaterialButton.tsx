@@ -47,19 +47,21 @@ const DeletedMaterialButton: React.FC<DeletedMaterialButtonProps> = ({
       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
         <Button
           variant="outline"
-          size="sm"
-          className="h-6 px-2 text-xs border-primary text-primary hover:bg-primary hover:text-white"
+          size="icon" // Use size="icon" for square icon buttons
+          className="h-8 w-8 border-primary text-primary hover:bg-primary hover:text-white" // Adjust size if needed
           onClick={() => onRestore(material.id)}
+          title="Restaurar Material" // Add title for accessibility
         >
-          <Redo className="mr-1 h-3 w-3" /> Restaurar
+          <Redo className="h-4 w-4" />
         </Button>
         <Button
           variant="destructive"
-          size="sm"
-          className="h-6 px-2 text-xs"
+          size="icon" // Use size="icon"
+          className="h-8 w-8" // Adjust size if needed
           onClick={() => onPermanentlyDelete(material.id)}
+          title="Excluir Permanentemente" // Add title for accessibility
         >
-          <Trash2 className="mr-1 h-3 w-3" /> Excluir
+          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
     </div>
