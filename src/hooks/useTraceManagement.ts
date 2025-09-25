@@ -59,8 +59,15 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     };
 
     const updatedTraces = [...savedTraces, newTrace];
-    setSavedTraces(updatedTraces); // This will trigger the useEffect in useCalculatorState to save to localStorage
-    console.log("[useTraceManagement] ✅ Saved new trace:", newTrace);
+    
+    // --- CRITICAL FIX: Explicitly save to localStorage BEFORE updating state and resetting form ---
+    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    console.log("[useTraceManagement] ✅ Saved new trace to localStorage directly:", newTrace);
+    // --- END CRITICAL FIX ---
+
+    setSavedTraces(updatedTraces); // This will still update the state, and the useEffect in useCalculatorState will also run.
+    
+    console.log("[useTraceManagement] ✅ Saved new trace to state:", newTrace);
     console.log("[useTraceManagement] All saved traces after save (before localStorage update):", updatedTraces);
     alert(`Traço "${projectName}" salvo com sucesso!`);
     resetForm();
@@ -82,8 +89,14 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
   const deleteSavedTrace = useCallback((idToDelete: string) => {
     console.log("[useTraceManagement] 🗑️ Attempting to delete saved trace with ID:", idToDelete);
     const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
-    setSavedTraces(updatedTraces); // This will trigger the useEffect in useCalculatorState to save to localStorage
-    console.log("[useTraceManagement] ✅ Saved trace deleted. Remaining traces:", updatedTraces);
+    
+    // --- CRITICAL FIX: Explicitly save to localStorage after deleting ---
+    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    console.log("[useTraceManagement] ✅ Deleted trace from localStorage directly. Remaining traces:", updatedTraces);
+    // --- END CRITICAL FIX ---
+
+    setSavedTraces(updatedTraces); // This will still update the state, and the useEffect in useCalculatorState will also run.
+    console.log("[useTraceManagement] ✅ Saved trace deleted from state. Remaining traces:", updatedTraces);
     alert("Traço salvo excluído com sucesso!");
   }, [savedTraces, setSavedTraces]);
 
