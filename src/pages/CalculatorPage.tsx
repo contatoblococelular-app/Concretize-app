@@ -45,6 +45,7 @@ const CalculatorPage: React.FC = () => {
     softDeleteAndRemoveActiveItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
+    handleMaterialValueChange,
   } = materialActions;
 
   const {
