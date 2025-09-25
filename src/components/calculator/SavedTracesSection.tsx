@@ -14,14 +14,17 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
   onLoadTrace,
   onDeleteSavedTrace,
 }) => {
+  // Garante que savedTraces seja sempre um array, mesmo que venha como undefined
+  const currentSavedTraces = savedTraces || [];
+
   return (
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
       <h4 className="font-semibold text-primary mb-2">Traços Salvos</h4>
-      {savedTraces.length === 0 ? (
+      {currentSavedTraces.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center">Nenhum traço salvo ainda.</p>
       ) : (
         <div className="flex flex-wrap gap-2 justify-center">
-          {savedTraces.map((trace) => (
+          {currentSavedTraces.map((trace) => (
             <div key={trace.id} className="relative group">
               <Button
                 variant="secondary"
