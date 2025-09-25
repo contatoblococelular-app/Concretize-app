@@ -188,13 +188,13 @@ export const useCalculatorState = () => {
   // Main Calculation Function (remains mostly the same)
   const calculateTrace = useCallback(() => {
     const formSizeVal = formSize;
-    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    // Ensure basicMaterials is an array before calling find
+    const currentBasicMaterialsArray = Array.isArray(basicMaterials) ? basicMaterials : [];
+    const cimentoVal = currentBasicMaterialsArray.find(item => item.id === 'cimento')?.traceQuantity || 0;
 
     let currentMassaBase = 0;
-    // Ensure basicMaterials is an array before iterating
     // Using for...of loop for robustness against potential non-array iterables
-    const currentBasicMaterials = Array.isArray(basicMaterials) ? basicMaterials : [];
-    for (const item of currentBasicMaterials) {
+    for (const item of currentBasicMaterialsArray) {
       currentMassaBase += item.traceQuantity;
     }
 
@@ -252,10 +252,11 @@ export const useCalculatorState = () => {
 
     setTotalTraceCost(currentTotalCost);
 
-    const cimentoForRatio = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
-    const areiaForRatio = basicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
-    const gessoForRatio = basicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
-    const filitoForRatio = basicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
+    // Ensure basicMaterials is an array before calling find for ratios
+    const cimentoForRatio = currentBasicMaterialsArray.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    const areiaForRatio = currentBasicMaterialsArray.find(item => item.id === 'areia')?.traceQuantity || 0;
+    const gessoForRatio = currentBasicMaterialsArray.find(item => item.id === 'gesso')?.traceQuantity || 0;
+    const filitoForRatio = currentBasicMaterialsArray.find(item => item.id === 'filito')?.traceQuantity || 0;
 
     setResumoPropAreia(cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00');
     setResumoPropGesso(cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00');
