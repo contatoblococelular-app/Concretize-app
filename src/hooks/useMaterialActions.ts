@@ -5,7 +5,7 @@ import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-// Helper to generate unique IDs (now just a simple timestamp-based ID)
+// Helper to generate unique IDs
 const generateId = (name: string) => {
   const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
   return `${baseId}-${Date.now()}`; // Append timestamp for uniqueness
@@ -148,57 +148,56 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   const saveEditedMaterial = useCallback(async (
     editingMaterial: Material,
-    updatedFields: Partial<Material>,
-    editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null
+    updatedFields: Partial<Material>
   ) => {
     if (!userId && !editingMaterial.isDefault) {
       toast.error("Você precisa estar logado para salvar materiais personalizados.");
       return;
     }
     if (!editingMaterial) return;
+
     const originalId = editingMaterial.id;
-    let materialToSave: CustomMaterial;
+    let finalMaterial: CustomMaterial;
+
     if (editingMaterial.isDefault) {
       const newId = generateId(updatedFields.name || editingMaterial.name);
-      materialToSave = {
+      finalMaterial = {
         ...editingMaterial, ...updatedFields, id: newId, user_id: userId!, isDefault: false, is_deleted: false,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
       };
-      setAllUserCustomMaterials(prev => [...prev, materialToSave]);
-      toast.success(`Material padrão "${editingMaterial.name}" editado e salvo como novo material personalizado.`);
+      setAllUserCustomMaterials(prev => [...prev, finalMaterial]);
+      toast.success(`"${editingMaterial.name}" foi copiado e salvo como um novo material personalizado.`);
     } else {
-      materialToSave = {
-        ...(editingMaterial as CustomMaterial), ...updatedFields, user_id: userId!, isDefault: false, is_deleted: false,
+      finalMaterial = {
+        ...(editingMaterial as CustomMaterial), ...updatedFields, user_id: userId!,
         updated_at: new Date().toISOString(),
       };
-      setAllUserCustomMaterials(prev => prev.map(m => m.id === originalId ? materialToSave : m));
-      toast.success(`Material "${materialToSave.name}" atualizado.`);
+      setAllUserCustomMaterials(prev => prev.map(m => m.id === originalId ? finalMaterial : m));
+      toast.success(`Material "${finalMaterial.name}" atualizado.`);
     }
-    if (userId) await saveCustomMaterialToSupabase(materialToSave);
-    
-    const wasActive = activeMaterialIds.has(originalId);
-    if (!wasActive) return;
+
+    if (userId) await saveCustomMaterialToSupabase(finalMaterial);
 
     const originalType = editingMaterial.type;
     const newType = updatedFields.type || originalType;
+    const materialForActiveList = { ...finalMaterial, calculatedCost: 0, proportion: '0.00%' };
 
-    const newMaterialForList = { ...materialToSave, calculatedCost: 0, proportion: '0.00%' };
+    const updateListWithReplacement = (prevList: Material[]) => prevList.map(item => item.id === originalId ? materialForActiveList : item);
 
     if (originalType !== newType) {
       if (originalType === 'materiaisBasicos') setBasicMaterials(prev => prev.filter(m => m.id !== originalId));
       else if (originalType === 'agregados') setAggregates(prev => prev.filter(m => m.id !== originalId));
       else if (originalType === 'aditivos') setAdditives(prev => prev.filter(m => m.id !== originalId));
       
-      if (newType === 'materiaisBasicos') setBasicMaterials(prev => [...prev, newMaterialForList]);
-      else if (newType === 'agregados') setAggregates(prev => [...prev, newMaterialForList]);
-      else if (newType === 'aditivos') setAdditives(prev => [...prev, newMaterialForList]);
+      if (newType === 'materiaisBasicos') setBasicMaterials(prev => [...prev, materialForActiveList]);
+      else if (newType === 'agregados') setAggregates(prev => [...prev, materialForActiveList]);
+      else if (newType === 'aditivos') setAdditives(prev => [...prev, materialForActiveList]);
     } else {
-      const updateList = (prevList: Material[]) => prevList.map(m => m.id === originalId ? newMaterialForList : m);
-      if (newType === 'materiaisBasicos') setBasicMaterials(updateList);
-      else if (newType === 'agregados') setAggregates(updateList);
-      else if (newType === 'aditivos') setAdditives(updateList);
+      if (newType === 'materiaisBasicos') setBasicMaterials(updateListWithReplacement);
+      else if (newType === 'agregados') setAggregates(updateListWithReplacement);
+      else if (newType === 'aditivos') setAdditives(updateListWithReplacement);
     }
-  }, [userId, activeMaterialIds, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
+  }, [userId, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
   return {
     handleAddMaterial,
