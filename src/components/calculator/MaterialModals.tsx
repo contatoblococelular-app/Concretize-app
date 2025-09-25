@@ -11,12 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
-import { Plus, X, CheckCircle, Settings, Link as LinkIcon } from "lucide-react"; // Importando LinkIcon
+import { Plus, X, CheckCircle, Settings, Link as LinkIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Material } from "@/types/materials";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useCalculatorState } from "@/hooks/useCalculatorState";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"; // Importando Tooltip
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface MaterialModalsProps {
   modalState: ReturnType<typeof useMaterialModals>;
@@ -35,15 +35,15 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemDescription, setNewCustomItemDescription,
     newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
-    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks, // NEW
-    newCustomItemCurrentLink, setNewCustomItemCurrentLink, // NEW
+    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks,
+    newCustomItemCurrentLink, setNewCustomItemCurrentLink,
     newCustomItemType,
     currentNewFunctionSelection, setCurrentNewFunctionSelection,
     addCustomMaterial,
     addFunctionToNewMaterial,
     removeFunctionFromNewMaterial,
-    addNewCustomPurchaseLink, // NEW
-    removeNewCustomPurchaseLink, // NEW
+    addNewCustomPurchaseLink,
+    removeNewCustomPurchaseLink,
 
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
     editMaterialName, setEditMaterialName,
@@ -54,15 +54,15 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     editMaterialFullPrice, setEditMaterialFullPrice,
     editMaterialDescription, setEditMaterialDescription,
     editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
-    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks, // NEW
-    editMaterialCurrentLink, setEditMaterialCurrentLink, // NEW
+    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks,
+    editMaterialCurrentLink, setEditMaterialCurrentLink,
     editMaterialType, setEditMaterialType,
     currentEditFunctionSelection, setCurrentEditFunctionSelection,
     saveEditedMaterialHandler,
     addFunctionToEditMaterial,
     removeFunctionFromEditMaterial,
-    addEditPurchaseLink, // NEW
-    removeEditPurchaseLink, // NEW
+    addEditPurchaseLink,
+    removeEditPurchaseLink,
 
     isAddFunctionModalOpen, setIsAddFunctionModalOpen,
     newFunctionInput, setNewFunctionInput,
@@ -123,7 +123,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
-                        <Settings className="h-4 w-4" /> {/* Ícone diferente para adicionar nova função */}
+                        <Settings className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>Adicionar nova função personalizada</TooltipContent>
@@ -141,7 +141,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                 )}
               </div>
             </div>
-            {/* NEW: Purchase Links Section */}
+            {/* Purchase Links Section */}
             <div className="grid grid-cols-4 items-start gap-4">
               <Label htmlFor="newCustomItemCurrentLink" className="text-right pt-2">Links de Compra</Label>
               <div className="col-span-3 flex flex-col gap-2">
@@ -167,7 +167,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                     {newCustomItemPurchaseLinks.map((link, index) => (
                       <Badge key={index} variant="secondary" className="flex items-center gap-1">
                         <LinkIcon className="h-3 w-3" />
-                        <span className="truncate max-w-[100px]">{link.split('/')[2]}</span> {/* Display domain */}
+                        <span className="truncate max-w-[100px]">{link.split('/')[2]}</span>
                         <X className="h-3 w-3 cursor-pointer" onClick={() => removeNewCustomPurchaseLink(link)} />
                       </Badge>
                     ))}
@@ -303,7 +303,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
-                        <Settings className="h-4 w-4" /> {/* Ícone diferente para adicionar nova função */}
+                        <Settings className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>Adicionar nova função personalizada</TooltipContent>
@@ -321,7 +321,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                 )}
               </div>
             </div>
-            {/* NEW: Purchase Links Section */}
+            {/* Purchase Links Section */}
             <div className="grid grid-cols-4 items-start gap-4">
               <Label htmlFor="editMaterialCurrentLink" className="text-right pt-2">Links de Compra</Label>
               <div className="col-span-3 flex flex-col gap-2">
@@ -347,7 +347,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                     {editMaterialPurchaseLinks.map((link, index) => (
                       <Badge key={index} variant="secondary" className="flex items-center gap-1">
                         <LinkIcon className="h-3 w-3" />
-                        <span className="truncate max-w-[100px]">{link.split('/')[2]}</span> {/* Display domain */}
+                        <span className="truncate max-w-[100px]">{link.split('/')[2]}</span>
                         <X className="h-3 w-3 cursor-pointer" onClick={() => removeEditPurchaseLink(link)} />
                       </Badge>
                     ))}

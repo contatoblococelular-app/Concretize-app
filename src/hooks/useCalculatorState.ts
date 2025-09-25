@@ -1,58 +1,34 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, SavedTrace } from "@/types/materials";
+import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
-import { useAuth } from "@/contexts/AuthContext"; // Still need useAuth for user info, but not for Supabase data
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) =>
   allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
 
-// Helper to load from localStorage
-const loadFromLocalStorage = <T>(key: string, defaultValue: T): T => {
-  try {
-    const storedValue = localStorage.getItem(key);
-    if (storedValue) {
-      const parsedValue = JSON.parse(storedValue);
-      console.log(`[useCalculatorState] Loaded "${key}" from localStorage:`, parsedValue); // Add this log
-      return parsedValue;
-    }
-    console.log(`[useCalculatorState] No "${key}" found in localStorage, using default.`, defaultValue); // Add this log
-    return defaultValue;
-  } catch (error) {
-    console.error(`Error loading from localStorage for key "${key}":`, error);
-    return defaultValue;
-  }
-};
-
-// Helper to save to localStorage
-const saveToLocalStorage = <T>(key: string, value: T) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.error(`Error saving to localStorage for key "${key}":`, error);
-  }
-};
-
 export const useCalculatorState = () => {
-  const { user, loading: authLoading } = useAuth(); // Get user from AuthContext
-  const userId = user?.id; // Will be a mock ID now
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
 
   // Project Info State
-  const [projectName, setProjectName] = useState<string>(() => loadFromLocalStorage("projectName", ""));
-  const [projectDate, setProjectDate] = useState<string>(() => loadFromLocalStorage("projectDate", new Date().toISOString().split("T")[0]));
-  const [formSize, setFormSize] = useState<number>(() => loadFromLocalStorage("formSize", 21));
+  const [projectName, setProjectName] = useState<string>("");
+  const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  const [formSize, setFormSize] = useState<number>(21);
 
   // Material States
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>(() => loadFromLocalStorage("basicMaterials", getInitialMaterials('materiaisBasicos')));
-  const [aggregates, setAggregates] = useState<Material[]>(() => loadFromLocalStorage("aggregates", getInitialMaterials('agregados')));
-  const [additives, setAdditives] = useState<Material[]>(() => loadFromLocalStorage("additives", getInitialMaterials('aditivos')));
+  const [basicMaterials, setBasicMaterials] = useState<Material[]>(getInitialMaterials('materiaisBasicos'));
+  const [aggregates, setAggregates] = useState<Material[]>(getInitialMaterials('agregados'));
+  const [additives, setAdditives] = useState<Material[]>(getInitialMaterials('aditivos'));
 
   // Custom Materials (active and deleted)
-  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<Material[]>(() => loadFromLocalStorage("allUserCustomMaterials", []));
+  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<CustomMaterial[]>([]);
 
   // Saved Traces State
-  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>(() => loadFromLocalStorage("savedTraces", []));
+  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
 
   // Calculated Totals
   const [massaBaseTotal, setMassaBaseTotal] = useState<number>(0);
@@ -62,9 +38,9 @@ export const useCalculatorState = () => {
   const [totalTraceCost, setTotalTraceCost] = useState<number>(0);
 
   // State for available functions (for modals)
-  const [availableFunctions, setAvailableFunctions] = useState<string[]>(() => loadFromLocalStorage("availableFunctions", Object.keys(functionIconMap)));
+  const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap));
 
-  // Loading state (now just for initial local storage load)
+  // Loading state for data from Supabase
   const [dataLoading, setDataLoading] = useState<boolean>(true);
 
   // Derived state for deleted custom materials
@@ -81,24 +57,128 @@ export const useCalculatorState = () => {
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
-  // Effect to save states to localStorage whenever they change
-  useEffect(() => { saveToLocalStorage("projectName", projectName); }, [projectName]);
-  useEffect(() => { saveToLocalStorage("projectDate", projectDate); }, [projectDate]);
-  useEffect(() => { saveToLocalStorage("formSize", formSize); }, [formSize]);
-  useEffect(() => { saveToLocalStorage("basicMaterials", basicMaterials); }, [basicMaterials]);
-  useEffect(() => { saveToLocalStorage("aggregates", aggregates); }, [aggregates]);
-  useEffect(() => { saveToLocalStorage("additives", additives); }, [additives]);
-  useEffect(() => { saveToLocalStorage("allUserCustomMaterials", allUserCustomMaterials); }, [allUserCustomMaterials]);
-  useEffect(() => { saveToLocalStorage("savedTraces", savedTraces); }, [savedTraces]);
-  useEffect(() => { saveToLocalStorage("availableFunctions", availableFunctions); }, [availableFunctions]);
+  // --- Supabase Data Fetching ---
+  const fetchUserData = useCallback(async () => {
+    if (!userId) {
+      setDataLoading(false);
+      // Reset to default if no user is logged in
+      setProjectName("");
+      setProjectDate(new Date().toISOString().split("T")[0]);
+      setFormSize(21);
+      setBasicMaterials(getInitialMaterials('materiaisBasicos'));
+      setAggregates(getInitialMaterials('agregados'));
+      setAdditives(getInitialMaterials('aditivos'));
+      setAllUserCustomMaterials([]);
+      setSavedTraces([]);
+      setAvailableFunctions(Object.keys(functionIconMap));
+      return;
+    }
 
-  // Initial data loading (now from localStorage)
+    setDataLoading(true);
+    try {
+      // Fetch custom materials
+      const { data: customMaterialsData, error: customMaterialsError } = await supabase
+        .from('custom_materials')
+        .select('*')
+        .eq('user_id', userId);
+
+      if (customMaterialsError) throw customMaterialsError;
+      setAllUserCustomMaterials(customMaterialsData || []);
+
+      // Fetch saved traces
+      const { data: tracesData, error: tracesError } = await supabase
+        .from('traces')
+        .select('*')
+        .eq('user_id', userId);
+
+      if (tracesError) throw tracesError;
+      setSavedTraces(tracesData || []);
+
+      // For project info, we'll keep it local to the session for now,
+      // or you could fetch the last saved project if desired.
+      // For simplicity, we'll reset it to default on login.
+      setProjectName("");
+      setProjectDate(new Date().toISOString().split("T")[0]);
+      setFormSize(21);
+      setBasicMaterials(getInitialMaterials('materiaisBasicos'));
+      setAggregates(getInitialMaterials('agregados'));
+      setAdditives(getInitialMaterials('aditivos'));
+
+      toast.success("Dados da calculadora carregados com sucesso!");
+
+    } catch (error: any) {
+      console.error("Erro ao carregar dados do usuário:", error.message);
+      toast.error("Erro ao carregar dados da calculadora.");
+    } finally {
+      setDataLoading(false);
+    }
+  }, [userId]);
+
   useEffect(() => {
-    // Simulate loading delay if needed, or just set to false immediately
-    setDataLoading(false);
-  }, []);
+    if (!authLoading) {
+      fetchUserData();
+    }
+  }, [authLoading, fetchUserData]);
 
-  // Main Calculation Function
+  // --- Supabase Data Saving (for custom materials and traces) ---
+
+  // Save custom materials to Supabase
+  const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
+    if (!userId) return;
+    const { error } = await supabase
+      .from('custom_materials')
+      .upsert({ ...material, user_id: userId }, { onConflict: 'id' });
+    if (error) {
+      console.error("Erro ao salvar material personalizado:", error.message);
+      toast.error("Erro ao salvar material personalizado.");
+    }
+  }, [userId]);
+
+  // Delete custom material from Supabase
+  const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
+    if (!userId) return;
+    const { error } = await supabase
+      .from('custom_materials')
+      .delete()
+      .eq('id', materialId)
+      .eq('user_id', userId);
+    if (error) {
+      console.error("Erro ao deletar material personalizado:", error.message);
+      toast.error("Erro ao deletar material personalizado.");
+    }
+  }, [userId]);
+
+  // Save trace to Supabase
+  const saveTraceToSupabase = useCallback(async (trace: SavedTrace) => {
+    if (!userId) return;
+    const { error } = await supabase
+      .from('traces')
+      .insert({ ...trace, user_id: userId });
+    if (error) {
+      console.error("Erro ao salvar traço:", error.message);
+      toast.error("Erro ao salvar traço.");
+    } else {
+      toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
+    }
+  }, [userId]);
+
+  // Delete trace from Supabase
+  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
+    if (!userId) return;
+    const { error } = await supabase
+      .from('traces')
+      .delete()
+      .eq('id', traceId)
+      .eq('user_id', userId);
+    if (error) {
+      console.error("Erro ao deletar traço:", error.message);
+      toast.error("Erro ao deletar traço.");
+    } else {
+      toast.success("Traço salvo excluído com sucesso!");
+    }
+  }, [userId]);
+
+  // Main Calculation Function (remains mostly the same)
   const calculateTrace = useCallback(() => {
     const formSizeVal = formSize;
     const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
@@ -118,7 +198,7 @@ export const useCalculatorState = () => {
       currentTotalCost += cost;
       return { ...item, proportion: propPercent, calculatedCost: cost };
     }));
-    
+
     setAggregates(prev => prev.map(item => {
       let propText = '';
       if (item.traceUnit === 'L') {
@@ -187,5 +267,9 @@ export const useCalculatorState = () => {
     calculateTrace,
     dataLoading,
     userId,
+    saveCustomMaterialToSupabase,
+    deleteCustomMaterialFromSupabase,
+    saveTraceToSupabase,
+    deleteTraceFromSupabase,
   };
 };

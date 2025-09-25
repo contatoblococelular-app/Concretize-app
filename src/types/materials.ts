@@ -16,16 +16,22 @@ export interface Material {
   purchaseLinks?: string[]; // NEW: Array to store purchase links
 }
 
+export interface CustomMaterial extends Material {
+  user_id: string; // Adicionado para vincular ao usuário no Supabase
+  created_at: string;
+  updated_at: string;
+}
+
 export interface SavedTrace {
   id: string;
-  project_name: string; // Changed from projectName
-  project_date: string; // Changed from projectDate
-  form_size: number; // Changed from formSize
-  basic_materials: Material[]; // Changed from basicMaterials
-  calVirgemProp?: number; // Optional, as it's not always present or used
-  aggregates: Material[]; // Changed from aggregates
-  additives: Material[]; // Changed from additives
-  created_at: string; // Added for consistency with useTraceManagement
+  user_id: string; // Adicionado para vincular ao usuário no Supabase
+  project_name: string;
+  project_date: string;
+  form_size: number;
+  basic_materials: Material[];
+  aggregates: Material[];
+  additives: Material[];
+  created_at: string;
 }
 
 export interface CustomFunction {
