@@ -10,8 +10,7 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-// import MaterialWall from "@/components/MaterialWall"; // Removed MaterialWall
-import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // New: Import DeletedMaterialsSection
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection";
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -32,7 +31,6 @@ const CalculatorPage: React.FC = () => {
     deletedCustomMaterials,
     availableFunctions,
     activeMaterialIds,
-    // displayableDefaultMaterials, // Removed as MaterialWall is removed
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
@@ -41,12 +39,10 @@ const CalculatorPage: React.FC = () => {
   } = calculatorState;
 
   const {
-    handleAddMaterial, // Still used internally by restoreCustomItem
+    handleAddMaterial,
     removeItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
-    // hideDefaultMaterial, // Removed as MaterialWall is removed
-    // restoreDefaultMaterial, // Removed as MaterialWall is removed
     handleMaterialValueChange,
   } = materialActions;
 
@@ -86,10 +82,9 @@ const CalculatorPage: React.FC = () => {
           massaBaseTotal={massaBaseTotal}
           resetForm={resetForm}
           saveTrace={saveTrace}
-          generatePDF={generatePDF}
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8"> {/* Adicionado mb-8 para espaçamento */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
@@ -123,36 +118,28 @@ const CalculatorPage: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-6">
-            <CalculationResultsSection
-              basicMaterials={basicMaterials}
-              aggregates={aggregates}
-              additives={additives}
-              resumoPropAreia={resumoPropAreia}
-              resumoPropGesso={resumoPropGesso}
-              resumoPropFilito={resumoPropFilito}
-              totalTraceCost={totalTraceCost}
-            />
-
             <SavedTracesSection
               savedTraces={traceManagement.savedTraces}
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
             />
+            {/* A seção de resultados do cálculo foi movida para o final da página */}
           </div>
         </div>
 
-        {/* Removed MaterialWall */}
-        {/* <MaterialWall
-          availableMaterials={displayableDefaultMaterials}
-          deletedCustomMaterials={deletedCustomMaterials}
-          onAddMaterial={handleAddMaterial}
-          onEditMaterial={openEditMaterialModal}
-          activeMaterialIds={activeMaterialIds}
-          onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
-          onHideDefaultMaterial={hideDefaultMaterial}
-          onRestoreDefaultMaterial={restoreDefaultMaterial}
-          onPermanentlyDeleteCustomMaterial={permanentlyDeleteCustomItem}
-        /> */}
+        {/* Nova posição para a seção de resultados do cálculo e o botão PDF */}
+        <div className="mt-8">
+          <CalculationResultsSection
+            basicMaterials={basicMaterials}
+            aggregates={aggregates}
+            additives={additives}
+            resumoPropAreia={resumoPropAreia}
+            resumoPropGesso={resumoPropGesso}
+            resumoPropFilito={resumoPropFilito}
+            totalTraceCost={totalTraceCost}
+            onGeneratePDF={generatePDF}
+          />
+        </div>
 
         <DeletedMaterialsSection
           deletedMaterials={deletedCustomMaterials}

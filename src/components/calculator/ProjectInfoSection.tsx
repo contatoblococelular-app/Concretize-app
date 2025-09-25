@@ -4,8 +4,7 @@ import AppButton from "@/components/AppButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, Save, Settings } from "lucide-react";
-import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { Redo, Save, Settings } from "lucide-react"; // Removido FileText
 
 interface ProjectInfoSectionProps {
   projectName: string;
@@ -17,7 +16,7 @@ interface ProjectInfoSectionProps {
   massaBaseTotal: number;
   resetForm: () => void;
   saveTrace: () => void;
-  generatePDF: () => void;
+  // generatePDF: () => void; // Removido
 }
 
 const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
@@ -27,7 +26,7 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
   massaBaseTotal,
   resetForm,
   saveTrace,
-  generatePDF,
+  // generatePDF, // Removido
 }) => {
   return (
     <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
@@ -40,9 +39,7 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
           <AppButton onClick={saveTrace} className="flex items-center text-sm">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
-          <AppButton onClick={generatePDF} className="flex items-center text-sm">
-            <FileText className="mr-1 h-4 w-4" /> Gerar PDF
-          </AppButton>
+          {/* Botão Gerar PDF movido para a seção de resultados */}
           <Link to="/material-editor">
             <Button variant="outline" className="flex items-center text-sm">
               <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais

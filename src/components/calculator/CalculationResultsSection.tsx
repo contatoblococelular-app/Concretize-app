@@ -2,6 +2,8 @@ import React from "react";
 import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
+import AppButton from "@/components/AppButton"; // Importando AppButton
+import { FileText } from "lucide-react"; // Importando FileText
 
 interface CalculationResultsSectionProps {
   basicMaterials: Material[];
@@ -11,6 +13,7 @@ interface CalculationResultsSectionProps {
   resumoPropGesso: string;
   resumoPropFilito: string;
   totalTraceCost: number;
+  onGeneratePDF: () => void; // Nova prop para o botão PDF
 }
 
 const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
@@ -21,6 +24,7 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
   resumoPropGesso,
   resumoPropFilito,
   totalTraceCost,
+  onGeneratePDF, // Recebendo a função
 }) => {
   const renderFunctionIcons = (functionDescriptions?: string[]) => {
     if (!functionDescriptions || functionDescriptions.length === 0) return <span className="w-4 h-4 inline-block"></span>;
@@ -114,6 +118,11 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
           <h4 className="font-medium text-primary mb-2">Custo Total do Traço</h4>
           <p className="text-lg font-bold text-center">R$ {totalTraceCost.toFixed(2).replace(".", ",")}</p>
         </div>
+      </div>
+      <div className="mt-6 text-center">
+        <AppButton onClick={onGeneratePDF} className="flex items-center justify-center mx-auto">
+          <FileText className="mr-2 h-4 w-4" /> Gerar PDF
+        </AppButton>
       </div>
     </div>
   );

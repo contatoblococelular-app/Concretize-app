@@ -79,9 +79,17 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         proportion: '0.00%',
         calculatedCost: 0
       };
-      handleAddMaterial(materialToReAdd);
+
+      // Directly add to the correct list based on its type
+      if (materialToReAdd.type === 'materiaisBasicos') {
+        setBasicMaterials(prev => [...prev, materialToReAdd]);
+      } else if (materialToReAdd.type === 'agregados') {
+        setAggregates(prev => [...prev, materialToReAdd]);
+      } else if (materialToReAdd.type === 'aditivos') {
+        setAdditives(prev => [...prev, materialToReAdd]);
+      }
     }
-  }, [setDeletedCustomMaterials, handleAddMaterial]);
+  }, [setDeletedCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
 
   // Permanently delete custom material
   const permanentlyDeleteCustomItem = useCallback((idToRemove: string) => {
