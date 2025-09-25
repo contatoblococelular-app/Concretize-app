@@ -45,41 +45,42 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   // Remove material from active lists
   const removeItem = useCallback((idToRemove: string, type: Material['type']) => {
-    const updateAndMoveToDeleted = (prevList: Material[], setList: React.Dispatch<React.SetStateAction<Material[]>>) => {
+    const findAndRemove = (prevList: Material[], setList: React.Dispatch<React.SetStateAction<Material[]>>) => {
       const itemToRemove = prevList.find(item => item.id === idToRemove);
       if (itemToRemove) {
         setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
       }
-      setList(prevList.filter(item => item.id !== idToRemove));
+      return prevList.filter(item => item.id !== idToRemove);
     };
 
     if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => {
-        updateAndMoveToDeleted(prev, setBasicMaterials);
-        return prev.filter(item => item.id !== idToRemove); // Filter here to ensure immediate update
-      });
+      setBasicMaterials(prev => findAndRemove(prev, setBasicMaterials));
     } else if (type === 'agregados') {
-      setAggregates(prev => {
-        updateAndMoveToDeleted(prev, setAggregates);
-        return prev.filter(item => item.id !== idToRemove);
-      });
+      setAggregates(prev => findAndRemove(prev, setAggregates));
     } else if (type === 'aditivos') {
-      setAdditives(prev => {
-        updateAndMoveToDeleted(prev, setAdditives);
-        return prev.filter(item => item.id !== idToRemove);
-      });
+      setAdditives(prev => findAndRemove(prev, setAdditives));
     }
   }, [setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
 
   // Restore custom material (now also handles default materials removed from active list)
   const restoreCustomItem = useCallback((idToRestore: string) => {
+    let restoredMaterial: Material | undefined;
     setDeletedCustomMaterials(prev => {
-      const itemToRestore = prev.find(item => item.id === idToRestore);
-      if (itemToRestore) {
-        handleAddMaterial(itemToRestore); // Add back to active list
-      }
-      return prev.filter(item => item.id !== idToRestore); // Remove from deleted list
+      restoredMaterial = prev.find(item => item.id === idToRestore);
+      return prev.filter(item => item.id !== idToRestore);
     });
+
+    if (restoredMaterial) {
+      // Reset trace-specific properties before adding back
+      const materialToReAdd = {
+        ...restoredMaterial,
+        traceQuantity: restoredMaterial.baseQuantity, // Reset to base quantity on restore
+        traceUnit: restoredMaterial.baseUnit,
+        proportion: '0.00%',
+        calculatedCost: 0
+      };
+      handleAddMaterial(materialToReAdd);
+    }
   }, [setDeletedCustomMaterials, handleAddMaterial]);
 
   // Permanently delete custom material
