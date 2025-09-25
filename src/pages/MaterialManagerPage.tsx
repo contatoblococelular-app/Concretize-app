@@ -6,9 +6,10 @@ import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import MaterialTable from "@/components/MaterialTable"; // Import MaterialTable
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import default materials
+import MaterialTable from "@/components/MaterialTable";
+import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { Material, CustomMaterial } from "@/types/materials";
+import MaterialModals from "@/components/calculator/MaterialModals"; // Importação explícita do componente MaterialModals
 
 const MaterialManagerPage: React.FC = () => {
   const calculatorState = useCalculatorState();
