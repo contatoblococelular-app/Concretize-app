@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 interface MaterialCardProps {
   material: Material;
-  onAdd: (material: Material) => void;
+  onAdd: (material: Material) => void; // Mantido para compatibilidade, mas não será usado pelo botão "Adicionar"
   onEdit: (material: Material) => void;
   isAdded: boolean;
   isDefault: boolean;
@@ -22,7 +22,7 @@ interface MaterialCardProps {
 
 const MaterialCard: React.FC<MaterialCardProps> = ({ 
   material, 
-  onAdd, 
+  onAdd, // Não será usado pelo botão "Adicionar"
   onEdit, 
   isAdded, 
   isDefault, 
@@ -31,17 +31,8 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
   onRestore,
   onPermanentlyDelete,
 }) => {
-  const handleAddClick = () => {
-    if (isAdded) {
-      toast.info(`"${material.name}" já está na sua lista ativa.`);
-      return;
-    }
-    if (isDeletedCustom) {
-      toast.info(`"${material.name}" está excluído. Restaure-o primeiro.`);
-      return;
-    }
-    onAdd(material);
-  };
+  // A função handleAddClick não será mais chamada por um botão visível neste componente.
+  // A lógica de isAdded e isDefault ainda é relevante para o MaterialWall.
 
   const handleRemoveClick = () => {
     console.log("[MaterialCard] Remove clicked for:", material.name, "isDefault:", isDefault, "type:", material.type);
@@ -68,7 +59,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
     <Card className={cn(
       "flex flex-col justify-between h-full transition-all duration-200 ease-in-out",
       isDeletedCustom ? "opacity-50 border-dashed border-destructive/50 bg-destructive/5" : "hover:shadow-lg hover:-translate-y-1",
-      isAdded && isDefault && !isDeletedCustom && "opacity-60 cursor-not-allowed" // Apenas desativa materiais padrão se já adicionados e não excluídos
+      // isAdded e isDefault não afetam mais a interatividade do card aqui, apenas no MaterialWall
     )}>
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-foreground">{material.name}</CardTitle>
@@ -144,23 +135,13 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
           </>
         ) : (
           <>
-            {!isDefault && ( // Apenas mostra o botão Remover para materiais personalizados ATIVOS
-              <Button
-                onClick={handleRemoveClick}
-                className="w-full"
-                variant="destructive"
-              >
-                <XCircle className="mr-2 h-4 w-4" /> Remover
-              </Button>
-            )}
+            {/* REMOVED: Botão "Adicionar" */}
             <Button
-              onClick={handleAddClick}
-              disabled={isAdded && isDefault} // Desabilita se já adicionado e for padrão
+              onClick={handleRemoveClick}
               className="w-full"
-              variant={isAdded && isDefault ? "secondary" : "default"}
+              variant="destructive"
             >
-              <PlusSquare className="mr-2 h-4 w-4" />
-              {isAdded ? "Adicionado" : "Adicionar"}
+              <XCircle className="mr-2 h-4 w-4" /> Remover da Biblioteca
             </Button>
             <Button
               onClick={() => onEdit(material)}
