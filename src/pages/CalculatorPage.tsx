@@ -108,16 +108,17 @@ const CalculatorPage: React.FC = () => {
     const massaBaseSemCal = cimentoVal + areiaVal + gessoVal + filitoVal + otherBasicMaterialsSum;
 
     let cal = 0;
-    if (calVirgemProp < 100) {
+    if (calVirgemProp > 0 && calVirgemProp < 100) { // Only calculate if prop is positive and less than 100
       cal = ((calVirgemProp / 100) * massaBaseSemCal) / (1 - calVirgemProp / 100);
-    } else {
-      cal = massaBaseSemCal; // Avoid division by zero or negative results if prop is 100% or more
+    } else if (calVirgemProp >= 100) { // Handle 100% or more as full mass
+      cal = massaBaseSemCal;
     }
+    // If calVirgemProp is 0, cal remains 0.
     setCalVirgemKg(cal);
 
     // Calculate cost for Cal Virgem (assuming a default material for Cal Virgem exists in allDefaultMaterials)
     const calVirgemDefault = allDefaultMaterials.find(m => m.id === 'calvirgem'); // Assuming 'calvirgem' is the ID for Cal Virgem
-    if (calVirgemDefault && calVirgemDefault.baseQuantity > 0) {
+    if (calVirgemDefault && calVirgemDefault.baseQuantity > 0 && cal > 0) { // Only calculate cost if cal > 0
       const cost = (cal / calVirgemDefault.baseQuantity) * calVirgemDefault.fullPrice;
       setCalVirgemCalculatedCost(cost);
     } else {
@@ -149,7 +150,7 @@ const CalculatorPage: React.FC = () => {
       currentTotalCost += cost;
       return { ...item, proportion: propPercent, calculatedCost: cost };
     }));
-    setCalVirgemProportionDisplay(currentMassaBase !== 0 ? (calVirgemKg / currentMassaBase * 100).toFixed(2) + '%' : '0.00%');
+    setCalVirgemProportionDisplay(currentMassaBase !== 0 && calVirgemKg > 0 ? (calVirgemKg / currentMassaBase * 100).toFixed(2) + '%' : '0.00%');
     currentTotalCost += calVirgemCalculatedCost;
 
 
@@ -218,7 +219,7 @@ const CalculatorPage: React.FC = () => {
     setFormSize(21);
 
     setBasicMaterials(getInitialMaterials('materiaisBasicos')); // Restore initial defaults
-    setCalVirgemProp(1.64);
+    setCalVirgemProp(1.64); // Reset Cal Virgem proportion to default
 
     setAggregates(getInitialMaterials('agregados')); // Restore initial defaults
     setAdditives(getInitialMaterials('aditivos')); // Restore initial defaults
@@ -756,6 +757,11 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
+                    <X 
+                      className={cn("ml-2 h-4 w-4 text-destructive cursor-pointer", calVirgemProp === 0 ? "opacity-30 cursor-not-allowed" : "hover:text-destructive/80")} 
+                      onClick={() => setCalVirgemProp(0)} 
+                      disabled={calVirgemProp === 0}
+                    />
                   </div>
                 </div>
               </div>
