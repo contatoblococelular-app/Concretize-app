@@ -85,11 +85,11 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     <>
       {/* Modal para adicionar novo material *personalizado* */}
       <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
-        <DialogContent className="w-[90%] max-w-md p-6">
+        <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material Personalizado ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
           </DialogHeader>
-          <div className="max-h-[65vh] overflow-y-auto pr-4 -mr-4">
+          <div className="flex-grow overflow-y-auto pr-4 -mr-4">
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="newCustomItemName" className="text-right">Nome</Label>
@@ -267,11 +267,11 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
 
       {/* Modal para editar material existente */}
       <Dialog open={isEditMaterialModalOpen} onOpenChange={setIsEditMaterialModalOpen}>
-        <DialogContent className="w-[90%] max-w-md p-6">
+        <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="text-lg font-medium text-primary">Editar Material: {editMaterialName}</DialogTitle>
           </DialogHeader>
-          <div className="max-h-[65vh] overflow-y-auto pr-4 -mr-4">
+          <div className="flex-grow overflow-y-auto pr-4 -mr-4">
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="editMaterialName" className="text-right">Nome</Label>
