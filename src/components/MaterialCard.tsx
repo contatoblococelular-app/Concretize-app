@@ -42,8 +42,12 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
           <div className="mt-1 flex flex-wrap gap-1">
             {material.functionDescriptions.map((func, index) => {
               const functionData = functionIconMap[func];
-              const IconComponent = functionData?.icon;
-              const iconColorClass = functionData?.colorClass || 'text-gray-500';
+              if (!functionData) {
+                console.warn(`Function icon data not found for: ${func} in MaterialCard`);
+                return null;
+              }
+              const IconComponent = functionData.icon;
+              const iconColorClass = functionData.colorClass || 'text-gray-500'; // Fallback color
               return (
                 <span key={index} className="flex items-center" title={func}>
                   {IconComponent && <IconComponent size={16} className={cn(iconColorClass)} />}

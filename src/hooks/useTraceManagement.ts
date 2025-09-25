@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useCalculatorState } from "./useCalculatorState";
 import { Material, SavedTrace } from "@/types/materials";
-import { functionIconMap } from "@/utils/functionIcons";
+import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
 
 export const useTraceManagement = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
@@ -98,8 +98,23 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
         const functionDisplayHtml = (item.functionDescriptions || [])
           .map(func => {
             const functionData = functionIconMap[func];
-            const colorStyle = functionData ? `background-color: ${functionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : '';
-            return `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${colorStyle} margin-right: 3px; vertical-align: middle;" title="${func}"></span>`;
+            // Map Tailwind color classes to hex for PDF styling
+            let hexColor = '#6B7280'; // Default gray
+            if (functionData) {
+              const tailwindColor = functionData.colorClass.replace('text-', '');
+              // Simple mapping for common Tailwind colors, extend as needed
+              const colorMap: { [key: string]: string } = {
+                'purple-600': '#9333ea', 'gray-600': '#4b5563', 'orange-600': '#ea580c',
+                'green-600': '#16a34a', 'blue-600': '#2563eb', 'lime-600': '#65a30d',
+                'cyan-600': '#06b6d4', 'red-600': '#dc2626', 'yellow-600': '#eab308',
+                'indigo-600': '#4f46e5', 'brown-600': '#8b4513', 'teal-600': '#0d9488',
+                'red-700': '#b91c1c', 'amber-600': '#d97706', 'red-800': '#991b1b',
+                'blue-800': '#1e40af', 'sky-600': '#0284c7', 'fuchsia-600': '#c026d3',
+                'emerald-600': '#059669', 'blue-500': '#3b82f6',
+              };
+              hexColor = colorMap[tailwindColor] || hexColor;
+            }
+            return `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${hexColor}; margin-right: 3px; vertical-align: middle;" title="${func}"></span>`;
           })
           .join('');
 
@@ -117,8 +132,21 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
       if (includeCalVirgem) {
         const calVirgemFunctionData = functionIconMap['Plasticidade'];
-        const calVirgemColorStyle = calVirgemFunctionData ? `background-color: ${calVirgemFunctionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : '';
-        const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${calVirgemColorStyle} margin-right: 3px; vertical-align: middle;" title="Plasticidade"></span>`;
+        let calVirgemHexColor = '#6B7280'; // Default gray
+        if (calVirgemFunctionData) {
+          const tailwindColor = calVirgemFunctionData.colorClass.replace('text-', '');
+          const colorMap: { [key: string]: string } = {
+            'purple-600': '#9333ea', 'gray-600': '#4b5563', 'orange-600': '#ea580c',
+            'green-600': '#16a34a', 'blue-600': '#2563eb', 'lime-600': '#65a30d',
+            'cyan-600': '#06b6d4', 'red-600': '#dc2626', 'yellow-600': '#eab308',
+            'indigo-600': '#4f46e5', 'brown-600': '#8b4513', 'teal-600': '#0d9488',
+            'red-700': '#b91c1c', 'amber-600': '#d97706', 'red-800': '#991b1b',
+            'blue-800': '#1e40af', 'sky-600': '#0284c7', 'fuchsia-600': '#c026d3',
+            'emerald-600': '#059669', 'blue-500': '#3b82f6',
+          };
+          calVirgemHexColor = colorMap[tailwindColor] || calVirgemHexColor;
+        }
+        const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${calVirgemHexColor}; margin-right: 3px; vertical-align: middle;" title="Plasticidade"></span>`;
 
         html += `
           <tr>

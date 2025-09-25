@@ -1,9 +1,13 @@
 import { useCallback } from "react";
 import { Material } from "@/types/materials";
 import { useCalculatorState } from "./useCalculatorState";
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
 
 // Helper to generate unique IDs
-const generateId = (name: string) => name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+const generateId = (name: string) => {
+  const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+  return `${baseId}-${Date.now()}`; // Append timestamp for uniqueness
+};
 
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
@@ -13,7 +17,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     activeMaterialIds,
     setDeletedCustomMaterials,
     setHiddenDefaultMaterialIds,
-    allDefaultMaterials, // Need access to allDefaultMaterials for editing/creating custom from default
+    // allDefaultMaterials, // No longer needed here, imported directly
   } = state;
 
   // Add material from MaterialWall or custom material modal
@@ -142,10 +146,10 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     } else if (editingMaterialSource === 'default') {
       // This is a default material from the wall, not currently active.
       // We create a NEW custom material from the edited default.
-      const newCustomId = generateId(`${updatedMaterial.name}-${Date.now()}`);
+      const newCustomId = generateId(updatedMaterial.name); // Use the new generateId
       const newCustomMaterial: Material = {
         ...updatedMaterial,
-        id: newCustomId, // Assign a new ID to make it a unique custom material
+        id: newCustomId, // Assign a new unique ID
         isDefault: false, // It's now a custom version
       };
       handleAddMaterial(newCustomMaterial); // Add this new custom material to the active trace

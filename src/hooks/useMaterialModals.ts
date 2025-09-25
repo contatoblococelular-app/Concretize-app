@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { Material } from "@/types/materials";
 import { useCalculatorState } from "./useCalculatorState";
 import { useMaterialActions } from "./useMaterialActions";
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
 
 export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
   const {
@@ -70,14 +71,16 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
 
-    const id = generateId(newCustomItemName);
-    const allCurrentMaterialIds = new Set<string>();
-    allDefaultMaterials.forEach(m => allCurrentMaterialIds.add(m.id)); // Assuming allDefaultMaterials is accessible
-    activeMaterialIds.forEach(id => allCurrentMaterialIds.add(id));
-    deletedCustomMaterials.forEach(m => allCurrentMaterialIds.add(m.id));
+    const id = generateId(newCustomItemName); // Use the generateId from useMaterialActions
 
-    if (allCurrentMaterialIds.has(id)) {
-      alert('Já existe um material com este nome. Por favor, escolha outro nome.');
+    // Collect all existing material IDs (default, active, and deleted custom)
+    const allExistingMaterialIds = new Set<string>();
+    allDefaultMaterials.forEach(m => allExistingMaterialIds.add(m.id)); // Add all default IDs
+    activeMaterialIds.forEach(id => allExistingMaterialIds.add(id));
+    deletedCustomMaterials.forEach(m => allExistingMaterialIds.add(m.id));
+
+    if (allExistingMaterialIds.has(id)) {
+      alert('Já existe um material com este nome ou um ID similar. Por favor, escolha outro nome.');
       return;
     }
 
@@ -203,7 +206,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemDescription, setNewCustomItemDescription,
     newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
-    newCustomItemType, setNewCustomItemType,
+    newCustomItemType,
     currentNewFunctionSelection, setCurrentNewFunctionSelection,
     handleAddCustomMaterialToCategory,
     addCustomMaterial,
@@ -212,7 +215,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
     // Edit Material Modal
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
-    editingMaterial, setEditingMaterial,
+    // editingMaterial, setEditingMaterial, // Keep this for internal use
     editMaterialName, setEditMaterialName,
     editMaterialTraceQuantity, setEditMaterialTraceQuantity,
     editMaterialTraceUnit, setEditMaterialTraceUnit,
@@ -222,7 +225,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     editMaterialDescription, setEditMaterialDescription,
     editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
     editMaterialType, setEditMaterialType,
-    editingMaterialSource, setEditingMaterialSource,
+    // editingMaterialSource, setEditingMaterialSource, // Keep this for internal use
     currentEditFunctionSelection, setCurrentEditFunctionSelection,
     openEditMaterialModal,
     saveEditedMaterialHandler,

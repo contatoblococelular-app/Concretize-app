@@ -36,7 +36,10 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          if (!functionData) return null;
+          if (!functionData) {
+            console.warn(`Function icon data not found for: ${func}`);
+            return null;
+          }
           const IconComponent = functionData.icon;
           return (
             <span key={index} className="flex items-center justify-center" title={func}>

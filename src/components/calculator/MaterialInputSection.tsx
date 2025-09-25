@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SquarePlus, X, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Material } from "@/types/materials";
-import { functionIconMap } from "@/utils/functionIcons";
+import { functionIconMap } from "@/utils/functionIcons"; // Ensure this import is correct
 
 interface MaterialInputSectionProps {
   title: string;
@@ -44,7 +44,11 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          if (!functionData) return null;
+          if (!functionData) {
+            // Fallback for missing function data, or log for debugging
+            console.warn(`Function icon data not found for: ${func}`);
+            return null;
+          }
           const IconComponent = functionData.icon;
           return (
             <span key={index} className="flex items-center justify-center" title={func}>
