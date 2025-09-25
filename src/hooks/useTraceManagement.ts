@@ -28,6 +28,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
   // Reset Function
   const resetForm = useCallback(() => {
+    console.log("[useTraceManagement] Resetting form...");
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
@@ -35,11 +36,14 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setAggregates(getInitialMaterials('agregados').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     setDeletedCustomMaterials([]);
+    console.log("[useTraceManagement] Form reset complete.");
   }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
 
   const saveTrace = useCallback(() => {
+    console.log("[useTraceManagement] Attempting to save trace...");
     if (!projectName.trim()) {
       alert("Por favor, insira um nome para o projeto antes de salvar.");
+      console.warn("[useTraceManagement] Save aborted: Project name is empty.");
       return;
     }
 
@@ -57,13 +61,14 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     const updatedTraces = [...savedTraces, newTrace];
     setSavedTraces(updatedTraces);
     localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
-    console.log("Saved trace:", newTrace); // Log para depuração
-    console.log("All saved traces after save:", updatedTraces); // Log para depuração
+    console.log("[useTraceManagement] Saved new trace:", newTrace);
+    console.log("[useTraceManagement] All saved traces after save:", updatedTraces);
     alert(`Traço "${projectName}" salvo com sucesso!`);
     resetForm();
   }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
+    console.log("[useTraceManagement] Attempting to load trace:", trace.projectName, "ID:", trace.id);
     setProjectName(trace.projectName);
     setProjectDate(trace.projectDate);
     setFormSize(trace.formSize);
@@ -72,12 +77,15 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
     setDeletedCustomMaterials([]);
+    console.log("[useTraceManagement] Trace loaded successfully.");
   }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
 
   const deleteSavedTrace = useCallback((idToDelete: string) => {
+    console.log("[useTraceManagement] Attempting to delete saved trace with ID:", idToDelete);
     const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
     setSavedTraces(updatedTraces);
     localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    console.log("[useTraceManagement] Saved trace deleted. Remaining traces:", updatedTraces);
     alert("Traço salvo excluído com sucesso!");
   }, [savedTraces, setSavedTraces]);
 

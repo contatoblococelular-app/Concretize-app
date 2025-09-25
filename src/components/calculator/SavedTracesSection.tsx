@@ -30,7 +30,10 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
               <Button
                 variant="secondary"
                 className="flex items-center gap-1 pr-2 py-1 h-auto text-sm"
-                onClick={() => onLoadTrace(trace)}
+                onClick={() => {
+                  console.log("SavedTracesSection: Loading trace:", trace.projectName, "ID:", trace.id);
+                  onLoadTrace(trace);
+                }}
               >
                 {trace.projectName}
               </Button>
@@ -38,7 +41,10 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
                 variant="ghost"
                 size="icon"
                 className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                onClick={() => onDeleteSavedTrace(trace.id)}
+                onClick={() => {
+                  console.log("SavedTracesSection: Deleting trace:", trace.projectName, "ID:", trace.id);
+                  onDeleteSavedTrace(trace.id);
+                }}
               >
                 <X className="h-3 w-3" />
               </Button>

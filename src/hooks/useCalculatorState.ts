@@ -20,8 +20,6 @@ export const useCalculatorState = () => {
 
   // Deleted Materials State (for custom materials and removed default materials)
   const [deletedCustomMaterials, setDeletedCustomMaterials] = useState<Material[]>([]);
-  // New state for default materials hidden from the wall (no longer needed with MaterialWall removal)
-  // const [hiddenDefaultMaterialIds, setHiddenDefaultMaterialIds] = useState<Set<string>>(new Set());
 
   // Saved Traces State
   const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
@@ -47,21 +45,25 @@ export const useCalculatorState = () => {
 
   // Load saved data from localStorage on component mount
   useEffect(() => {
+    console.log("[useCalculatorState] Attempting to load savedTraces from localStorage...");
     try {
       const storedTraces = localStorage.getItem('savedTraces');
       if (storedTraces) {
-        setSavedTraces(JSON.parse(storedTraces));
+        const parsedTraces = JSON.parse(storedTraces);
+        setSavedTraces(parsedTraces);
+        console.log("[useCalculatorState] Successfully loaded savedTraces from localStorage:", parsedTraces);
+      } else {
+        console.log("[useCalculatorState] No savedTraces found in localStorage.");
       }
-      // Removed hiddenDefaultMaterialIds loading as MaterialWall is removed
     } catch (error) {
-      console.error("Failed to load data from localStorage", error);
+      console.error("[useCalculatorState] Failed to load data from localStorage", error);
     }
-  }, []);
+  }, []); // Empty dependency array means it runs once on mount
 
-  // Removed hiddenDefaultMaterialIds saving as MaterialWall is removed
-  // useEffect(() => {
-  //   localStorage.setItem('hiddenDefaultMaterialIds', JSON.stringify(Array.from(hiddenDefaultMaterialIds)));
-  // }, [hiddenDefaultMaterialIds]);
+  // Log savedTraces whenever it changes
+  useEffect(() => {
+    console.log("[useCalculatorState] savedTraces state updated:", savedTraces);
+  }, [savedTraces]);
 
   // Main Calculation Function
   const calculateTrace = useCallback(() => {
@@ -148,7 +150,6 @@ export const useCalculatorState = () => {
     totalTraceCost,
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
-    // displayableDefaultMaterials is no longer needed as MaterialWall is removed
     calculateTrace, // Expose for PDF generation
   };
 };

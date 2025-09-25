@@ -135,6 +135,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [deletedCustomMaterials, setDeletedCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
 
   const permanentlyDeleteCustomItem = useCallback((idToRemove: string) => {
+    console.log(`[permanentlyDeleteCustomItem] Attempting to permanently delete item with ID: ${idToRemove}`);
     setDeletedCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
     console.log(`[permanentlyDeleteCustomItem] ${idToRemove} permanently deleted.`);
   }, [setDeletedCustomMaterials]);
@@ -155,6 +156,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null
   ) => {
     if (!editingMaterial || !editingMaterialSource) return;
+    console.log(`[saveEditedMaterial] Saving edited material: ${editingMaterial.name}, Source: ${editingMaterialSource}`);
 
     const updatedMaterial: Material = {
       ...editingMaterial,
