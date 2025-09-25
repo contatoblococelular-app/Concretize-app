@@ -33,7 +33,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</ProtectedRoute>;
+  return (<>{children}</>);
 };
 
 const AppContent = () => {
