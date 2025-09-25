@@ -78,16 +78,16 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   // Restore custom material (now also handles default materials removed from active list)
   const restoreCustomItem = useCallback((idToRestore: string) => {
-    console.log("restoreCustomItem called for:", idToRestore);
+    console.log("restoreCustomItem: Attempting to restore item with ID:", idToRestore);
     let restoredMaterial: Material | undefined;
 
     setDeletedCustomMaterials(prevDeleted => {
       restoredMaterial = prevDeleted.find(item => item.id === idToRestore);
       if (restoredMaterial) {
-        console.log("Found material in deleted list for restore:", restoredMaterial.name);
+        console.log("restoreCustomItem: Found material in deleted list:", restoredMaterial.name, "Type:", restoredMaterial.type);
         return prevDeleted.filter(item => item.id !== idToRestore);
       }
-      console.log("Material not found in deleted list for restore:", idToRestore);
+      console.log("restoreCustomItem: Material not found in deleted list for ID:", idToRestore);
       return prevDeleted;
     });
 
@@ -99,33 +99,38 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         proportion: '0.00%',
         calculatedCost: 0
       };
-      console.log("Attempting to re-add material directly:", materialToReAdd.name);
+      console.log("restoreCustomItem: Material prepared for re-addition:", materialToReAdd.name, "Type:", materialToReAdd.type);
 
       // Directly add to the correct list based on its type
       if (materialToReAdd.type === 'materiaisBasicos') {
         setBasicMaterials(prev => {
-          // Check if already exists in active list to prevent duplicates
           if (!prev.some(m => m.id === materialToReAdd.id)) {
+            console.log(`restoreCustomItem: Adding ${materialToReAdd.name} to basicMaterials.`);
             return [...prev, materialToReAdd];
           }
+          console.log(`restoreCustomItem: ${materialToReAdd.name} already exists in basicMaterials, skipping.`);
           return prev;
         });
       } else if (materialToReAdd.type === 'agregados') {
         setAggregates(prev => {
           if (!prev.some(m => m.id === materialToReAdd.id)) {
+            console.log(`restoreCustomItem: Adding ${materialToReAdd.name} to aggregates.`);
             return [...prev, materialToReAdd];
           }
+          console.log(`restoreCustomItem: ${materialToReAdd.name} already exists in aggregates, skipping.`);
           return prev;
         });
       } else if (materialToReAdd.type === 'aditivos') {
         setAdditives(prev => {
           if (!prev.some(m => m.id === materialToReAdd.id)) {
+            console.log(`restoreCustomItem: Adding ${materialToReAdd.name} to additives.`);
             return [...prev, materialToReAdd];
           }
+          console.log(`restoreCustomItem: ${materialToReAdd.name} already exists in additives, skipping.`);
           return prev;
         });
       }
-      console.log(`${materialToReAdd.name} re-added successfully to its original section.`);
+      console.log(`restoreCustomItem: Re-addition attempt for ${materialToReAdd.name} completed.`);
     }
   }, [setDeletedCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
 
