@@ -61,83 +61,81 @@ export const useCalculatorState = () => {
 
   // --- Supabase Data Fetching ---
   const fetchUserData = useCallback(async () => {
-    if (!userId) {
-      setDataLoading(false);
-      // Reset to default if no user is logged in
-      setProjectName("");
-      setProjectDate(new Date().toISOString().split("T")[0]);
-      setFormSize(21);
-      setBasicMaterials([]); // Reset active lists
-      setAggregates([]);
-      setAdditives([]);
+    setDataLoading(true);
+
+    // Always start with default materials
+    const defaultBasic = getInitialMaterials('materiaisBasicos');
+    const defaultAggregates = getInitialMaterials('agregados');
+    const defaultAdditives = getInitialMaterials('aditivos');
+
+    let activeCustomMaterials: CustomMaterial[] = [];
+    let userSavedTraces: SavedTrace[] = [];
+
+    if (userId) {
+      try {
+        // Fetch custom materials (including soft-deleted ones)
+        const { data: customMaterialsData, error: customMaterialsError } = await supabase
+          .from('custom_materials')
+          .select('*')
+          .eq('user_id', userId);
+
+        if (customMaterialsError) {
+          console.error("Erro ao carregar materiais personalizados:", customMaterialsError.message);
+          throw customMaterialsError;
+        }
+        console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
+        setAllUserCustomMaterials(customMaterialsData || []);
+        activeCustomMaterials = (customMaterialsData || []).filter(m => !m.is_deleted);
+
+        // Fetch saved traces
+        const { data: tracesData, error: tracesError } = await supabase
+          .from('traces')
+          .select('*')
+          .eq('user_id', userId);
+
+        if (tracesError) {
+          console.error("Erro ao carregar traços salvos:", tracesError.message);
+          throw tracesError;
+        }
+        console.log("[useCalculatorState] 📥 Fetched saved traces from Supabase:", tracesData);
+        userSavedTraces = tracesData || [];
+
+        toast.success("Dados da calculadora carregados com sucesso!");
+
+      } catch (error: any) {
+        console.error("Erro ao carregar dados do usuário:", error.message);
+        toast.error("Erro ao carregar dados da calculadora.");
+      }
+    } else {
+      // If no user, ensure custom materials and traces are empty
       setAllUserCustomMaterials([]);
       setSavedTraces([]);
-      setAvailableFunctions(Object.keys(functionIconMap));
-      console.log("[useCalculatorState] 🚫 No user ID, resetting to default states.");
-      return;
+      console.log("[useCalculatorState] 🚫 No user ID, using only default materials.");
     }
 
-    setDataLoading(true);
-    try {
-      // Fetch custom materials (including soft-deleted ones)
-      const { data: customMaterialsData, error: customMaterialsError } = await supabase
-        .from('custom_materials')
-        .select('*')
-        .eq('user_id', userId);
+    // Combine default and active custom materials for the active lists
+    setBasicMaterials([
+      ...defaultBasic,
+      ...activeCustomMaterials.filter(m => m.type === 'materiaisBasicos')
+    ]);
+    setAggregates([
+      ...defaultAggregates,
+      ...activeCustomMaterials.filter(m => m.type === 'agregados')
+    ]);
+    setAdditives([
+      ...defaultAdditives,
+      ...activeCustomMaterials.filter(m => m.type === 'aditivos')
+    ]);
 
-      if (customMaterialsError) {
-        console.error("Erro ao carregar materiais personalizados:", customMaterialsError.message);
-        throw customMaterialsError;
-      }
-      console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
-      setAllUserCustomMaterials(customMaterialsData || []);
+    setSavedTraces(userSavedTraces); // Set saved traces (empty if not logged in)
 
-      // Populate active material lists, filtering out soft-deleted custom materials
-      const activeCustomMaterials = (customMaterialsData || []).filter(m => !m.is_deleted);
-      const defaultBasic = getInitialMaterials('materiaisBasicos');
-      const defaultAggregates = getInitialMaterials('agregados');
-      const defaultAdditives = getInitialMaterials('aditivos');
+    // Reset project info to default on load
+    setProjectName("");
+    setProjectDate(new Date().toISOString().split("T")[0]);
+    setFormSize(21);
+    setAvailableFunctions(Object.keys(functionIconMap)); // Always set available functions
 
-      setBasicMaterials([
-        ...defaultBasic,
-        ...activeCustomMaterials.filter(m => m.type === 'materiaisBasicos')
-      ]);
-      setAggregates([
-        ...defaultAggregates,
-        ...activeCustomMaterials.filter(m => m.type === 'agregados')
-      ]);
-      setAdditives([
-        ...defaultAdditives,
-        ...activeCustomMaterials.filter(m => m.type === 'aditivos')
-      ]);
-
-
-      // Fetch saved traces
-      const { data: tracesData, error: tracesError } = await supabase
-        .from('traces')
-        .select('*')
-        .eq('user_id', userId);
-
-      if (tracesError) {
-        console.error("Erro ao carregar traços salvos:", tracesError.message);
-        throw tracesError;
-      }
-      console.log("[useCalculatorState] 📥 Fetched saved traces from Supabase:", tracesData);
-      setSavedTraces(tracesData || []);
-
-      // Reset project info to default on login/load
-      setProjectName("");
-      setProjectDate(new Date().toISOString().split("T")[0]);
-      setFormSize(21);
-
-      toast.success("Dados da calculadora carregados com sucesso!");
-
-    } catch (error: any) {
-      console.error("Erro ao carregar dados do usuário:", error.message);
-      toast.error("Erro ao carregar dados da calculadora.");
-    } finally {
-      setDataLoading(false);
-    }
+    setDataLoading(false);
   }, [userId]);
 
   useEffect(() => {

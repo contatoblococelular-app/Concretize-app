@@ -28,8 +28,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   } = state;
 
   const handleAddMaterial = useCallback(async (materialToAdd: Material) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para adicionar materiais.");
+    // Allow adding default materials even if not logged in
+    if (!materialToAdd.isDefault && !userId) {
+      toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
     }
 
@@ -52,7 +53,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       const newCustom: CustomMaterial = {
         ...materialToAdd,
         id: materialToAdd.id,
-        user_id: userId,
+        user_id: userId!, // userId is guaranteed to exist here due to the check above
         isDefault: false,
         is_deleted: false,
         created_at: new Date().toISOString(),
@@ -89,33 +90,31 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       setAdditives(prev => addToList(prev));
     }
     toast.success(`"${materialToActivate.name}" adicionado à lista ativa.`);
-  }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
+  }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives, restoreCustomItem]);
 
   const removeItem = useCallback(async (idToRemove: string, type: Material['type']) => {
     console.log("[removeItem] 🚀 Iniciando remoção para ID:", idToRemove, "Tipo:", type);
-    if (!userId) {
-      toast.error("Você precisa estar logado para remover materiais.");
+    // Allow removing default materials even if not logged in
+    const itemToRemove = [...basicMaterials, ...aggregates, ...additives].find(item => item.id === idToRemove);
+    if (!itemToRemove) {
+      console.warn(`[removeItem] ⚠️ Item com ID ${idToRemove} não encontrado em ${type}.`);
       return;
     }
 
-    let itemToRemove: Material | undefined;
+    if (!itemToRemove.isDefault && !userId) {
+      toast.error("Você precisa estar logado para remover materiais personalizados.");
+      return;
+    }
+
     let updatedList: Material[] = [];
 
     // Find the item and prepare the updated list synchronously
     if (type === 'materiaisBasicos') {
-      itemToRemove = basicMaterials.find(item => item.id === idToRemove);
       updatedList = basicMaterials.filter(item => item.id !== idToRemove);
     } else if (type === 'agregados') {
-      itemToRemove = aggregates.find(item => item.id === idToRemove);
       updatedList = aggregates.filter(item => item.id !== idToRemove);
     } else if (type === 'aditivos') {
-      itemToRemove = additives.find(item => item.id === idToRemove);
       updatedList = additives.filter(item => item.id !== idToRemove);
-    }
-
-    if (!itemToRemove) {
-      console.warn(`[removeItem] ⚠️ Item com ID ${idToRemove} não encontrado em ${type}.`);
-      return;
     }
 
     console.log("[removeItem] Item encontrado:", itemToRemove);
@@ -235,7 +234,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         ...editingMaterial,
         ...updatedFields,
         id: newId, // Assign a new ID for the custom version
-        user_id: userId,
+        user_id: userId, // userId is guaranteed to exist here
         isDefault: false,
         is_deleted: false,
         created_at: new Date().toISOString(),
