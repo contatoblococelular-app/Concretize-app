@@ -11,11 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
-import { Plus, X, CheckCircle } from "lucide-react";
+import { Plus, X, CheckCircle, Settings } from "lucide-react"; // Importando Settings
 import { Badge } from "@/components/ui/badge";
 import { Material } from "@/types/materials";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"; // Importando Tooltip
 
 interface MaterialModalsProps {
   modalState: ReturnType<typeof useMaterialModals>;
@@ -103,12 +104,22 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="icon" onClick={addFunctionToNewMaterial} disabled={!currentNewFunctionSelection}>
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="icon" onClick={addFunctionToNewMaterial} disabled={!currentNewFunctionSelection}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Adicionar função existente</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
+                        <Settings className="h-4 w-4" /> {/* Ícone diferente para adicionar nova função */}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Adicionar nova função personalizada</TooltipContent>
+                  </Tooltip>
                 </div>
                 {newCustomItemFunctionDescriptions.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">
@@ -239,12 +250,22 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="icon" onClick={addFunctionToEditMaterial} disabled={!currentEditFunctionSelection}>
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="icon" onClick={addFunctionToEditMaterial} disabled={!currentEditFunctionSelection}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Adicionar função existente</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
+                        <Settings className="h-4 w-4" /> {/* Ícone diferente para adicionar nova função */}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Adicionar nova função personalizada</TooltipContent>
+                  </Tooltip>
                 </div>
                 {editMaterialFunctionDescriptions.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">

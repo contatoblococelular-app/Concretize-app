@@ -2,7 +2,7 @@ import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { SquarePlus, X, Pencil } from "lucide-react";
+import { SquarePlus, X, Pencil, Circle } from "lucide-react"; // Importando Circle para fallback
 import { cn } from "@/lib/utils";
 import { Material } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons"; // Ensure this import is correct
@@ -32,15 +32,11 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          if (!functionData) {
-            // Fallback for missing function data, or log for debugging
-            console.warn(`Function icon data not found for: ${func}`);
-            return null;
-          }
-          const IconComponent = functionData.icon;
+          const IconComponent = functionData ? functionData.icon : Circle; // Fallback para Circle
+          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500'; // Fallback para cinza
           return (
             <span key={index} className="flex items-center justify-center" title={func}>
-              <IconComponent size={16} className={cn(functionData.colorClass)} />
+              <IconComponent size={16} className={cn(iconColorClass)} />
             </span>
           );
         })}

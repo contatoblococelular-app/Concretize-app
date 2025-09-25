@@ -135,6 +135,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     // No userId check needed for local storage
     if (!editingMaterial || !editingMaterialSource) return;
 
+    const originalType = editingMaterial.type;
+
     const updatedMaterialData = {
       name: updatedFields.name?.trim() || editingMaterial.name,
       description: updatedFields.description?.trim() || editingMaterial.description,
@@ -161,18 +163,47 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       toast.success(`Material "${finalMaterial.name}" atualizado.`);
     }
 
-    // Update local active lists if the material is currently active
-    const updateLocalList = (prevList: Material[]) =>
-      prevList.map(item => (item.id === finalMaterial.id ? finalMaterial : item));
+    // --- Handle moving material between active lists if type changed ---
+    if (originalType !== finalMaterial.type) {
+      // Remove from old list
+      const removeFromList = (prevList: Material[]) => prevList.filter(item => item.id !== finalMaterial.id);
+      if (originalType === 'materiaisBasicos') {
+        setBasicMaterials(removeFromList);
+      } else if (originalType === 'agregados') {
+        setAggregates(removeFromList);
+      } else if (originalType === 'aditivos') {
+        setAdditives(removeFromList);
+      }
 
-    if (finalMaterial.type === 'materiaisBasicos') {
-      setBasicMaterials(updateLocalList);
-    } else if (finalMaterial.type === 'agregados') {
-      setAggregates(updateLocalList);
-    } else if (finalMaterial.type === 'aditivos') {
-      setAdditives(updateLocalList);
+      // Add to new list (only if it's not already there, and it's not deleted)
+      const addToList = (prevList: Material[]) => {
+        if (!prevList.some(item => item.id === finalMaterial.id)) {
+          return [...prevList, { ...finalMaterial, traceQuantity: finalMaterial.baseQuantity, traceUnit: finalMaterial.baseUnit, proportion: '0.00%', calculatedCost: 0 }];
+        }
+        return prevList;
+      };
+
+      if (finalMaterial.type === 'materiaisBasicos') {
+        setBasicMaterials(addToList);
+      } else if (finalMaterial.type === 'agregados') {
+        setAggregates(addToList);
+      } else if (finalMaterial.type === 'aditivos') {
+        setAdditives(addToList);
+      }
+    } else {
+      // If type did not change, just update the material in its current active list
+      const updateLocalList = (prevList: Material[]) =>
+        prevList.map(item => (item.id === finalMaterial.id ? finalMaterial : item));
+
+      if (finalMaterial.type === 'materiaisBasicos') {
+        setBasicMaterials(updateLocalList);
+      } else if (finalMaterial.type === 'agregados') {
+        setAggregates(updateLocalList);
+      } else if (finalMaterial.type === 'aditivos') {
+        setAdditives(updateLocalList);
+      }
     }
-  }, [setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials]);
+  }, [setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, generateId]);
 
   return {
     handleAddMaterial,

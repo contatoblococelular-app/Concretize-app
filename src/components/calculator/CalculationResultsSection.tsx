@@ -3,7 +3,7 @@ import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import AppButton from "@/components/AppButton"; // Importando AppButton
-import { FileText } from "lucide-react"; // Importando FileText
+import { FileText, Circle } from "lucide-react"; // Importando FileText e Circle para fallback
 
 interface CalculationResultsSectionProps {
   basicMaterials: Material[];
@@ -32,14 +32,11 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          if (!functionData) {
-            console.warn(`Function icon data not found for: ${func}`);
-            return null;
-          }
-          const IconComponent = functionData.icon;
+          const IconComponent = functionData ? functionData.icon : Circle; // Fallback para Circle
+          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500'; // Fallback para cinza
           return (
             <span key={index} className="flex items-center justify-center" title={func}>
-              <IconComponent size={16} className={cn(functionData.colorClass)} />
+              <IconComponent size={16} className={cn(iconColorClass)} />
             </span>
           );
         })}
