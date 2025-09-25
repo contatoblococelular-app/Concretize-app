@@ -1,24 +1,22 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { X, Trash2 } from "lucide-react"; // Importando Trash2 para o novo botão
+import { X, Trash2 } from "lucide-react";
 import { SavedTrace } from "@/types/materials";
 
 interface SavedTracesSectionProps {
   savedTraces: SavedTrace[];
   onLoadTrace: (trace: SavedTrace) => void;
   onDeleteSavedTrace: (id: string) => void;
-  onClearAllSavedTraces: () => void; // Nova prop para limpar todos os traços
+  onClearAllSavedTraces: () => void;
 }
 
 const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
   savedTraces,
   onLoadTrace,
   onDeleteSavedTrace,
-  onClearAllSavedTraces, // Recebendo a nova prop
+  onClearAllSavedTraces,
 }) => {
-  // Garante que savedTraces seja sempre um array, mesmo que venha como undefined
   const currentSavedTraces = savedTraces || [];
-  console.log("[SavedTracesSection] 📊 Rendering. currentSavedTraces received:", currentSavedTraces); // Log para depuração
 
   return (
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
@@ -41,25 +39,26 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
           <p className="mt-1">Salve um traço para vê-lo aqui!</p>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2 justify-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {currentSavedTraces.map((trace) => (
             <div key={trace.id} className="relative group">
               <Button
                 variant="secondary"
-                className="flex items-center gap-1 pr-2 py-1 h-auto text-sm"
+                className="flex items-center gap-1 pr-2 py-1 h-auto text-sm w-full justify-between"
                 onClick={() => {
-                  console.log("[SavedTracesSection] 📥 Loading trace:", trace.projectName, "ID:", trace.id);
+                  console.log("[SavedTracesSection] 📥 Loading trace:", trace.project_name, "ID:", trace.id);
                   onLoadTrace(trace);
                 }}
               >
-                {trace.projectName}
+                <span className="truncate">{trace.project_name}</span>
+                <span className="text-xs text-muted-foreground ml-2">{trace.project_date}</span>
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                 onClick={() => {
-                  console.log("[SavedTracesSection] 🗑️ Deleting trace:", trace.projectName, "ID:", trace.id);
+                  console.log("[SavedTracesSection] 🗑️ Deleting trace:", trace.project_name, "ID:", trace.id);
                   onDeleteSavedTrace(trace.id);
                 }}
               >

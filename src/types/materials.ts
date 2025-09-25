@@ -12,17 +12,19 @@ export interface Material {
   proportion: string;    // Calculated proportion for display
   description: string;   // Description of the material
   functionDescriptions?: string[]; // New: Allows multiple function descriptions
+  is_deleted?: boolean; // Added for soft delete of custom materials
 }
 
 export interface SavedTrace {
   id: string;
-  projectName: string;
-  projectDate: string;
-  formSize: number;
-  basicMaterials: Material[];
-  calVirgemProp: number;
-  aggregates: Material[];
-  additives: Material[];
+  project_name: string; // Changed from projectName
+  project_date: string; // Changed from projectDate
+  form_size: number; // Changed from formSize
+  basic_materials: Material[]; // Changed from basicMaterials
+  calVirgemProp?: number; // Optional, as it's not always present or used
+  aggregates: Material[]; // Changed from aggregates
+  additives: Material[]; // Changed from additives
+  created_at: string; // Added for consistency with useTraceManagement
 }
 
 export interface CustomFunction {
