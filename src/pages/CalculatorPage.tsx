@@ -1,533 +1,79 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import AppButton from "@/components/AppButton";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Redo, FileText, SquarePlus, X, Save, Pencil, CheckCircle, Plus, Settings } from "lucide-react";
-import { cn } from "@/lib/utils";
+import React, { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { useMaterialActions } from "@/hooks/useMaterialActions";
+import { useMaterialModals } from "@/hooks/useMaterialModals";
+import ProjectInfoSection from "@/components/calculator/ProjectInfoSection";
+import MaterialInputSection from "@/components/calculator/MaterialInputSection";
+import CalculationResultsSection from "@/components/calculator/CalculationResultsSection";
+import SavedTracesSection from "@/components/calculator/SavedTracesSection";
+import MaterialModals from "@/components/calculator/MaterialModals";
+import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/MaterialWall";
-import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
 import { Material, SavedTrace } from "@/types/materials";
-import { Badge } from "@/components/ui/badge"; // Import Badge component
-
-// Helper function to get initial materials from the default list, excluding 'calvirgem'
-const getInitialMaterials = (type: Material['type']) => 
-  allDefaultMaterials.filter(m => m.type === type && m.id !== 'calvirgem').map(m => ({ ...m, calculatedCost: 0 })); // Initialize calculatedCost
+import { functionIconMap } from "@/utils/functionIcons";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
+  const calculatorState = useCalculatorState();
+  const materialActions = useMaterialActions(calculatorState);
+  const materialModals = useMaterialModals(calculatorState, materialActions);
 
-  // Project Info State
-  const [projectName, setProjectName] = useState<string>("");
-  const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
-  const [formSize, setFormSize] = useState<number>(21);
+  const {
+    projectName, setProjectName,
+    projectDate, setProjectDate,
+    formSize, setFormSize,
+    basicMaterials, setBasicMaterials,
+    calVirgemProp, setCalVirgemProp,
+    calVirgemKg,
+    calVirgemProportionDisplay,
+    calVirgemCalculatedCost,
+    aggregates, setAggregates,
+    additives, setAdditives,
+    deletedCustomMaterials, setDeletedCustomMaterials,
+    hiddenDefaultMaterialIds, setHiddenDefaultMaterialIds,
+    savedTraces, setSavedTraces,
+    massaBaseTotal,
+    resumoPropAreia,
+    resumoPropGesso,
+    resumoPropFilito,
+    totalTraceCost,
+    availableFunctions,
+    activeMaterialIds,
+    displayableDefaultMaterials,
+    calVirgemMaterial,
+    calculateTrace,
+  } = calculatorState;
 
-  // Material States (now unified)
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>(getInitialMaterials('materiaisBasicos'));
-  const [calVirgemProp, setCalVirgemProp] = useState<number>(1.64); // Proportion in %
-  const [calVirgemKg, setCalVirgemKg] = useState<number>(0); // Calculated kg for Cal Virgem
-  const [calVirgemProportionDisplay, setCalVirgemProportionDisplay] = useState<string>('0.00%');
-  const [calVirgemCalculatedCost, setCalVirgemCalculatedCost] = useState<number>(0); // Calculated cost for Cal Virgem
+  const {
+    handleAddMaterial,
+    removeItem,
+    restoreCustomItem,
+    permanentlyDeleteCustomItem,
+    hideDefaultMaterial,
+    restoreDefaultMaterial,
+    handleMaterialValueChange,
+  } = materialActions;
 
-  const [aggregates, setAggregates] = useState<Material[]>(getInitialMaterials('agregados'));
-  const [additives, setAdditives] = useState<Material[]>(getInitialMaterials('aditivos'));
-
-  // Deleted Materials State (only for custom materials)
-  const [deletedCustomMaterials, setDeletedCustomMaterials] = useState<Material[]>([]);
-  // New state for default materials hidden from the wall
-  const [hiddenDefaultMaterialIds, setHiddenDefaultMaterialIds] = useState<Set<string>>(new Set());
-
-  // Saved Traces State
-  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
-
-  // Calculated Totals
-  const [massaBaseTotal, setMassaBaseTotal] = useState<number>(0);
-  const [resumoPropAreia, setResumoPropAreia] = useState<string>("0.00");
-  const [resumoPropGesso, setResumoPropGesso] = useState<string>("0.00");
-  const [resumoPropFilito, setResumoPropFilito] = useState<string>("0.00");
-  const [totalTraceCost, setTotalTraceCost] = useState<number>(0); // New state for total cost
-
-  // State for available functions and adding new ones
-  const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap)); // Initialize with keys from functionIconMap
-  const [isAddFunctionModalOpen, setIsAddFunctionModalOpen] = useState<boolean>(false);
-  const [newFunctionInput, setNewFunctionInput] = useState<string>("");
-
-  // Modal State for adding *custom* materials (re-introducing this for custom materials)
-  const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
-  const [newCustomItemName, setNewCustomItemName] = useState<string>("");
-  const [newCustomItemTraceQuantity, setNewCustomItemTraceQuantity] = useState<number>(1);
-  const [newCustomItemTraceUnit, setNewCustomItemTraceUnit] = useState<string>("kg");
-  const [newCustomItemBaseQuantity, setNewCustomItemBaseQuantity] = useState<number>(1);
-  const [newCustomItemBaseUnit, setNewCustomItemBaseUnit] = useState<string>("kg");
-  const [newCustomItemFullPrice, setNewCustomItemFullPrice] = useState<number>(0);
-  const [newCustomItemDescription, setNewCustomItemDescription] = useState<string>("");
-  const [newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions] = useState<string[]>([]); // Changed to array
-  const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos'); // Keep this state, but it will be set by the button click
-
-  const [currentNewFunctionSelection, setCurrentNewFunctionSelection] = useState<string>(""); // For adding one function at a time
-
-  // Modal State for editing existing materials
-  const [isEditMaterialModalOpen, setIsEditMaterialModalOpen] = useState<boolean>(false);
-  const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
-  const [editMaterialName, setEditMaterialName] = useState<string>("");
-  const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0);
-  const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg");
-  const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0);
-  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg");
-  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0);
-  const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
-  const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]); // Changed to array
-  const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
-  const [editingMaterialSource, setEditingMaterialSource] = useState<'active' | 'default' | 'deletedCustom' | null>(null); // To track where the material came from
-  const [currentEditFunctionSelection, setCurrentEditFunctionSelection] = useState<string>(""); // For adding one function at a time
-
-
-  // Helper to generate unique IDs
-  const generateId = (name: string) => name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-
-  // Active material IDs for the MaterialWall to know which are already added
-  const activeMaterialIds = useMemo(() => {
-    const ids = new Set<string>();
-    basicMaterials.forEach(m => ids.add(m.id));
-    aggregates.forEach(m => ids.add(m.id));
-    additives.forEach(m => ids.add(m.id));
-    return ids;
-  }, [basicMaterials, aggregates, additives]);
-
-  // Filter default materials to display in the wall
-  const displayableDefaultMaterials = useMemo(() => {
-    // Exclude 'calvirgem' always from the wall, and also any other hidden default materials
-    return allDefaultMaterials.filter(m => m.id !== 'calvirgem' && !hiddenDefaultMaterialIds.has(m.id));
-  }, [hiddenDefaultMaterialIds]);
-
-  // Load saved traces from localStorage on component mount
-  useEffect(() => {
-    try {
-      const storedTraces = localStorage.getItem('savedTraces');
-      if (storedTraces) {
-        setSavedTraces(JSON.parse(storedTraces));
-      }
-      const storedHiddenDefaults = localStorage.getItem('hiddenDefaultMaterialIds');
-      if (storedHiddenDefaults) {
-        setHiddenDefaultMaterialIds(new Set(JSON.parse(storedHiddenDefaults)));
-      }
-    } catch (error) {
-      console.error("Failed to load data from localStorage", error);
-    }
-  }, []);
-
-  // Save hidden default material IDs to localStorage
-  useEffect(() => {
-    localStorage.setItem('hiddenDefaultMaterialIds', JSON.stringify(Array.from(hiddenDefaultMaterialIds)));
-  }, [hiddenDefaultMaterialIds]);
-
-  // Update material value handler
-  const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
-    if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => prev.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item));
-    } else if (type === 'agregados') {
-      setAggregates(prev => prev.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item));
-    } else if (type === 'aditivos') {
-      setAdditives(prev => prev.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item));
-    }
-  }, []);
-
-  // Calculate Cal Virgem
-  const calculateCalVirgem = useCallback(() => {
-    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
-    const areiaVal = basicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
-    const gessoVal = basicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
-    const filitoVal = basicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
-    const aguaVal = basicMaterials.find(item => item.id === 'agua')?.traceQuantity || 0; // Get water quantity
-
-    let otherBasicMaterialsSum = 0;
-    basicMaterials.filter(item => !item.isDefault && item.id !== 'cimento' && item.id !== 'areia' && item.id !== 'gesso' && item.id !== 'filito' && item.id !== 'agua').forEach(item => {
-      otherBasicMaterialsSum += item.traceQuantity;
-    });
-
-    const massaBaseSemCal = cimentoVal + areiaVal + gessoVal + filitoVal + aguaVal + otherBasicMaterialsSum;
-
-    let cal = 0;
-    if (calVirgemProp > 0 && calVirgemProp < 100) { // Only calculate if prop is positive and less than 100
-      cal = ((calVirgemProp / 100) * massaBaseSemCal) / (1 - calVirgemProp / 100);
-    } else if (calVirgemProp >= 100) { // Handle 100% or more as full mass
-      cal = massaBaseSemCal;
-    }
-    // If calVirgemProp is 0, cal remains 0.
-    setCalVirgemKg(cal);
-
-    // Calculate cost for Cal Virgem (assuming a default material for Cal Virgem exists in allDefaultMaterials)
-    const calVirgemDefault = allDefaultMaterials.find(m => m.id === 'calvirgem'); // Assuming 'calvirgem' is the ID for Cal Virgem
-    if (calVirgemDefault && calVirgemDefault.baseQuantity > 0 && cal > 0) { // Only calculate cost if cal > 0
-      const cost = (cal / calVirgemDefault.baseQuantity) * calVirgemDefault.fullPrice;
-      setCalVirgemCalculatedCost(cost);
-    } else {
-      setCalVirgemCalculatedCost(0);
-    }
-
-  }, [basicMaterials, calVirgemProp]);
-
-  // Main Calculation Function
-  const calculateTrace = useCallback(() => {
-    const formSizeVal = formSize;
-
-    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
-
-    let currentMassaBase = 0;
-    basicMaterials.forEach(item => {
-      currentMassaBase += item.traceQuantity;
-    });
-    currentMassaBase += calVirgemKg; // Add calculated Cal Virgem
-
-    setMassaBaseTotal(currentMassaBase);
-
-    let currentTotalCost = 0;
-
-    // Update proportions and calculatedCost for Basic Materials
-    setBasicMaterials(prev => prev.map(item => {
-      const propPercent = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-      currentTotalCost += cost;
-      return { ...item, proportion: propPercent, calculatedCost: cost };
-    }));
-    setCalVirgemProportionDisplay(currentMassaBase !== 0 && calVirgemKg > 0 ? (calVirgemKg / currentMassaBase * 100).toFixed(2) + '%' : '0.00%');
-    currentTotalCost += calVirgemCalculatedCost;
-
-
-    // Update proportions and calculatedCost for Aggregates
-    setAggregates(prev => prev.map(item => {
-      let propText = '';
-      if (item.traceUnit === 'L') {
-        propText = formSizeVal !== 0 ? (item.traceQuantity / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
-      } else if (item.traceUnit === 'g') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-      } else if (item.traceUnit === 'ml') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-      } else {
-        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      }
-      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-      currentTotalCost += cost;
-      return { ...item, proportion: propText, calculatedCost: cost };
-    }));
-
-    // Update proportions and calculatedCost for Additives
-    setAdditives(prev => prev.map(item => {
-      let propText = '';
-      if (item.traceUnit === 'g') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-      } else if (item.traceUnit === 'ml') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-      } else if (item.traceUnit === 'L') {
-        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
-      } else {
-        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      }
-      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-      currentTotalCost += cost;
-      return { ...item, proportion: propText, calculatedCost: cost };
-    }));
-
-    setTotalTraceCost(currentTotalCost);
-
-    // Summary proportions (Cimento : Areia : Gesso : Filito)
-    const cimentoForRatio = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
-    const areiaForRatio = basicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
-    const gessoForRatio = basicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
-    const filitoForRatio = basicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
-
-    setResumoPropAreia(cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00');
-    setResumoPropGesso(cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00');
-    setResumoPropFilito(cimentoForRatio !== 0 ? (filitoForRatio / cimentoForRatio).toFixed(2) : '0.00');
-
-  }, [formSize, basicMaterials, aggregates, additives, calVirgemKg, calVirgemCalculatedCost]);
-
-
-  useEffect(() => {
-    calculateCalVirgem();
-  }, [calculateCalVirgem]);
-
-  useEffect(() => {
-    calculateTrace();
-  }, [calculateTrace]);
-
+  const {
+    handleAddCustomMaterialToCategory,
+    openEditMaterialModal,
+  } = materialModals;
 
   // Reset Function
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
+    setBasicMaterials(prev => prev.map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setCalVirgemProp(1.64);
+    setAggregates(prev => prev.map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setAdditives(prev => prev.map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setDeletedCustomMaterials([]);
+    setHiddenDefaultMaterialIds(new Set());
+  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setCalVirgemProp, setAggregates, setAdditives, setDeletedCustomMaterials, setHiddenDefaultMaterialIds]);
 
-    setBasicMaterials(getInitialMaterials('materiaisBasicos')); // Restore initial defaults
-    setCalVirgemProp(1.64); // Reset Cal Virgem proportion to default
-
-    setAggregates(getInitialMaterials('agregados')); // Restore initial defaults
-    setAdditives(getInitialMaterials('aditivos')); // Restore initial defaults
-
-    setDeletedCustomMaterials([]); // Clear deleted custom materials
-    setHiddenDefaultMaterialIds(new Set()); // Clear hidden default materials
-  };
-
-  // Add material from MaterialWall or custom material modal
-  const handleAddMaterial = useCallback((materialToAdd: Material) => {
-    if (activeMaterialIds.has(materialToAdd.id)) {
-      alert(`${materialToAdd.name} já está no seu traço.`);
-      return;
-    }
-
-    // When adding from the wall, use its baseQuantity/baseUnit as initial traceQuantity/traceUnit
-    const newMaterial = { 
-      ...materialToAdd, 
-      traceQuantity: materialToAdd.baseQuantity, // Use base quantity as initial trace quantity
-      traceUnit: materialToAdd.baseUnit,         // Use base unit as initial trace unit
-      proportion: '0.00%', 
-      calculatedCost: 0 
-    }; 
-
-    if (newMaterial.type === 'materiaisBasicos') {
-      setBasicMaterials(prev => [...prev, newMaterial]);
-    } else if (newMaterial.type === 'agregados') {
-      setAggregates(prev => [...prev, newMaterial]);
-    } else if (newMaterial.type === 'aditivos') {
-      setAdditives(prev => [...prev, newMaterial]);
-    }
-  }, [activeMaterialIds]);
-
-  // Remove material from active lists
-  const removeItem = (idToRemove: string, type: Material['type']) => {
-    if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => {
-        const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove && !itemToRemove.isDefault) { // If it's a custom material, move to deleted
-          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
-        }
-        return prev.filter(item => item.id !== idToRemove);
-      });
-    } else if (type === 'agregados') {
-      setAggregates(prev => {
-        const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove && !itemToRemove.isDefault) {
-          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
-        }
-        return prev.filter(item => item.id !== idToRemove);
-      });
-    } else if (type === 'aditivos') {
-      setAdditives(prev => {
-        const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove && !itemToRemove.isDefault) {
-          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
-        }
-        return prev.filter(item => item.id !== idToRemove);
-      });
-    }
-  };
-
-  // Restore custom material
-  const restoreCustomItem = (idToRestore: string) => {
-    setDeletedCustomMaterials(prev => {
-      const itemToRestore = prev.find(item => item.id === idToRestore);
-      if (itemToRestore) {
-        handleAddMaterial(itemToRestore); // Use handleAddMaterial to add it back
-      }
-      return prev.filter(item => item.id !== idToRestore);
-    });
-  };
-
-  // Permanently delete custom material
-  const permanentlyDeleteCustomItem = (idToRemove: string) => {
-    setDeletedCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
-  };
-
-  // Hide default material from the wall
-  const hideDefaultMaterial = (materialId: string) => {
-    setHiddenDefaultMaterialIds(prev => new Set(prev).add(materialId));
-  };
-
-  // Restore default material to the wall
-  const restoreDefaultMaterial = (materialId: string) => {
-    setHiddenDefaultMaterialIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(materialId);
-      return newSet;
-    });
-  };
-
-  // Add new *custom* material via modal
-  const addCustomMaterial = () => {
-    if (!newCustomItemName.trim()) {
-      alert('Por favor, insira um nome para o material.');
-      return;
-    }
-    if (newCustomItemBaseQuantity <= 0 || newCustomItemFullPrice < 0) {
-      alert('Quantidade base e preço cheio devem ser valores válidos.');
-      return;
-    }
-
-    const id = generateId(newCustomItemName);
-
-    // Check for duplicate ID across all lists (active, default, and deleted custom)
-    const allCurrentMaterialIds = new Set<string>();
-    allDefaultMaterials.forEach(m => allCurrentMaterialIds.add(m.id));
-    activeMaterialIds.forEach(id => allCurrentMaterialIds.add(id));
-    deletedCustomMaterials.forEach(m => allCurrentMaterialIds.add(m.id));
-
-    if (allCurrentMaterialIds.has(id)) {
-      alert('Já existe um material com este nome. Por favor, escolha outro nome.');
-      return;
-    }
-
-    const newItem: Material = {
-      id,
-      name: newCustomItemName.trim(),
-      traceQuantity: newCustomItemTraceQuantity, // Initial trace quantity
-      traceUnit: newCustomItemTraceUnit,         // Initial trace unit
-      baseQuantity: newCustomItemBaseQuantity,
-      baseUnit: newCustomItemBaseUnit,
-      fullPrice: newCustomItemFullPrice,
-      calculatedCost: 0, // Will be calculated by calculateTrace
-      type: newCustomItemType,
-      isDefault: false, // This is a custom material
-      proportion: '0.00%',
-      description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
-      functionDescriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined, // Use array
-    };
-
-    handleAddMaterial(newItem); // Add to active list
-    setIsCustomMaterialModalOpen(false); // Close modal
-    setNewCustomItemName('');
-    setNewCustomItemTraceQuantity(1);
-    setNewCustomItemTraceUnit('kg');
-    setNewCustomItemBaseQuantity(1);
-    setNewCustomItemBaseUnit('kg');
-    setNewCustomItemFullPrice(0);
-    setNewCustomItemDescription('');
-    setNewCustomItemFunctionDescriptions([]); // Reset array
-    setCurrentNewFunctionSelection(""); // Reset selection
-    setNewCustomItemType('materiaisBasicos'); // Reset to default type for next custom material
-  };
-
-  // Open Edit Material Modal
-  const openEditMaterialModal = (material: Material) => {
-    setEditingMaterial(material);
-    setEditMaterialName(material.name);
-    setEditMaterialTraceQuantity(material.traceQuantity);
-    setEditMaterialTraceUnit(material.traceUnit);
-    setEditMaterialBaseQuantity(material.baseQuantity);
-    setEditMaterialBaseUnit(material.baseUnit);
-    setEditMaterialFullPrice(material.fullPrice);
-    setEditMaterialDescription(material.description);
-    setEditMaterialFunctionDescriptions(material.functionDescriptions || []); // Set array
-    setEditMaterialType(material.type);
-    setCurrentEditFunctionSelection(""); // Reset selection
-
-    // Determine the source of the material being edited
-    if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id)) {
-      setEditingMaterialSource('active');
-    } else if (deletedCustomMaterials.some(m => m.id === material.id)) {
-      setEditingMaterialSource('deletedCustom');
-    } else { // Must be from allDefaultMaterials (not currently in active trace)
-      setEditingMaterialSource('default');
-    }
-    setIsEditMaterialModalOpen(true);
-  };
-
-  // Save Edited Material
-  const saveEditedMaterial = () => {
-    if (!editingMaterial || !editingMaterialSource) return;
-
-    if (!editMaterialName.trim()) {
-      alert('Por favor, insira um nome para o material.');
-      return;
-    }
-    if (editMaterialBaseQuantity <= 0 || editMaterialFullPrice < 0) {
-      alert('Quantidade base e preço cheio devem ser valores válidos.');
-      return;
-    }
-
-    const updatedMaterial: Material = {
-      ...editingMaterial,
-      name: editMaterialName.trim(),
-      traceQuantity: editMaterialTraceQuantity,
-      traceUnit: editMaterialTraceUnit,
-      baseQuantity: editMaterialBaseQuantity,
-      baseUnit: editMaterialBaseUnit,
-      fullPrice: editMaterialFullPrice,
-      description: editMaterialDescription.trim(),
-      functionDescriptions: editMaterialFunctionDescriptions.length > 0 ? editMaterialFunctionDescriptions : undefined, // Use array
-      type: editMaterialType,
-    };
-
-    if (editingMaterialSource === 'active') {
-      const updateMaterialList = (prevList: Material[]) =>
-        prevList.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item));
-
-      if (editingMaterial.type === 'materiaisBasicos') {
-        setBasicMaterials(updateMaterialList);
-      } else if (editingMaterial.type === 'agregados') {
-        setAggregates(updateMaterialList);
-      } else if (editingMaterial.type === 'aditivos') {
-        setAdditives(updateMaterialList);
-      }
-    } else if (editingMaterialSource === 'deletedCustom') {
-      setDeletedCustomMaterials(prev => prev.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item)));
-    } else if (editingMaterialSource === 'default') {
-      // This is a default material from the wall, not currently active.
-      // We create a NEW custom material from the edited default.
-      const newCustomId = generateId(`${updatedMaterial.name}-${Date.now()}`);
-      const newCustomMaterial: Material = {
-        ...updatedMaterial,
-        id: newCustomId, // Assign a new ID to make it a unique custom material
-        isDefault: false, // It's now a custom version
-      };
-      handleAddMaterial(newCustomMaterial); // Add this new custom material to the active trace
-    }
-
-    setIsEditMaterialModalOpen(false);
-    setEditingMaterial(null);
-    setEditingMaterialSource(null);
-  };
-
-  const handleAddFunction = () => {
-    if (!newFunctionInput.trim()) {
-      alert('Por favor, insira um nome para a função.');
-      return;
-    }
-    const normalizedNewFunction = newFunctionInput.trim();
-    if (!availableFunctions.includes(normalizedNewFunction)) {
-      setAvailableFunctions(prev => [...prev, normalizedNewFunction]);
-    }
-    setNewFunctionInput("");
-    setIsAddFunctionModalOpen(false);
-  };
-
-  const addFunctionToNewMaterial = () => {
-    if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
-      setNewCustomItemFunctionDescriptions(prev => [...prev, currentNewFunctionSelection]);
-      setCurrentNewFunctionSelection(""); // Reset selection
-    }
-  };
-
-  const removeFunctionFromNewMaterial = (funcToRemove: string) => {
-    setNewCustomItemFunctionDescriptions(prev => prev.filter(func => func !== funcToRemove));
-  };
-
-  const addFunctionToEditMaterial = () => {
-    if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {
-      setEditMaterialFunctionDescriptions(prev => [...prev, currentEditFunctionSelection]);
-      setCurrentEditFunctionSelection(""); // Reset selection
-    }
-  };
-
-  const removeFunctionFromEditMaterial = (funcToRemove: string) => {
-    setEditMaterialFunctionDescriptions(prev => prev.filter(func => func !== funcToRemove));
-  };
-
-
-  const saveTrace = () => {
+  const saveTrace = useCallback(() => {
     if (!projectName.trim()) {
       alert("Por favor, insira um nome para o projeto antes de salvar.");
       return;
@@ -548,56 +94,38 @@ const CalculatorPage: React.FC = () => {
     setSavedTraces(updatedTraces);
     localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
     alert(`Traço "${projectName}" salvo com sucesso!`);
-    resetForm(); // Reset the form after saving
-  };
+    resetForm();
+  }, [projectName, projectDate, formSize, basicMaterials, calVirgemProp, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
     setProjectName(trace.projectName);
     setProjectDate(trace.projectDate);
     setFormSize(trace.formSize);
-    setBasicMaterials(trace.basicMaterials.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
+    setBasicMaterials(trace.basicMaterials.map(m => ({ ...m, calculatedCost: 0 })));
     setCalVirgemProp(trace.calVirgemProp);
-    setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
-    setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
-    setDeletedCustomMaterials([]); // Clear deleted custom materials when loading a trace
-    setHiddenDefaultMaterialIds(new Set()); // Clear hidden default materials when loading a trace
-    // The useEffects for calculateCalVirgem and calculateTrace will run automatically
-    // after state updates, ensuring proportions and costs are recalculated.
-  }, []);
+    setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
+    setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
+    setDeletedCustomMaterials([]);
+    setHiddenDefaultMaterialIds(new Set());
+  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setCalVirgemProp, setAggregates, setAdditives, setDeletedCustomMaterials, setHiddenDefaultMaterialIds]);
 
   const deleteSavedTrace = useCallback((idToDelete: string) => {
     const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
     setSavedTraces(updatedTraces);
     localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
     alert("Traço salvo excluído com sucesso!");
-  }, [savedTraces]);
-
-  // Helper to render function icon/color
-  const renderFunctionIcons = (functionDescriptions?: string[]) => {
-    if (!functionDescriptions || functionDescriptions.length === 0) return <span className="w-4 h-4 inline-block"></span>; // Empty space for N/A
-    return (
-      <div className="flex flex-wrap gap-1 justify-center">
-        {functionDescriptions.map((func, index) => {
-          const functionData = functionIconMap[func];
-          if (!functionData) return null;
-          const IconComponent = functionData.icon;
-          return (
-            <span key={index} className="flex items-center justify-center" title={func}>
-              <IconComponent size={16} className={cn(functionData.colorClass)} />
-            </span>
-          );
-        })}
-      </div>
-    );
-  };
+  }, [savedTraces, setSavedTraces]);
 
   // PDF Generation
-  const generatePDF = () => {
+  const generatePDF = useCallback(() => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       alert('Por favor, permita pop-ups para gerar o PDF.');
       return;
     }
+
+    // Ensure calculations are up-to-date before generating PDF
+    calculateTrace();
 
     const getMaterialsHTML = (materials: Material[], includeCalVirgem: boolean = false) => {
       let html = materials.map(item => {
@@ -622,7 +150,7 @@ const CalculatorPage: React.FC = () => {
       }).join('');
 
       if (includeCalVirgem) {
-        const calVirgemFunctionData = functionIconMap['Plasticidade']; // Assuming Plasticidade for Cal Virgem
+        const calVirgemFunctionData = functionIconMap['Plasticidade'];
         const calVirgemColorStyle = calVirgemFunctionData ? `background-color: ${calVirgemFunctionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : '';
         const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${calVirgemColorStyle} margin-right: 3px; vertical-align: middle;" title="Plasticidade"></span>`;
 
@@ -663,7 +191,7 @@ const CalculatorPage: React.FC = () => {
                   text-align: center;
                   margin-bottom: 20px;
                   padding-bottom: 10px;
-                  border-bottom: 2px solid #6967F4; /* Using primary color directly */
+                  border-bottom: 2px solid #6967F4;
                   display: flex;
                   align-items: center;
                   justify-content: center;
@@ -685,7 +213,7 @@ const CalculatorPage: React.FC = () => {
                   text-align: left;
               }
               .header-text h1 {
-                  color: #6967F4; /* Using primary color directly */
+                  color: #6967F4;
                   margin-bottom: 5px;
               }
               .info {
@@ -700,7 +228,7 @@ const CalculatorPage: React.FC = () => {
                   margin-bottom: 20px;
               }
               .section h2 {
-                  color: #6967F4; /* Using primary color directly */
+                  color: #6967F4;
                   border-bottom: 1px solid #ddd;
                   padding-bottom: 5px;
                   margin-bottom: 10px;
@@ -716,7 +244,7 @@ const CalculatorPage: React.FC = () => {
                   text-align: left;
               }
               th {
-                  background-color: rgba(105, 103, 244, 0.05); /* Light primary background */
+                  background-color: rgba(105, 103, 244, 0.05);
                   font-weight: bold;
               }
               tr:nth-child(even) {
@@ -730,7 +258,7 @@ const CalculatorPage: React.FC = () => {
                   text-align: center;
               }
               .summary h3 {
-                  color: #6967F4; /* Using primary color directly */
+                  color: #6967F4;
                   margin-top: 0;
               }
               .summary p {
@@ -855,39 +383,142 @@ const CalculatorPage: React.FC = () => {
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
-  };
-
-  // Create a Material object for Cal Virgem to pass to openEditMaterialModal
-  const calVirgemMaterial: Material = useMemo(() => {
-    const defaultCalVirgem = allDefaultMaterials.find(m => m.id === 'calvirgem');
-    return {
-      id: 'calvirgem',
-      name: 'Cal Virgem',
-      traceQuantity: calVirgemKg, // Use calculated kg for display in modal
-      traceUnit: 'kg',
-      baseQuantity: defaultCalVirgem?.baseQuantity || 20,
-      baseUnit: defaultCalVirgem?.baseUnit || 'kg',
-      fullPrice: defaultCalVirgem?.fullPrice || 10.00,
-      calculatedCost: calVirgemCalculatedCost,
-      type: 'materiaisBasicos',
-      isDefault: true,
-      proportion: calVirgemProportionDisplay,
-      description: defaultCalVirgem?.description || 'Utilizada para melhorar a plasticidade e reduzir a retração.',
-      functionDescriptions: defaultCalVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
-    };
-  }, [calVirgemKg, calVirgemCalculatedCost, calVirgemProportionDisplay]);
-
-  // Function to handle adding custom material from MaterialWall
-  const handleAddCustomMaterialToCategory = (type: Material['type']) => {
-    setNewCustomItemType(type); // Set the type based on which button was clicked
-    setIsCustomMaterialModalOpen(true);
-  };
+  }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, calVirgemKg, calVirgemProportionDisplay, calVirgemCalculatedCost, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
 
   return (
-    <div>
-      Calculator Page Content
-    </div> 
+    <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
+      <div className="container mx-auto px-4 py-8 max-w-5xl">
+        <header className="mb-8 flex flex-col sm:flex-row items-center justify-center">
+          <div className="w-20 h-20 mr-0 sm:mr-5 mb-4 sm:mb-0 flex items-center justify-center">
+            <img src="https://i.postimg.cc/Wb34rfD0/concretize.png" alt="Concretize Logo" className="max-w-full max-h-full object-contain" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-3xl font-bold text-primary">Calculadora de Traço de Concreto</h1>
+            <p className="text-muted-foreground">Concretize - Soluções Construtivas</p>
+          </div>
+        </header>
+
+        <ProjectInfoSection
+          projectName={projectName}
+          setProjectName={setProjectName}
+          projectDate={projectDate}
+          setProjectDate={setProjectDate}
+          formSize={formSize}
+          setFormSize={setFormSize}
+          massaBaseTotal={massaBaseTotal}
+          resetForm={resetForm}
+          saveTrace={saveTrace}
+          generatePDF={generatePDF}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="flex flex-col gap-6">
+            <MaterialInputSection
+              title="Materiais Básicos"
+              materials={basicMaterials}
+              calVirgemMaterial={calVirgemMaterial}
+              calVirgemProp={calVirgemProp}
+              setCalVirgemProp={setCalVirgemProp}
+              calVirgemKg={calVirgemKg}
+              calVirgemCalculatedCost={calVirgemCalculatedCost}
+              calVirgemProportionDisplay={calVirgemProportionDisplay}
+              onMaterialValueChange={handleMaterialValueChange}
+              onRemoveItem={removeItem}
+              onOpenEditMaterialModal={openEditMaterialModal}
+              onAddCustomMaterial={handleAddCustomMaterialToCategory}
+              type="materiaisBasicos"
+            />
+
+            <MaterialInputSection
+              title="Agregados"
+              materials={aggregates}
+              onMaterialValueChange={handleMaterialValueChange}
+              onRemoveItem={removeItem}
+              onOpenEditMaterialModal={openEditMaterialModal}
+              onAddCustomMaterial={handleAddCustomMaterialToCategory}
+              type="agregados"
+            />
+
+            <MaterialInputSection
+              title="Aditivos"
+              materials={additives}
+              onMaterialValueChange={handleMaterialValueChange}
+              onRemoveItem={removeItem}
+              onOpenEditMaterialModal={openEditMaterialModal}
+              onAddCustomMaterial={handleAddCustomMaterialToCategory}
+              type="aditivos"
+            />
+
+            {deletedCustomMaterials.length > 0 && (
+              <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+                <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
+                  <span>Materiais Personalizados Excluídos</span>
+                </div>
+                <div className="space-y-1">
+                  {deletedCustomMaterials.map(item => (
+                    <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
+                      <span className="w-[180px] text-sm text-muted-foreground line-through pl-2">{item.name}</span>
+                      <div className="flex space-x-2">
+                        <button className="px-3 py-1 text-xs border rounded-md hover:bg-gray-100" onClick={() => restoreCustomItem(item.id)}>
+                          <Redo className="h-3 w-3 mr-1 inline-block" /> Restaurar
+                        </button>
+                        <button className="px-3 py-1 text-xs border rounded-md text-destructive hover:bg-destructive/10" onClick={() => permanentlyDeleteCustomItem(item.id)}>
+                          <X className="h-3 w-3 mr-1 inline-block" /> Excluir
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-6">
+            <CalculationResultsSection
+              basicMaterials={basicMaterials}
+              calVirgemMaterial={calVirgemMaterial}
+              calVirgemKg={calVirgemKg}
+              calVirgemProportionDisplay={calVirgemProportionDisplay}
+              calVirgemCalculatedCost={calVirgemCalculatedCost}
+              aggregates={aggregates}
+              additives={additives}
+              resumoPropAreia={resumoPropAreia}
+              resumoPropGesso={resumoPropGesso}
+              resumoPropFilito={resumoPropFilito}
+              totalTraceCost={totalTraceCost}
+            />
+
+            <SavedTracesSection
+              savedTraces={savedTraces}
+              onLoadTrace={loadTrace}
+              onDeleteSavedTrace={deleteSavedTrace}
+            />
+          </div>
+        </div>
+
+        <MaterialWall
+          availableMaterials={displayableDefaultMaterials}
+          deletedCustomMaterials={deletedCustomMaterials}
+          onAddMaterial={handleAddMaterial}
+          onEditMaterial={openEditMaterialModal}
+          activeMaterialIds={activeMaterialIds}
+          onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
+          onHideDefaultMaterial={hideDefaultMaterial}
+          onRestoreDefaultMaterial={restoreDefaultMaterial}
+          onPermanentlyDeleteCustomMaterial={permanentlyDeleteCustomItem}
+        />
+
+        <FunctionLegend availableFunctions={availableFunctions} />
+
+        <footer className="text-center text-muted-foreground text-sm mt-8">
+          <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
+          <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
+        </footer>
+      </div>
+
+      <MaterialModals modalState={materialModals} calculatorState={calculatorState} />
+    </div>
   );
 };
 

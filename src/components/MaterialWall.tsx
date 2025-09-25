@@ -1,18 +1,18 @@
 import React from "react";
 import MaterialCard from "./MaterialCard";
 import { Material } from "@/types/materials";
-import { Plus, Redo } from "lucide-react"; // Importando o ícone Plus e Redo
+import { Plus } from "lucide-react"; // Importando o ícone Plus
 
 interface MaterialWallProps {
-  availableMaterials: Material[]; // Agora são os materiais padrão que NÃO estão ocultos
-  deletedCustomMaterials: Material[]; // Materiais personalizados que foram removidos do traço
+  availableMaterials: Material[];
+  deletedCustomMaterials: Material[];
   onAddMaterial: (material: Material) => void;
   onEditMaterial: (material: Material) => void;
   activeMaterialIds: Set<string>;
   onAddCustomMaterialToCategory: (type: Material['type']) => void;
-  onHideDefaultMaterial: (materialId: string) => void; // Nova prop para ocultar material padrão
-  onRestoreDefaultMaterial: (materialId: string) => void; // Nova prop para restaurar material padrão
-  onPermanentlyDeleteCustomMaterial: (materialId: string) => void; // Nova prop para excluir permanentemente material personalizado
+  onHideDefaultMaterial: (materialId: string) => void;
+  onRestoreDefaultMaterial: (materialId: string) => void;
+  onPermanentlyDeleteCustomMaterial: (materialId: string) => void;
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({ 
@@ -50,7 +50,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
               onEdit={onEditMaterial}
               isAdded={activeMaterialIds.has(material.id)}
               isDefault={material.isDefault}
-              onHide={onHideDefaultMaterial} // Passar a função de ocultar
+              onHide={onHideDefaultMaterial}
             />
           ))}
           {deletedCustomBasic.map(material => (
@@ -61,9 +61,9 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
               onEdit={onEditMaterial}
               isAdded={activeMaterialIds.has(material.id)}
               isDefault={material.isDefault}
-              isDeletedCustom={true} // Indicar que é um material personalizado excluído
-              onRestore={onRestoreDefaultMaterial} // Passar a função de restaurar
-              onPermanentlyDelete={onPermanentlyDeleteCustomMaterial} // Passar a função de exclusão permanente
+              isDeletedCustom={true}
+              onRestore={onRestoreDefaultMaterial}
+              onPermanentlyDelete={onPermanentlyDeleteCustomMaterial}
             />
           ))}
           <div 
