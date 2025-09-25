@@ -55,7 +55,7 @@ const CalculatorPage: React.FC = () => {
     saveTrace,
     loadTrace,
     deleteSavedTrace,
-    clearAllSavedTraces, // Importando a nova função
+    clearAllSavedTraces,
     generatePDF,
   } = traceManagement;
 
@@ -83,6 +83,16 @@ const CalculatorPage: React.FC = () => {
           resetForm={resetForm}
           saveTrace={saveTrace}
         />
+
+        {/* Seção de Traços Salvos movida para cá */}
+        <div className="mt-8 mb-8">
+          <SavedTracesSection
+            savedTraces={traceManagement.savedTraces}
+            onLoadTrace={loadTrace}
+            onDeleteSavedTrace={deleteSavedTrace}
+            onClearAllSavedTraces={clearAllSavedTraces}
+          />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
           {/* Coluna Esquerda: Entradas de Materiais */}
@@ -118,19 +128,12 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
 
-          {/* Coluna Direita: Materiais Excluídos e Traços Salvos */}
+          {/* Coluna Direita: Materiais Excluídos */}
           <div className="flex flex-col gap-6">
             <DeletedMaterialsSection
               deletedMaterials={deletedCustomMaterials}
               onRestoreMaterial={restoreCustomItem}
               onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-              onEditMaterial={openEditMaterialModal}
-            />
-            <SavedTracesSection
-              savedTraces={traceManagement.savedTraces}
-              onLoadTrace={loadTrace}
-              onDeleteSavedTrace={deleteSavedTrace}
-              onClearAllSavedTraces={clearAllSavedTraces} // Passando a nova função
             />
           </div>
         </div>
