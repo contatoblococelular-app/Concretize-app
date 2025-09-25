@@ -11,6 +11,7 @@ export interface Material {
   isDefault: boolean;    // Indicates if it's a pre-defined material
   proportion: string;    // Calculated proportion for display
   description: string;   // Description of the material
+  functionDescription?: string; // New: Describes the function of the material (e.g., 'Acelerador de Pega')
 }
 
 export interface SavedTrace {

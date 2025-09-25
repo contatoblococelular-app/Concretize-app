@@ -20,6 +20,9 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, onAdd, isAdded })
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-foreground">{material.name}</CardTitle>
         <CardDescription className="text-sm text-muted-foreground min-h-[40px]">{material.description}</CardDescription>
+        {material.functionDescription && (
+          <p className="text-xs text-primary font-medium mt-1">Função: {material.functionDescription}</p>
+        )}
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground">
