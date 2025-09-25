@@ -14,6 +14,9 @@ const DeletedMaterialsSection: React.FC<DeletedMaterialsSectionProps> = ({
   onRestoreMaterial,
   onPermanentlyDeleteMaterial,
 }) => {
+  // Adiciona um console.log para depuração
+  console.log("[DeletedMaterialsSection] Recebeu materiais excluídos:", deletedMaterials);
+
   // Adiciona uma verificação robusta para garantir que deletedMaterials é um array
   if (!Array.isArray(deletedMaterials) || deletedMaterials.length === 0) {
     return null; // Não renderiza se não houver materiais excluídos ou se não for um array
