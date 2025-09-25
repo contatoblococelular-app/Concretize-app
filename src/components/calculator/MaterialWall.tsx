@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, XCircle, SquarePlus } from "lucide-react";
+import { PlusSquare, Pencil, Circle, XCircle, SquarePlus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -103,7 +103,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
                       onClick={() => onDeleteCustomMaterial(material.id, material.type)}
                       title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
                     >
-                      <XCircle className="h-3 w-3" />
+                      <Trash2 className="h-3 w-3" />
                     </Button>
                   )}
                 </div>
