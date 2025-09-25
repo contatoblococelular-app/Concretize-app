@@ -51,7 +51,7 @@ const CalculatorPage: React.FC = () => {
     permanentlyDeleteCustomItem,
     hideDefaultMaterial,
     restoreDefaultMaterial,
-    handleMaterialValueChange, // Correct function name
+    handleMaterialValueChange,
   } = materialActions;
 
   const {
@@ -104,7 +104,7 @@ const CalculatorPage: React.FC = () => {
               calVirgemKg={calVirgemKg}
               calVirgemCalculatedCost={calVirgemCalculatedCost}
               calVirgemProportionDisplay={calVirgemProportionDisplay}
-              onMaterialValueChange={handleMaterialValueChange} {/* Corrected here */}
+              onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
