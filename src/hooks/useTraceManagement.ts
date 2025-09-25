@@ -59,8 +59,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     };
 
     const updatedTraces = [...savedTraces, newTrace];
-    setSavedTraces(updatedTraces);
-    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    setSavedTraces(updatedTraces); // This will trigger the useEffect in useCalculatorState to save to localStorage
     console.log("[useTraceManagement] Saved new trace:", newTrace);
     console.log("[useTraceManagement] All saved traces after save:", updatedTraces);
     alert(`Traço "${projectName}" salvo com sucesso!`);
@@ -83,8 +82,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
   const deleteSavedTrace = useCallback((idToDelete: string) => {
     console.log("[useTraceManagement] Attempting to delete saved trace with ID:", idToDelete);
     const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
-    setSavedTraces(updatedTraces);
-    localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
+    setSavedTraces(updatedTraces); // This will trigger the useEffect in useCalculatorState to save to localStorage
     console.log("[useTraceManagement] Saved trace deleted. Remaining traces:", updatedTraces);
     alert("Traço salvo excluído com sucesso!");
   }, [savedTraces, setSavedTraces]);

@@ -45,7 +45,7 @@ export const useCalculatorState = () => {
 
   // Load saved data from localStorage on component mount
   useEffect(() => {
-    console.log("[useCalculatorState] Attempting to load savedTraces from localStorage...");
+    console.log("[useCalculatorState] Attempting to load savedTraces and deletedCustomMaterials from localStorage...");
     try {
       const storedTraces = localStorage.getItem('savedTraces');
       if (storedTraces) {
@@ -55,15 +55,32 @@ export const useCalculatorState = () => {
       } else {
         console.log("[useCalculatorState] No savedTraces found in localStorage.");
       }
+
+      const storedDeletedMaterials = localStorage.getItem('deletedCustomMaterials');
+      if (storedDeletedMaterials) {
+        const parsedDeletedMaterials = JSON.parse(storedDeletedMaterials);
+        setDeletedCustomMaterials(parsedDeletedMaterials);
+        console.log("[useCalculatorState] Successfully loaded deletedCustomMaterials from localStorage:", parsedDeletedMaterials);
+      } else {
+        console.log("[useCalculatorState] No deletedCustomMaterials found in localStorage.");
+      }
+
     } catch (error) {
       console.error("[useCalculatorState] Failed to load data from localStorage", error);
     }
   }, []); // Empty dependency array means it runs once on mount
 
-  // Log savedTraces whenever it changes
+  // Persist savedTraces to localStorage whenever it changes
   useEffect(() => {
-    console.log("[useCalculatorState] savedTraces state updated:", savedTraces);
+    console.log("[useCalculatorState] savedTraces state updated, persisting to localStorage:", savedTraces);
+    localStorage.setItem('savedTraces', JSON.stringify(savedTraces));
   }, [savedTraces]);
+
+  // Persist deletedCustomMaterials to localStorage whenever it changes
+  useEffect(() => {
+    console.log("[useCalculatorState] deletedCustomMaterials state updated, persisting to localStorage:", deletedCustomMaterials);
+    localStorage.setItem('deletedCustomMaterials', JSON.stringify(deletedCustomMaterials));
+  }, [deletedCustomMaterials]);
 
   // Main Calculation Function
   const calculateTrace = useCallback(() => {
