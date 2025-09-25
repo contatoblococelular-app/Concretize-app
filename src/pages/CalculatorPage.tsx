@@ -110,6 +110,7 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onAddMaterial={handleAddMaterial}
+            onRemoveMaterial={removeItem} {/* Passando removeItem aqui */}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
           />
