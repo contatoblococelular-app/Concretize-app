@@ -36,6 +36,7 @@ const CalculatorPage: React.FC = () => {
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
+    savedTraces, // Desestruturando savedTraces diretamente do calculatorState
   } = calculatorState;
 
   const {
@@ -121,13 +122,13 @@ const CalculatorPage: React.FC = () => {
           {/* Coluna Direita: Materiais Excluídos e Traços Salvos */}
           <div className="flex flex-col gap-6">
             <DeletedMaterialsSection
-              deletedMaterials={deletedCustomMaterials}
+              deletedCustomMaterials={deletedCustomMaterials}
               onRestoreMaterial={restoreCustomItem}
               onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
               onEditMaterial={openEditMaterialModal}
             />
             <SavedTracesSection
-              savedTraces={traceManagement.savedTraces}
+              savedTraces={savedTraces} {/* CORRIGIDO: Agora usa savedTraces diretamente do calculatorState */}
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
             />
