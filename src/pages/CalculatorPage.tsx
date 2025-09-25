@@ -838,7 +838,7 @@ const CalculatorPage: React.FC = () => {
       isDefault: true,
       proportion: calVirgemProportionDisplay,
       description: defaultCalVirgem?.description || 'Utilizada para melhorar a plasticidade e reduzir a retração.',
-      functionDescriptions: defaultCalVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
+      functionDescriptions: defaultCalVirVirgem?.functionDescriptions || ['Plasticidade'], // Changed to array
     };
   }, [calVirgemKg, calVirgemCalculatedCost, calVirgemProportionDisplay]);
 
@@ -879,7 +879,7 @@ const CalculatorPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               <div>
                 <Label htmlFor="nomeDoProjeto" className="block text-sm font-medium text-foreground mb-1">Nome do Projeto</Label>
                 <Input
@@ -913,6 +913,10 @@ const CalculatorPage: React.FC = () => {
                   onChange={(e) => setFormSize(parseFloat(e.target.value) || 0)}
                 />
               </div>
+              <div>
+                <Label className="block text-sm font-medium text-foreground mb-1">Massa Base Total</Label>
+                <Input type="text" value={`${massaBaseTotal.toFixed(2)} kg`} readOnly className="w-full bg-muted cursor-not-allowed text-foreground" />
+              </div>
             </div>
           </div> {/* End Project Info Card */}
 
@@ -928,8 +932,8 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-10 text-center">Função</div> {/* Ajustado para apenas ícone */}
-                  <div className="w-[90px]">Material</div> {/* Removido pl-2 */}
+                  <div className="w-[40px] text-center">Função</div>
+                  <div className="w-[90px] pl-2">Material</div>
                   <div className="w-[60px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
@@ -938,22 +942,12 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <div className="w-10 text-center"></div> {/* Espaço vazio para função */}
-                    <Label className="w-[90px] text-sm text-muted-foreground">Massa Base Total:</Label> {/* Removido pl-2 */}
-                    <Input type="number" value={massaBaseTotal.toFixed(2)} readOnly className="w-[60px] p-1 border border-input rounded-md text-right bg-muted cursor-not-allowed text-foreground" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right"></span>
-                    <div className="w-10"></div> {/* Espaço para os ícones de ação */}
-                  </div>
-
                   {basicMaterials.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-10 text-center"> {/* Removido ml-2 */}
+                      <div className="w-[40px] text-center">
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
+                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
@@ -974,10 +968,10 @@ const CalculatorPage: React.FC = () => {
                   ))}
                   {/* Cal Virgem input is special as its value is calculated */}
                   <div className="flex items-center py-1">
-                    <div className="w-10 text-center"> {/* Removido ml-2 */}
+                    <div className="w-[40px] text-center">
                       {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
                     </div>
-                    <Label htmlFor="propCalVirgem" className="w-[90px] text-sm text-muted-foreground">Cal Virgem:</Label> {/* Removido pl-2 */}
+                    <Label htmlFor="propCalVirgem" className="w-[90px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
                     <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[60px] p-1 border border-input rounded-md text-right" />
                     <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
@@ -1000,8 +994,8 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-10 text-center">Função</div> {/* Ajustado para apenas ícone */}
-                  <div className="w-[90px]">Material</div> {/* Removido pl-2 */}
+                  <div className="w-[40px] text-center">Função</div>
+                  <div className="w-[90px] pl-2">Material</div>
                   <div className="w-[60px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">% Forma</div>
@@ -1012,10 +1006,10 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {aggregates.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-10 text-center"> {/* Removido ml-2 */}
+                      <div className="w-[40px] text-center">
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
+                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
@@ -1043,8 +1037,8 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-10 text-center">Função</div> {/* Ajustado para apenas ícone */}
-                  <div className="w-[90px]">Material</div> {/* Removido pl-2 */}
+                  <div className="w-[40px] text-center">Função</div>
+                  <div className="w-[90px] pl-2">Material</div>
                   <div className="w-[60px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
@@ -1055,10 +1049,10 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {additives.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <div className="w-10 text-center"> {/* Removido ml-2 */}
+                      <div className="w-[40px] text-center">
                         {renderFunctionIcons(item.functionDescriptions)}
                       </div>
-                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
+                      <Label htmlFor={item.id} className="w-[90px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
@@ -1089,7 +1083,7 @@ const CalculatorPage: React.FC = () => {
                   <div className="space-y-1">
                     {deletedCustomMaterials.map(item => (
                       <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
-                        <Label className="w-[180px] text-sm text-muted-foreground line-through pl-2">{item.name}</Label> {/* Mantido pl-2 aqui para espaçamento */}
+                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
                         <div className="flex space-x-2">
                           <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreCustomItem(item.id)}>
                             <Redo className="h-3 w-3 mr-1" /> Restaurar
@@ -1114,34 +1108,28 @@ const CalculatorPage: React.FC = () => {
                   <h4 className="font-medium text-primary mb-2">Materiais Base</h4>
                   <div className="space-y-1">
                     {basicMaterials.map(item => (
-                      <div key={`result-${item.id}`} className="flex items-center py-1">
-                        <div className="w-10 text-center"> {/* Removido ml-2 */}
-                          {renderFunctionIcons(item.functionDescriptions)}
+                      <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
+                        <div className="flex items-center w-1/2">
+                          <div className="w-[40px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                          <span className="font-medium pl-2">{item.name}:</span>
                         </div>
-                        <Label className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
-                        <span className="w-[60px] font-medium text-right pr-2">{item.traceQuantity.toFixed(2)}</span>
-                        <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
-                        <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
-                        <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                        <div className="flex items-center justify-end w-1/2">
+                          <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
+                          <span className="ml-2 text-muted-foreground">({item.proportion})</span>
+                          <span className="ml-2 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                        </div>
                       </div>
                     ))}
-                    <div className="flex items-center py-1">
-                      <div className="w-10 text-center"> {/* Removido ml-2 */}
-                        {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
+                    <div className="flex items-center justify-between py-1 text-sm">
+                      <div className="flex items-center w-1/2">
+                        <div className="w-[40px] text-center">{renderFunctionIcons(calVirgemMaterial.functionDescriptions)}</div>
+                        <span className="font-medium pl-2">Cal Virgem:</span>
                       </div>
-                      <Label className="w-[90px] text-sm text-muted-foreground">Cal Virgem:</Label> {/* Removido pl-2 */}
-                      <span className="w-[60px] font-medium text-right pr-2">{calVirgemKg.toFixed(2)}</span>
-                      <span className="text-sm text-muted-foreground w-10">kg</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemProportionDisplay}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-                    </div>
-                    <div className="flex items-center py-1 font-medium">
-                      <div className="w-10 text-center"></div> {/* Espaço vazio para função */}
-                      <Label className="w-[90px] text-sm text-foreground">Massa Base Total:</Label> {/* Removido pl-2 */}
-                      <span className="w-[60px] font-bold text-right pr-2">{massaBaseTotal.toFixed(2)}</span>
-                      <span className="text-sm text-foreground w-10">kg</span>
-                      <span className="ml-2 text-sm text-foreground w-[60px] text-right">100%</span>
-                      <span className="ml-2 text-sm text-foreground w-[70px] text-right"></span>
+                      <div className="flex items-center justify-end w-1/2">
+                        <span className="font-medium">{calVirgemKg.toFixed(2)} kg</span>
+                        <span className="ml-2 text-muted-foreground">({calVirgemProportionDisplay})</span>
+                        <span className="ml-2 font-semibold">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1150,15 +1138,16 @@ const CalculatorPage: React.FC = () => {
                   <h4 className="font-medium text-primary mb-2">Agregados</h4>
                   <div className="space-y-1">
                     {aggregates.map(item => (
-                      <div key={`result-${item.id}`} className="flex items-center py-1">
-                        <div className="w-10 text-center"> {/* Removido ml-2 */}
-                          {renderFunctionIcons(item.functionDescriptions)}
+                      <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
+                        <div className="flex items-center w-1/2">
+                          <div className="w-[40px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                          <span className="font-medium pl-2">{item.name}:</span>
                         </div>
-                        <Label className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
-                        <span className="w-[60px] font-medium text-right pr-2">{item.traceQuantity.toFixed(2)}</span>
-                        <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
-                        <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
-                        <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                        <div className="flex items-center justify-end w-1/2">
+                          <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
+                          <span className="ml-2 text-muted-foreground">({item.proportion})</span>
+                          <span className="ml-2 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1168,15 +1157,16 @@ const CalculatorPage: React.FC = () => {
                   <h4 className="font-medium text-primary mb-2">Aditivos</h4>
                   <div className="space-y-1">
                     {additives.map(item => (
-                      <div key={`result-${item.id}`} className="flex items-center py-1">
-                        <div className="w-10 text-center"> {/* Removido ml-2 */}
-                          {renderFunctionIcons(item.functionDescriptions)}
+                      <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
+                        <div className="flex items-center w-1/2">
+                          <div className="w-[40px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                          <span className="font-medium pl-2">{item.name}:</span>
                         </div>
-                        <Label className="w-[90px] text-sm text-muted-foreground">{item.name}:</Label> {/* Removido pl-2 */}
-                        <span className="w-[60px] font-medium text-right pr-2">{item.traceQuantity.toFixed(2)}</span>
-                        <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
-                        <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
-                        <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                        <div className="flex items-center justify-end w-1/2">
+                          <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
+                          <span className="ml-2 text-muted-foreground">({item.proportion})</span>
+                          <span className="ml-2 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                        </div>
                       </div>
                     ))}
                   </div>
