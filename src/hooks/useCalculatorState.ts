@@ -51,9 +51,16 @@ export const useCalculatorState = () => {
   // Active material IDs for the MaterialWall to know which are already added
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
-    basicMaterials.forEach(m => ids.add(m.id));
-    aggregates.forEach(m => ids.add(m.id));
-    additives.forEach(m => ids.add(m.id));
+    // Add defensive checks here too, just in case
+    if (Array.isArray(basicMaterials)) {
+      basicMaterials.forEach(m => ids.add(m.id));
+    }
+    if (Array.isArray(aggregates)) {
+      aggregates.forEach(m => ids.add(m.id));
+    }
+    if (Array.isArray(additives)) {
+      additives.forEach(m => ids.add(m.id));
+    }
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
@@ -185,10 +192,10 @@ export const useCalculatorState = () => {
 
     let currentMassaBase = 0;
     // Ensure basicMaterials is an array before iterating
-    if (Array.isArray(basicMaterials)) {
-      basicMaterials.forEach(item => {
-        currentMassaBase += item.traceQuantity;
-      });
+    // Using for...of loop for robustness against potential non-array iterables
+    const currentBasicMaterials = Array.isArray(basicMaterials) ? basicMaterials : [];
+    for (const item of currentBasicMaterials) {
+      currentMassaBase += item.traceQuantity;
     }
 
     setMassaBaseTotal(currentMassaBase);
