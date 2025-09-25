@@ -14,9 +14,9 @@ const generateId = (name: string) => {
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
-    basicMaterials, // Adicionado
-    aggregates,     // Adicionado
-    additives,      // Adicionado
+    basicMaterials,
+    aggregates,
+    additives,
     setBasicMaterials,
     setAggregates,
     setAdditives,
@@ -50,7 +50,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       materialToActivate = updatedMaterial;
       toast.success(`Material "${materialToActivate.name}" restaurado!`);
     } else if (!materialToAdd.isDefault && !existingCustomMaterial) {
-      // Add a brand new custom material (should come from modal, already has an ID)
+      // This case should ideally not happen if new custom materials are added via modal first
+      // But as a fallback, if a non-default material without existing custom entry is passed, treat as new
       const newCustom: CustomMaterial = {
         ...materialToAdd,
         id: materialToAdd.id, // Should already have an ID from generateId in modal
@@ -65,7 +66,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       materialToActivate = newCustom;
       toast.success(`Material "${materialToActivate.name}" adicionado!`);
     } else if (materialToAdd.isDefault && existingCustomMaterial && !existingCustomMaterial.is_deleted) {
-      // This case means a default material was edited and saved as custom,
+      // This means a default material was edited and saved as custom,
       // and now we're trying to add the *original default* again.
       // Or, it's a default material that was never customized.
       // We just add it to the active list.

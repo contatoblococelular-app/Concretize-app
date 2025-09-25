@@ -1,23 +1,29 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { User as SupabaseUser, Session } from "@supabase/supabase-js";
 
 interface User {
   id: string;
-  username: string;
+  email: string;
+  username?: string; // Optional, fetched from profile
 }
 
 interface Profile {
   id: string;
   username: string;
-  created_at: string; // Mocked creation date
+  email: string;
+  avatar_url?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  signIn: (username: string) => Promise<void>;
-  signUp: (username: string) => Promise<void>; // Adicionando a função signUp
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, username: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -29,67 +35,149 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("mockUser");
-    if (storedUser) {
-      const parsedUser: User = JSON.parse(storedUser);
-      setUser(parsedUser);
-      setProfile({
-        id: parsedUser.id,
-        username: parsedUser.username,
-        created_at: new Date().toISOString(), // Mocked
-      });
-    }
-    setLoading(false);
+    const fetchSessionAndProfile = async () => {
+      setLoading(true);
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+        if (sessionError) {
+          console.error("Error getting session:", sessionError.message);
+          throw sessionError;
+        }
+
+        if (session?.user) {
+          const currentUser: User = {
+            id: session.user.id,
+            email: session.user.email!,
+          };
+          setUser(currentUser);
+          await fetchProfile(session.user.id);
+        } else {
+          setUser(null);
+          setProfile(null);
+        }
+      } catch (error: any) {
+        console.error("Error in fetchSessionAndProfile:", error.message);
+        toast.error("Erro ao carregar sessão de usuário.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("Auth state changed:", event, session);
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        if (session?.user) {
+          const currentUser: User = {
+            id: session.user.id,
+            email: session.user.email!,
+          };
+          setUser(currentUser);
+          await fetchProfile(session.user.id);
+          toast.success(`Bem-vindo(a), ${profile?.username || session.user.email}!`);
+        }
+      } else if (event === 'SIGNED_OUT') {
+        setUser(null);
+        setProfile(null);
+        toast.info("Você foi desconectado(a).");
+      }
+      setLoading(false);
+    });
+
+    fetchSessionAndProfile();
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
-  const authenticateUser = async (username: string, isSignUp: boolean) => {
-    setLoading(true);
+  const fetchProfile = async (userId: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const mockUser: User = { id: `user-${username.toLowerCase()}`, username };
-      localStorage.setItem("mockUser", JSON.stringify(mockUser));
-      setUser(mockUser);
-      setProfile({
-        id: mockUser.id,
-        username: mockUser.username,
-        created_at: new Date().toISOString(),
-      });
-      if (isSignUp) {
-        toast.success(`Conta criada com sucesso! Bem-vindo, ${username}!`);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (error && error.code !== 'PGRST116') { // PGRST116 means no rows found
+        console.error("Error fetching profile:", error.message);
+        throw error;
+      }
+
+      if (data) {
+        setProfile(data);
+        setUser(prevUser => prevUser ? { ...prevUser, username: data.username } : null);
       } else {
-        toast.success(`Bem-vindo de volta, ${username}!`);
+        setProfile(null);
+        // If no profile, it might be a new user who just signed up but trigger hasn't run or failed.
+        // We can create a basic profile here if needed, or rely on the trigger.
+        console.warn("No profile found for user:", userId);
       }
     } catch (error: any) {
-      console.error(`Erro ao ${isSignUp ? 'criar conta' : 'fazer login'}:`, error.message);
-      toast.error(`Erro ao ${isSignUp ? 'criar conta' : 'fazer login'}: ${error.message}`);
+      console.error("Error in fetchProfile:", error.message);
+      toast.error("Erro ao carregar perfil do usuário.");
+    }
+  };
+
+  const signIn = async (email: string, password: string) => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        console.error("Sign In Error:", error.message);
+        toast.error(`Erro ao fazer login: ${error.message}`);
+        throw error;
+      }
+      // State will be updated by onAuthStateChange listener
+    } catch (error) {
+      // Handled by toast above
     } finally {
       setLoading(false);
     }
   };
 
-  const signIn = async (username: string) => {
-    await authenticateUser(username, false);
-  };
+  const signUp = async (email: string, password: string, username: string) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username: username, // Pass username to raw_user_meta_data
+          },
+        },
+      });
 
-  const signUp = async (username: string) => {
-    // For a real app, you'd check if the username already exists in your database
-    // For this mock, we'll just proceed as if it's a new user.
-    await authenticateUser(username, true);
+      if (error) {
+        console.error("Sign Up Error:", error.message);
+        toast.error(`Erro ao criar conta: ${error.message}`);
+        throw error;
+      }
+
+      if (data.user) {
+        // Profile creation is handled by the trigger `handle_new_user`
+        toast.success("Conta criada com sucesso! Por favor, verifique seu e-mail para confirmar.");
+      }
+    } catch (error) {
+      // Handled by toast above
+    } finally {
+      setLoading(false);
+    }
   };
 
   const signOut = async () => {
     setLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 300));
-      localStorage.removeItem("mockUser");
-      setUser(null);
-      setProfile(null);
-      toast.info("Você foi desconectado.");
-    } catch (error: any) {
-      console.error("Erro ao fazer logout:", error.message);
-      toast.error("Erro ao fazer logout.");
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error("Sign Out Error:", error.message);
+        toast.error("Erro ao fazer logout.");
+        throw error;
+      }
+      // State will be updated by onAuthStateChange listener
+    } catch (error) {
+      // Handled by toast above
     } finally {
       setLoading(false);
     }

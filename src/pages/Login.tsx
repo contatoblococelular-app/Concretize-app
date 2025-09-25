@@ -8,27 +8,43 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 
 const Login: React.FC = () => {
-  const [username, setUsername] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [username, setUsername] = useState<string>(""); // For signup
   const [loading, setLoading] = useState<boolean>(false);
-  const [isSignUp, setIsSignUp] = useState<boolean>(false); // Novo estado para alternar entre login e cadastro
+  const [isSignUp, setIsSignUp] = useState<boolean>(false);
   const navigate = useNavigate();
-  const { signIn, signUp } = useAuth(); // Obtendo a função signUp do contexto
+  const { signIn, signUp, user } = useAuth();
+
+  // Redirect if already logged in
+  React.useEffect(() => {
+    if (user) {
+      navigate("/calculator");
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async () => {
-    if (!username.trim()) {
-      toast.error("Por favor, insira um nome de usuário.");
+    if (!email.trim() || !password.trim()) {
+      toast.error("Por favor, preencha todos os campos.");
       return;
     }
+    if (isSignUp && !username.trim()) {
+      toast.error("Por favor, insira um nome de usuário para o cadastro.");
+      return;
+    }
+
     setLoading(true);
     try {
       if (isSignUp) {
-        await signUp(username);
+        await signUp(email, password, username);
+        // Supabase sends a verification email, user needs to confirm
+        // No direct redirect here, wait for email confirmation
       } else {
-        await signIn(username);
+        await signIn(email, password);
+        // If successful, AuthContext listener will handle navigation
       }
-      navigate("/calculator");
     } catch (error) {
-      // Erro já é tratado no AuthContext com toast
+      // Errors are already handled by toasts in AuthContext
     } finally {
       setLoading(false);
     }
@@ -47,14 +63,40 @@ const Login: React.FC = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
+            {isSignUp && (
+              <div>
+                <Label htmlFor="username" className="text-lg">Nome de Usuário</Label>
+                <Input
+                  id="username"
+                  type="text"
+                  placeholder="Seu nome de usuário"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="mt-2 p-3 text-base"
+                  required
+                />
+              </div>
+            )}
             <div>
-              <Label htmlFor="username" className="text-lg">Nome de Usuário</Label>
+              <Label htmlFor="email" className="text-lg">E-mail</Label>
               <Input
-                id="username"
-                type="text"
-                placeholder="Seu nome de usuário"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                id="email"
+                type="email"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-2 p-3 text-base"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="password" className="text-lg">Senha</Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="Sua senha"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 className="mt-2 p-3 text-base"
                 required
               />
