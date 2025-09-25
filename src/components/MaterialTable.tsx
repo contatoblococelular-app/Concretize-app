@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Pencil, Trash2, Redo, Link as LinkIcon, Circle, XCircle } from "lucide-react";
+import { Pencil, Trash2, Link as LinkIcon, Circle } from "lucide-react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
@@ -18,16 +18,12 @@ import { functionIconMap } from "@/utils/functionIcons";
 interface MaterialTableProps {
   allMaterials: (Material | CustomMaterial)[];
   onEdit: (material: Material) => void;
-  onRemove: (materialId: string, type: Material['type']) => void; // For soft delete of custom materials
-  onRestore: (materialId: string) => void;
-  onPermanentlyDelete: (materialId: string) => void;
+  onPermanentlyDelete: (material: Material) => void;
 }
 
 const MaterialTable: React.FC<MaterialTableProps> = ({
   allMaterials,
   onEdit,
-  onRemove,
-  onRestore,
   onPermanentlyDelete,
 }) => {
   const renderFunctionIcons = (functionDescriptions?: string[]) => {
@@ -83,9 +79,7 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
             </TableRow>
           ) : (
             allMaterials.map((material) => (
-              <TableRow key={material.id} className={cn(
-                (material as CustomMaterial).is_deleted && "opacity-60 bg-destructive/5"
-              )}>
+              <TableRow key={material.id}>
                 <TableCell className="font-medium">{material.name}</TableCell>
                 <TableCell className="text-center">{getMaterialTypeLabel(material.type)}</TableCell>
                 <TableCell className="text-sm text-muted-foreground max-w-[160px] truncate">{material.description}</TableCell>
@@ -123,63 +117,32 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
                   )}
                 </TableCell>
                 <TableCell className="text-center">
-                  {(material as CustomMaterial).is_deleted && (
-                    <Badge variant="destructive" className="text-xs">Excluído</Badge>
-                  )}
-                  {material.isDefault && !(material as CustomMaterial).is_deleted && (
+                  {material.isDefault ? (
                     <Badge variant="secondary" className="text-xs">Padrão</Badge>
-                  )}
-                  {!material.isDefault && !(material as CustomMaterial).is_deleted && (
+                  ) : (
                     <Badge variant="default" className="text-xs bg-primary/20 text-primary-foreground">Personalizado</Badge>
                   )}
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="flex justify-center gap-1">
-                    {(material as CustomMaterial).is_deleted ? (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-7 w-7 border-primary text-primary hover:bg-primary hover:text-white"
-                          onClick={() => onRestore(material.id)}
-                          title="Restaurar Material"
-                        >
-                          <Redo className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="icon"
-                          className="h-7 w-7"
-                          onClick={() => onPermanentlyDelete(material.id)}
-                          title="Excluir Permanentemente"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-7 w-7"
-                          onClick={() => onEdit(material)}
-                          title="Editar Material"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </Button>
-                        {!material.isDefault && ( // Only show soft delete for custom materials
-                          <Button
-                            variant="destructive"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => onRemove(material.id, material.type)}
-                            title="Remover da Biblioteca (Soft Delete)"
-                          >
-                            <XCircle className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </>
-                    )}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => onEdit(material)}
+                      title="Editar Material"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => onPermanentlyDelete(material)}
+                      title="Excluir Permanentemente"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>

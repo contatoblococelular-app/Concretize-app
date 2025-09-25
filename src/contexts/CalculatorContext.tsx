@@ -53,14 +53,31 @@ interface CalculatorContextType {
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
   saveTraceToSupabase: (trace: Omit<SavedTrace, 'id' | 'created_at'>) => Promise<SavedTrace | null>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
-  fetchUserData: () => Promise<void>; // Expose fetchUserData to allow manual refresh
+  fetchUserData: () => Promise<void>;
+  resetMaterialLibrary: () => Promise<void>; // New function
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
 // Helper function to get initial materials from the default list
-const getInitialMaterials = (type: Material['type']) =>
-  allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
+const getInitialMaterials = (type: Material['type'], customMaterials: CustomMaterial[] = []) => {
+  const customMaterialMap = new Map(customMaterials.map(m => [m.id, m]));
+  const deletedIds = new Set(customMaterials.filter(m => m.is_deleted).map(m => m.id));
+
+  const materials = allDefaultMaterials
+    .filter(m => m.type === type && !deletedIds.has(m.id)) // Exclude deleted defaults
+    .map(defaultMaterial => {
+      // If user has a custom version, use it, otherwise use default
+      return customMaterialMap.has(defaultMaterial.id) && !customMaterialMap.get(defaultMaterial.id)!.is_deleted
+        ? { ...customMaterialMap.get(defaultMaterial.id)!, isDefault: false }
+        : defaultMaterial;
+    });
+
+  // Add custom materials that are not overrides of defaults
+  const newCustomMaterials = customMaterials.filter(m => !m.is_deleted && !allDefaultMaterials.some(dm => dm.id === m.id));
+  
+  return [...materials, ...newCustomMaterials].map(m => ({ ...m, calculatedCost: 0 }));
+};
 
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
@@ -90,24 +107,15 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
 
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
-    if (Array.isArray(basicMaterials)) {
-      basicMaterials.forEach(m => ids.add(m.id));
-    }
-    if (Array.isArray(aggregates)) {
-      aggregates.forEach(m => ids.add(m.id));
-    }
-    if (Array.isArray(additives)) {
-      additives.forEach(m => ids.add(m.id));
-    }
+    if (Array.isArray(basicMaterials)) basicMaterials.forEach(m => ids.add(m.id));
+    if (Array.isArray(aggregates)) aggregates.forEach(m => ids.add(m.id));
+    if (Array.isArray(additives)) additives.forEach(m => ids.add(m.id));
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
   const fetchUserData = useCallback(async () => {
     setDataLoading(true);
-    const defaultBasic = getInitialMaterials('materiaisBasicos');
-    const defaultAggregates = getInitialMaterials('agregados');
-    const defaultAdditives = getInitialMaterials('aditivos');
-    let activeCustomMaterials: CustomMaterial[] = [];
+    let userCustomMaterials: CustomMaterial[] = [];
     let userSavedTraces: SavedTrace[] = [];
 
     if (userId) {
@@ -117,8 +125,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
           .select('*')
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
-        setAllUserCustomMaterials(customMaterialsData || []);
-        activeCustomMaterials = (customMaterialsData || []).filter(m => !m.is_deleted);
+        userCustomMaterials = customMaterialsData || [];
+        setAllUserCustomMaterials(userCustomMaterials);
 
         const { data: tracesData, error: tracesError } = await supabase
           .from('traces')
@@ -133,12 +141,11 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       }
     } else {
       setAllUserCustomMaterials([]);
-      setSavedTraces([]);
     }
 
-    setBasicMaterials([...defaultBasic, ...activeCustomMaterials.filter(m => m.type === 'materiaisBasicos')]);
-    setAggregates([...defaultAggregates, ...activeCustomMaterials.filter(m => m.type === 'agregados')]);
-    setAdditives([...defaultAdditives, ...activeCustomMaterials.filter(m => m.type === 'aditivos')]);
+    setBasicMaterials(getInitialMaterials('materiaisBasicos', userCustomMaterials));
+    setAggregates(getInitialMaterials('agregados', userCustomMaterials));
+    setAdditives(getInitialMaterials('aditivos', userCustomMaterials));
     setSavedTraces(userSavedTraces);
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
@@ -153,9 +160,24 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   }, [authLoading, fetchUserData]);
 
+  const resetMaterialLibrary = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para resetar a biblioteca.");
+      return;
+    }
+    const { error } = await supabase.from('custom_materials').delete().eq('user_id', userId);
+    if (error) {
+      toast.error("Erro ao resetar a biblioteca de materiais.");
+      console.error("Reset error:", error.message);
+    } else {
+      toast.success("Biblioteca de materiais resetada para os padrões.");
+      await fetchUserData(); // Refetch all data to restore defaults
+    }
+  }, [userId, fetchUserData]);
+
   const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
     if (!userId) return;
-    const { error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' });
+    const { error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id, user_id' });
     if (error) toast.error("Erro ao salvar material personalizado.");
   }, [userId]);
 
@@ -269,11 +291,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     saveTraceToSupabase,
     deleteTraceFromSupabase,
     fetchUserData,
+    resetMaterialLibrary,
   }), [
     projectName, projectDate, formSize, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
     setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
     calculationResults,
-    calculateTracePure, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData
+    calculateTracePure, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary
   ]);
 
   return (
