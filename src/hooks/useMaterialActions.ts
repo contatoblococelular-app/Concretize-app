@@ -14,6 +14,9 @@ const generateId = (name: string) => {
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
+    basicMaterials, // Adicionado
+    aggregates,     // Adicionado
+    additives,      // Adicionado
     setBasicMaterials,
     setAggregates,
     setAdditives,
@@ -96,30 +99,45 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       return;
     }
 
-    const findAndRemove = async (prevList: Material[]) => {
-      const itemToRemove = prevList.find(item => item.id === idToRemove);
-      if (!itemToRemove) return prevList;
+    let itemToRemove: Material | undefined;
+    let updatedList: Material[] = [];
 
-      if (!itemToRemove.isDefault) {
-        // Soft delete custom material
-        const updatedMaterial = { ...itemToRemove, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
-        setAllUserCustomMaterials(prev => prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m));
-        await saveCustomMaterialToSupabase(updatedMaterial);
-        toast.info(`Material "${itemToRemove.name}" movido para excluídos.`);
-      } else {
-        toast.info(`Material "${itemToRemove.name}" removido da lista ativa.`);
-      }
-      return prevList.filter(item => item.id !== idToRemove);
-    };
-
+    // Find the item and prepare the updated list synchronously
     if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => findAndRemove(prev));
+      itemToRemove = basicMaterials.find(item => item.id === idToRemove);
+      updatedList = basicMaterials.filter(item => item.id !== idToRemove);
     } else if (type === 'agregados') {
-      setAggregates(prev => findAndRemove(prev));
+      itemToRemove = aggregates.find(item => item.id === idToRemove);
+      updatedList = aggregates.filter(item => item.id !== idToRemove);
     } else if (type === 'aditivos') {
-      setAdditives(prev => findAndRemove(prev));
+      itemToRemove = additives.find(item => item.id === idToRemove);
+      updatedList = additives.filter(item => item.id !== idToRemove);
     }
-  }, [userId, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
+
+    if (!itemToRemove) {
+      console.warn(`Item with ID ${idToRemove} not found in ${type}.`);
+      return;
+    }
+
+    if (!itemToRemove.isDefault) {
+      // Soft delete custom material
+      const updatedMaterial = { ...itemToRemove, is_deleted: true, updated_at: new Date().toISOString() } as CustomMaterial;
+      setAllUserCustomMaterials(prev => prev.map(m => m.id === itemToRemove.id ? updatedMaterial : m));
+      await saveCustomMaterialToSupabase(updatedMaterial); // Await Supabase call
+      toast.info(`Material "${itemToRemove.name}" movido para excluídos.`);
+    } else {
+      toast.info(`Material "${itemToRemove.name}" removido da lista ativa.`);
+    }
+
+    // Update the state with the filtered list
+    if (type === 'materiaisBasicos') {
+      setBasicMaterials(updatedList);
+    } else if (type === 'agregados') {
+      setAggregates(updatedList);
+    } else if (type === 'aditivos') {
+      setAdditives(updatedList);
+    }
+  }, [userId, basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
 
   const restoreCustomItem = useCallback(async (idToRestore: string) => {
     if (!userId) {
