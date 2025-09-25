@@ -100,6 +100,16 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     alert("Traço salvo excluído com sucesso!");
   }, [savedTraces, setSavedTraces]);
 
+  const clearAllSavedTraces = useCallback(() => {
+    if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
+      console.log("[useTraceManagement] 🗑️🗑️ Attempting to clear ALL saved traces...");
+      localStorage.removeItem('savedTraces'); // Clear from localStorage
+      setSavedTraces([]); // Clear from state
+      console.log("[useTraceManagement] ✅ ALL saved traces cleared.");
+      alert("Todos os traços salvos foram excluídos.");
+    }
+  }, [setSavedTraces]);
+
   // PDF Generation
   const generatePDF = useCallback(() => {
     const printWindow = window.open('', '_blank');
@@ -371,6 +381,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     saveTrace,
     loadTrace,
     deleteSavedTrace,
+    clearAllSavedTraces, // Expondo a nova função
     generatePDF,
   };
 };

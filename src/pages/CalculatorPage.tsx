@@ -11,6 +11,8 @@ import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import DeletedMaterialsSection from "@/components/DeletedMaterialsSection";
+import { Button } from "@/components/ui/button";
+import { Redo, X } from "lucide-react";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,12 +30,12 @@ const CalculatorPage: React.FC = () => {
     additives,
     deletedCustomMaterials,
     availableFunctions,
+    activeMaterialIds,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    savedTraces,
   } = calculatorState;
 
   const {
@@ -53,6 +55,7 @@ const CalculatorPage: React.FC = () => {
     saveTrace,
     loadTrace,
     deleteSavedTrace,
+    clearAllSavedTraces, // Importando a nova função
     generatePDF,
   } = traceManagement;
 
@@ -118,15 +121,16 @@ const CalculatorPage: React.FC = () => {
           {/* Coluna Direita: Materiais Excluídos e Traços Salvos */}
           <div className="flex flex-col gap-6">
             <DeletedMaterialsSection
-              deletedCustomMaterials={deletedCustomMaterials}
+              deletedMaterials={deletedCustomMaterials}
               onRestoreMaterial={restoreCustomItem}
               onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-              // onEditMaterial={openEditMaterialModal} // Removido: prop não utilizada
+              onEditMaterial={openEditMaterialModal}
             />
             <SavedTracesSection
-              savedTraces={savedTraces}
+              savedTraces={traceManagement.savedTraces}
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
+              onClearAllSavedTraces={clearAllSavedTraces} // Passando a nova função
             />
           </div>
         </div>

@@ -1,18 +1,20 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
+import { X, Trash2 } from "lucide-react"; // Importando Trash2 para o novo botão
 import { SavedTrace } from "@/types/materials";
 
 interface SavedTracesSectionProps {
   savedTraces: SavedTrace[];
   onLoadTrace: (trace: SavedTrace) => void;
   onDeleteSavedTrace: (id: string) => void;
+  onClearAllSavedTraces: () => void; // Nova prop para limpar todos os traços
 }
 
 const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
   savedTraces,
   onLoadTrace,
   onDeleteSavedTrace,
+  onClearAllSavedTraces, // Recebendo a nova prop
 }) => {
   // Garante que savedTraces seja sempre um array, mesmo que venha como undefined
   const currentSavedTraces = savedTraces || [];
@@ -20,7 +22,19 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
 
   return (
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-      <h4 className="font-semibold text-primary mb-2">Traços Salvos</h4>
+      <div className="flex justify-between items-center mb-4">
+        <h4 className="font-semibold text-primary">Traços Salvos</h4>
+        {currentSavedTraces.length > 0 && (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="h-7 px-3 text-xs"
+            onClick={onClearAllSavedTraces}
+          >
+            <Trash2 className="mr-1 h-3 w-3" /> Excluir Todos
+          </Button>
+        )}
+      </div>
       {currentSavedTraces.length === 0 ? (
         <div className="text-center py-4 border border-dashed border-muted-foreground/30 rounded-md text-muted-foreground text-sm">
           <p>Nenhum traço salvo ainda.</p>
