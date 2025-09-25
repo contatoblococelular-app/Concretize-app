@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Material, CustomMaterial } from "@/types/materials";
-import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,7 +78,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     const existingCustomMaterial = allUserCustomMaterials.find(m => m.id === materialToAdd.id);
     if (existingCustomMaterial && existingCustomMaterial.is_deleted) {
       console.log("[handleAddMaterial] Material soft-deletado encontrado, restaurando...");
-      await restoreCustomItem(materialToAdd.id); // <--- This call is now safe
+      await restoreCustomItem(materialToAdd.id);
       return;
     }
 
@@ -130,7 +130,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   const removeItem = useCallback(async (idToRemove: string, type: Material['type']) => {
     console.log("[removeItem] 🚀 Iniciando remoção para ID:", idToRemove, "Tipo:", type);
-    // Allow removing default materials even if not logged in
+    // Find the item to determine if it's default or custom
     const itemToRemove = [...basicMaterials, ...aggregates, ...additives].find(item => item.id === idToRemove);
     if (!itemToRemove) {
       console.warn(`[removeItem] ⚠️ Item com ID ${idToRemove} não encontrado em ${type}.`);
@@ -142,20 +142,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       return;
     }
 
-    let updatedList: Material[] = [];
-
-    // Find the item and prepare the updated list synchronously
-    if (type === 'materiaisBasicos') {
-      updatedList = basicMaterials.filter(item => item.id !== idToRemove);
-    } else if (type === 'agregados') {
-      updatedList = aggregates.filter(item => item.id !== idToRemove);
-    } else if (type === 'aditivos') {
-      updatedList = additives.filter(item => item.id !== idToRemove);
-    }
-
-    console.log("[removeItem] Item encontrado:", itemToRemove);
-    console.log("[removeItem] É material padrão?", itemToRemove.isDefault);
-
+    // Perform soft delete for custom materials first
     if (!itemToRemove.isDefault) {
       console.log("[removeItem] 🗑️ Soft deletando material personalizado:", itemToRemove.name);
       
@@ -177,11 +164,11 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
     // Update the state with the filtered list (removing from active view)
     if (type === 'materiaisBasicos') {
-      setBasicMaterials(updatedList);
+      setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
     } else if (type === 'agregados') {
-      setAggregates(updatedList);
+      setAggregates(prev => prev.filter(item => item.id !== idToRemove));
     } else if (type === 'aditivos') {
-      setAdditives(updatedList);
+      setAdditives(prev => prev.filter(item => item.id !== idToRemove));
     }
     console.log("[removeItem] ✅ Remoção concluída para ID:", idToRemove);
   }, [userId, basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
