@@ -176,21 +176,29 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
     if (userId) await saveCustomMaterialToSupabase(materialToSave);
     
-    const updateActiveList = (prevList: Material[]) => {
-      const itemIndex = prevList.findIndex(item => item.id === originalId);
-      if (itemIndex > -1) {
-        const newList = [...prevList];
-        newList[itemIndex] = { ...materialToSave, calculatedCost: 0, proportion: '0.00%' };
-        return newList;
-      }
-      return prevList;
-    };
+    const wasActive = activeMaterialIds.has(originalId);
+    if (!wasActive) return;
 
-    if (editingMaterial.type === 'materiaisBasicos') setBasicMaterials(updateActiveList);
-    else if (editingMaterial.type === 'agregados') setAggregates(updateActiveList);
-    else if (editingMaterial.type === 'aditivos') setAdditives(updateActiveList);
+    const originalType = editingMaterial.type;
+    const newType = updatedFields.type || originalType;
 
-  }, [userId, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
+    const newMaterialForList = { ...materialToSave, calculatedCost: 0, proportion: '0.00%' };
+
+    if (originalType !== newType) {
+      if (originalType === 'materiaisBasicos') setBasicMaterials(prev => prev.filter(m => m.id !== originalId));
+      else if (originalType === 'agregados') setAggregates(prev => prev.filter(m => m.id !== originalId));
+      else if (originalType === 'aditivos') setAdditives(prev => prev.filter(m => m.id !== originalId));
+      
+      if (newType === 'materiaisBasicos') setBasicMaterials(prev => [...prev, newMaterialForList]);
+      else if (newType === 'agregados') setAggregates(prev => [...prev, newMaterialForList]);
+      else if (newType === 'aditivos') setAdditives(prev => [...prev, newMaterialForList]);
+    } else {
+      const updateList = (prevList: Material[]) => prevList.map(m => m.id === originalId ? newMaterialForList : m);
+      if (newType === 'materiaisBasicos') setBasicMaterials(updateList);
+      else if (newType === 'agregados') setAggregates(updateList);
+      else if (newType === 'aditivos') setAdditives(updateList);
+    }
+  }, [userId, activeMaterialIds, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
 
   return {
     handleAddMaterial,
