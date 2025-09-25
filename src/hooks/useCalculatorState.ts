@@ -95,6 +95,8 @@ export const useCalculatorState = () => {
 
       if (customMaterialsError) throw customMaterialsError;
       console.log("[useCalculatorState] 📥 Fetched custom materials from Supabase:", customMaterialsData);
+      // Adicionado log para verificar o status is_deleted
+      customMaterialsData?.forEach(m => console.log(`  - Material: ${m.name}, ID: ${m.id}, is_deleted: ${m.is_deleted}`));
       setAllUserCustomMaterials(customMaterialsData || []);
 
       // Fetch saved traces
