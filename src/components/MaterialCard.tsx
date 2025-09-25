@@ -1,11 +1,12 @@
 import React from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PlusSquare, Pencil, Trash2, Redo } from "lucide-react";
+import { PlusSquare, Pencil, Trash2, Redo, Link as LinkIcon } from "lucide-react"; // Import LinkIcon
 import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"; // Import Popover components
 
 interface MaterialCardProps {
   material: Material;
@@ -68,6 +69,33 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
         <p className="text-sm text-muted-foreground">
           Preço por {material.baseQuantity} {material.baseUnit}: <span className="font-medium text-foreground">R$ {material.fullPrice.toFixed(2).replace(".", ",")}</span>
         </p>
+        {material.purchaseLinks && material.purchaseLinks.length > 0 && (
+          <div className="mt-3">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 text-xs">
+                  <LinkIcon className="mr-2 h-4 w-4" /> Links de Compra ({material.purchaseLinks.length})
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-2">
+                <div className="grid gap-1">
+                  {material.purchaseLinks.map((link, index) => (
+                    <a
+                      key={index}
+                      href={link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <LinkIcon className="h-4 w-4 flex-shrink-0" />
+                      <span className="truncate">{link}</span>
+                    </a>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+        )}
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
         {!isDeletedCustom && (

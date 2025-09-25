@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
-import { Plus, X, CheckCircle, Settings } from "lucide-react"; // Importando Settings
+import { Plus, X, CheckCircle, Settings, Link as LinkIcon } from "lucide-react"; // Importando LinkIcon
 import { Badge } from "@/components/ui/badge";
 import { Material } from "@/types/materials";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
@@ -35,11 +35,15 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemDescription, setNewCustomItemDescription,
     newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
+    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks, // NEW
+    newCustomItemCurrentLink, setNewCustomItemCurrentLink, // NEW
     newCustomItemType,
     currentNewFunctionSelection, setCurrentNewFunctionSelection,
     addCustomMaterial,
     addFunctionToNewMaterial,
     removeFunctionFromNewMaterial,
+    addNewCustomPurchaseLink, // NEW
+    removeNewCustomPurchaseLink, // NEW
 
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
     editMaterialName, setEditMaterialName,
@@ -50,11 +54,15 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     editMaterialFullPrice, setEditMaterialFullPrice,
     editMaterialDescription, setEditMaterialDescription,
     editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
+    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks, // NEW
+    editMaterialCurrentLink, setEditMaterialCurrentLink, // NEW
     editMaterialType, setEditMaterialType,
     currentEditFunctionSelection, setCurrentEditFunctionSelection,
     saveEditedMaterialHandler,
     addFunctionToEditMaterial,
     removeFunctionFromEditMaterial,
+    addEditPurchaseLink, // NEW
+    removeEditPurchaseLink, // NEW
 
     isAddFunctionModalOpen, setIsAddFunctionModalOpen,
     newFunctionInput, setNewFunctionInput,
@@ -127,6 +135,40 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                       <Badge key={func} variant="secondary" className="flex items-center gap-1">
                         {func}
                         <X className="h-3 w-3 cursor-pointer" onClick={() => removeFunctionFromNewMaterial(func)} />
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            {/* NEW: Purchase Links Section */}
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="newCustomItemCurrentLink" className="text-right pt-2">Links de Compra</Label>
+              <div className="col-span-3 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="newCustomItemCurrentLink"
+                    value={newCustomItemCurrentLink}
+                    onChange={(e) => setNewCustomItemCurrentLink(e.target.value)}
+                    placeholder="https://loja.com/material"
+                    className="flex-1"
+                  />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="icon" onClick={addNewCustomPurchaseLink} disabled={!newCustomItemCurrentLink.trim()}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Adicionar link de compra</TooltipContent>
+                  </Tooltip>
+                </div>
+                {newCustomItemPurchaseLinks.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {newCustomItemPurchaseLinks.map((link, index) => (
+                      <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                        <LinkIcon className="h-3 w-3" />
+                        <span className="truncate max-w-[100px]">{link.split('/')[2]}</span> {/* Display domain */}
+                        <X className="h-3 w-3 cursor-pointer" onClick={() => removeNewCustomPurchaseLink(link)} />
                       </Badge>
                     ))}
                   </div>
@@ -273,6 +315,40 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                       <Badge key={func} variant="secondary" className="flex items-center gap-1">
                         {func}
                         <X className="h-3 w-3 cursor-pointer" onClick={() => removeFunctionFromEditMaterial(func)} />
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            {/* NEW: Purchase Links Section */}
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="editMaterialCurrentLink" className="text-right pt-2">Links de Compra</Label>
+              <div className="col-span-3 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="editMaterialCurrentLink"
+                    value={editMaterialCurrentLink}
+                    onChange={(e) => setEditMaterialCurrentLink(e.target.value)}
+                    placeholder="https://loja.com/material"
+                    className="flex-1"
+                  />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="outline" size="icon" onClick={addEditPurchaseLink} disabled={!editMaterialCurrentLink.trim()}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Adicionar link de compra</TooltipContent>
+                  </Tooltip>
+                </div>
+                {editMaterialPurchaseLinks.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {editMaterialPurchaseLinks.map((link, index) => (
+                      <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                        <LinkIcon className="h-3 w-3" />
+                        <span className="truncate max-w-[100px]">{link.split('/')[2]}</span> {/* Display domain */}
+                        <X className="h-3 w-3 cursor-pointer" onClick={() => removeEditPurchaseLink(link)} />
                       </Badge>
                     ))}
                   </div>

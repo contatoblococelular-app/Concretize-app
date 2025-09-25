@@ -13,6 +13,7 @@ export interface Material {
   description: string;   // Description of the material
   functionDescriptions?: string[]; // New: Allows multiple function descriptions
   is_deleted?: boolean; // Added for soft delete of custom materials
+  purchaseLinks?: string[]; // NEW: Array to store purchase links
 }
 
 export interface SavedTrace {
