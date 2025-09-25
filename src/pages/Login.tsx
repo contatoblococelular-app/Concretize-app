@@ -10,27 +10,39 @@ import { useAuth } from "@/contexts/AuthContext";
 const Login: React.FC = () => {
   const [username, setUsername] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+  const [isSignUp, setIsSignUp] = useState<boolean>(false); // Novo estado para alternar entre login e cadastro
   const navigate = useNavigate();
-  const { signIn } = useAuth();
+  const { signIn, signUp } = useAuth(); // Obtendo a função signUp do contexto
 
-  const handleLogin = async () => {
+  const handleSubmit = async () => {
     if (!username.trim()) {
       toast.error("Por favor, insira um nome de usuário.");
       return;
     }
     setLoading(true);
-    await signIn(username);
-    setLoading(false);
-    navigate("/calculator");
+    try {
+      if (isSignUp) {
+        await signUp(username);
+      } else {
+        await signIn(username);
+      }
+      navigate("/calculator");
+    } catch (error) {
+      // Erro já é tratado no AuthContext com toast
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold text-primary">Bem-vindo à Concretize</CardTitle>
+          <CardTitle className="text-3xl font-bold text-primary">
+            {isSignUp ? "Crie Sua Conta" : "Bem-vindo à Concretize"}
+          </CardTitle>
           <CardDescription className="text-muted-foreground">
-            Acesse sua conta para salvar seus traços.
+            {isSignUp ? "Preencha seus dados para começar." : "Acesse sua conta para salvar seus traços."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -51,10 +63,19 @@ const Login: React.FC = () => {
               <Button
                 type="button"
                 className="w-full py-3 text-lg"
-                onClick={handleLogin}
+                onClick={handleSubmit}
                 disabled={loading}
               >
-                {loading ? "Entrando..." : "Entrar"}
+                {loading ? (isSignUp ? "Criando Conta..." : "Entrando...") : (isSignUp ? "Criar Conta" : "Entrar")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full py-3 text-lg"
+                onClick={() => setIsSignUp(prev => !prev)}
+                disabled={loading}
+              >
+                {isSignUp ? "Já tenho uma conta" : "Criar nova conta"}
               </Button>
             </div>
           </div>

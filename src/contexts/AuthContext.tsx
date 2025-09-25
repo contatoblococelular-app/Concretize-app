@@ -17,6 +17,7 @@ interface AuthContextType {
   profile: Profile | null;
   loading: boolean;
   signIn: (username: string) => Promise<void>;
+  signUp: (username: string) => Promise<void>; // Adicionando a função signUp
   signOut: () => Promise<void>;
 }
 
@@ -41,7 +42,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setLoading(false);
   }, []);
 
-  const signIn = async (username: string) => {
+  const authenticateUser = async (username: string, isSignUp: boolean) => {
     setLoading(true);
     try {
       // Simulate API call
@@ -54,13 +55,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         username: mockUser.username,
         created_at: new Date().toISOString(),
       });
-      toast.success(`Bem-vindo de volta, ${username}!`);
+      if (isSignUp) {
+        toast.success(`Conta criada com sucesso! Bem-vindo, ${username}!`);
+      } else {
+        toast.success(`Bem-vindo de volta, ${username}!`);
+      }
     } catch (error: any) {
-      console.error("Erro ao fazer login:", error.message);
-      toast.error(`Erro ao fazer login: ${error.message}`);
+      console.error(`Erro ao ${isSignUp ? 'criar conta' : 'fazer login'}:`, error.message);
+      toast.error(`Erro ao ${isSignUp ? 'criar conta' : 'fazer login'}: ${error.message}`);
     } finally {
       setLoading(false);
     }
+  };
+
+  const signIn = async (username: string) => {
+    await authenticateUser(username, false);
+  };
+
+  const signUp = async (username: string) => {
+    // For a real app, you'd check if the username already exists in your database
+    // For this mock, we'll just proceed as if it's a new user.
+    await authenticateUser(username, true);
   };
 
   const signOut = async () => {
@@ -81,7 +96,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
