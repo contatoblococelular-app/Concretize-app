@@ -16,13 +16,16 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
 }) => {
   // Garante que savedTraces seja sempre um array, mesmo que venha como undefined
   const currentSavedTraces = savedTraces || [];
-  console.log("SavedTracesSection rendering. currentSavedTraces:", currentSavedTraces); // Log para depuração
+  console.log("[SavedTracesSection] 📊 Rendering. currentSavedTraces received:", currentSavedTraces); // Log para depuração
 
   return (
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
       <h4 className="font-semibold text-primary mb-2">Traços Salvos</h4>
       {currentSavedTraces.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center">Nenhum traço salvo ainda.</p>
+        <div className="text-center py-4 border border-dashed border-muted-foreground/30 rounded-md text-muted-foreground text-sm">
+          <p>Nenhum traço salvo ainda.</p>
+          <p className="mt-1">Salve um traço para vê-lo aqui!</p>
+        </div>
       ) : (
         <div className="flex flex-wrap gap-2 justify-center">
           {currentSavedTraces.map((trace) => (
@@ -31,7 +34,7 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
                 variant="secondary"
                 className="flex items-center gap-1 pr-2 py-1 h-auto text-sm"
                 onClick={() => {
-                  console.log("SavedTracesSection: Loading trace:", trace.projectName, "ID:", trace.id);
+                  console.log("[SavedTracesSection] 📥 Loading trace:", trace.projectName, "ID:", trace.id);
                   onLoadTrace(trace);
                 }}
               >
@@ -42,7 +45,7 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
                 size="icon"
                 className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                 onClick={() => {
-                  console.log("SavedTracesSection: Deleting trace:", trace.projectName, "ID:", trace.id);
+                  console.log("[SavedTracesSection] 🗑️ Deleting trace:", trace.projectName, "ID:", trace.id);
                   onDeleteSavedTrace(trace.id);
                 }}
               >

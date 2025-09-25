@@ -45,41 +45,52 @@ export const useCalculatorState = () => {
 
   // Load saved data from localStorage on component mount
   useEffect(() => {
-    console.log("[useCalculatorState] Attempting to load savedTraces and deletedCustomMaterials from localStorage...");
+    console.log("[useCalculatorState] 🔄 Attempting to load savedTraces and deletedCustomMaterials from localStorage...");
     try {
       const storedTraces = localStorage.getItem('savedTraces');
       if (storedTraces) {
         const parsedTraces = JSON.parse(storedTraces);
         setSavedTraces(parsedTraces);
-        console.log("[useCalculatorState] Successfully loaded savedTraces from localStorage:", parsedTraces);
+        console.log("[useCalculatorState] ✅ Successfully loaded savedTraces from localStorage:", parsedTraces);
       } else {
-        console.log("[useCalculatorState] No savedTraces found in localStorage.");
+        console.log("[useCalculatorState] ⚠️ No savedTraces found in localStorage.");
       }
 
       const storedDeletedMaterials = localStorage.getItem('deletedCustomMaterials');
       if (storedDeletedMaterials) {
         const parsedDeletedMaterials = JSON.parse(storedDeletedMaterials);
         setDeletedCustomMaterials(parsedDeletedMaterials);
-        console.log("[useCalculatorState] Successfully loaded deletedCustomMaterials from localStorage:", parsedDeletedMaterials);
+        console.log("[useCalculatorState] ✅ Successfully loaded deletedCustomMaterials from localStorage:", parsedDeletedMaterials);
       } else {
-        console.log("[useCalculatorState] No deletedCustomMaterials found in localStorage.");
+        console.log("[useCalculatorState] ⚠️ No deletedCustomMaterials found in localStorage.");
       }
 
     } catch (error) {
-      console.error("[useCalculatorState] Failed to load data from localStorage", error);
+      console.error("[useCalculatorState] ❌ Failed to load data from localStorage", error);
     }
   }, []); // Empty dependency array means it runs once on mount
 
   // Persist savedTraces to localStorage whenever it changes
   useEffect(() => {
-    console.log("[useCalculatorState] savedTraces state updated, persisting to localStorage:", savedTraces);
-    localStorage.setItem('savedTraces', JSON.stringify(savedTraces));
+    if (savedTraces.length > 0) {
+      console.log("[useCalculatorState] 💾 savedTraces state updated, persisting to localStorage:", savedTraces);
+      localStorage.setItem('savedTraces', JSON.stringify(savedTraces));
+    } else {
+      // If savedTraces becomes empty, clear it from localStorage
+      console.log("[useCalculatorState] 🗑️ savedTraces state is empty, clearing from localStorage.");
+      localStorage.removeItem('savedTraces');
+    }
   }, [savedTraces]);
 
   // Persist deletedCustomMaterials to localStorage whenever it changes
   useEffect(() => {
-    console.log("[useCalculatorState] deletedCustomMaterials state updated, persisting to localStorage:", deletedCustomMaterials);
-    localStorage.setItem('deletedCustomMaterials', JSON.stringify(deletedCustomMaterials));
+    if (deletedCustomMaterials.length > 0) {
+      console.log("[useCalculatorState] 💾 deletedCustomMaterials state updated, persisting to localStorage:", deletedCustomMaterials);
+      localStorage.setItem('deletedCustomMaterials', JSON.stringify(deletedCustomMaterials));
+    } else {
+      console.log("[useCalculatorState] 🗑️ deletedCustomMaterials state is empty, clearing from localStorage.");
+      localStorage.removeItem('deletedCustomMaterials');
+    }
   }, [deletedCustomMaterials]);
 
   // Main Calculation Function
