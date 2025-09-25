@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, XCircle, SquarePlus, Trash2 } from "lucide-react"; // Import Trash2
+import { PlusSquare, Pencil, Circle, XCircle, SquarePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -11,7 +11,7 @@ interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onAddMaterial: (material: Material) => void;
-  onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void; // Renomeado para clareza
+  onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
 }
@@ -51,8 +51,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   };
 
   const handleMaterialClick = (material: Material) => {
-    // This function now only handles adding/removing from the *active* list
-    // It uses the `onAddMaterial` prop which is mapped to a different function in CalculatorPage
     onAddMaterial(material);
   };
 
@@ -105,7 +103,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
                       onClick={() => onDeleteCustomMaterial(material.id, material.type)}
                       title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <XCircle className="h-3 w-3" />
                     </Button>
                   )}
                 </div>

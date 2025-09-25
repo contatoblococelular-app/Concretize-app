@@ -2,7 +2,7 @@ import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { SquarePlus, Pencil, Circle, Trash2 } from "lucide-react";
+import { SquarePlus, Pencil, Circle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Material } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons"; // Ensure this import is correct
@@ -87,7 +87,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
             <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
             <div className="flex items-center ml-2 w-[50px]">
               <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => onOpenEditMaterialModal(item)} />
-              <Trash2
+              <XCircle
                 className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80"
                 onClick={() => onRemoveItem(item.id, item.type)}
                 title="Remover da lista de cálculo"
