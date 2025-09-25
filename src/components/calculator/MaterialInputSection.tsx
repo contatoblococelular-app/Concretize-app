@@ -13,7 +13,7 @@ interface MaterialInputSectionProps {
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
   onRemoveItem: (id: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
-  // onAddCustomMaterial: (type: Material['type']) => void; // Removed
+  onAddCustomMaterial: (type: Material['type']) => void; // Re-adicionado
   type: Material['type'];
 }
 
@@ -23,7 +23,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
   onMaterialValueChange,
   onRemoveItem,
   onOpenEditMaterialModal,
-  // onAddCustomMaterial, // Removed
+  onAddCustomMaterial, // Re-adicionado
   type,
 }) => {
   const renderFunctionIcons = (functionDescriptions?: string[]) => {
@@ -51,10 +51,9 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
       <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
         <span>{title}</span>
-        {/* Botão "Adicionar Personalizado" removido, pois a adição será feita pelo MaterialWall */}
-        {/* <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterial(type)}>
+        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterial(type)}>
           <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Personalizado
-        </Button> */}
+        </Button>
       </div>
 
       <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
