@@ -6,11 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Redo, FileText, Plus, X, Save, Pencil } from "lucide-react"; // Importando Pencil
+import { Redo, FileText, Plus, X, Save, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
-import MaterialWall from "@/components/MaterialWall"; // Import MaterialWall
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import default materials
-import { Material, SavedTrace } from "@/types/materials"; // Import interfaces
+import MaterialWall from "@/components/MaterialWall";
+import { allDefaultMaterials } from "@/data/defaultMaterials";
+import { defaultFunctions } from "@/data/defaultFunctions"; // Import default functions
+import { Material, SavedTrace } from "@/types/materials";
 
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) => 
@@ -46,6 +47,11 @@ const CalculatorPage: React.FC = () => {
   const [resumoPropGesso, setResumoPropGesso] = useState<string>("0.00");
   const [resumoPropFilito, setResumoPropFilito] = useState<string>("0.00");
   const [totalTraceCost, setTotalTraceCost] = useState<number>(0); // New state for total cost
+
+  // State for available functions and adding new ones
+  const [availableFunctions, setAvailableFunctions] = useState<string[]>(defaultFunctions);
+  const [isAddFunctionModalOpen, setIsAddFunctionModalOpen] = useState<boolean>(false);
+  const [newFunctionInput, setNewFunctionInput] = useState<string>("");
 
   // Modal State for adding *custom* materials (re-introducing this for custom materials)
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
@@ -444,6 +450,19 @@ const CalculatorPage: React.FC = () => {
     setIsEditMaterialModalOpen(false);
     setEditingMaterial(null);
     setEditingMaterialSource(null);
+  };
+
+  const handleAddFunction = () => {
+    if (!newFunctionInput.trim()) {
+      alert('Por favor, insira um nome para a função.');
+      return;
+    }
+    const normalizedNewFunction = newFunctionInput.trim();
+    if (!availableFunctions.includes(normalizedNewFunction)) {
+      setAvailableFunctions(prev => [...prev, normalizedNewFunction]);
+    }
+    setNewFunctionInput("");
+    setIsAddFunctionModalOpen(false);
   };
 
 
@@ -1143,13 +1162,21 @@ const CalculatorPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="newCustomItemFunctionDescription" className="text-right">Função</Label>
-              <Input
-                id="newCustomItemFunctionDescription"
-                value={newCustomItemFunctionDescription}
-                onChange={(e) => setNewCustomItemFunctionDescription(e.target.value)}
-                placeholder="Ex: Acelerador de Pega"
-                className="col-span-3"
-              />
+              <div className="col-span-3 flex items-center gap-2">
+                <Select value={newCustomItemFunctionDescription} onValueChange={setNewCustomItemFunctionDescription}>
+                  <SelectTrigger className="flex-1">
+                    <SelectValue placeholder="Selecione a função" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableFunctions.map(func => (
+                      <SelectItem key={func} value={func}>{func}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="newCustomItemTraceQuantity" className="text-right">Quant. Traço</Label>
@@ -1269,13 +1296,21 @@ const CalculatorPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="editMaterialFunctionDescription" className="text-right">Função</Label>
-              <Input
-                id="editMaterialFunctionDescription"
-                value={editMaterialFunctionDescription}
-                onChange={(e) => setEditMaterialFunctionDescription(e.target.value)}
-                placeholder="Ex: Acelerador de Pega"
-                className="col-span-3"
-              />
+              <div className="col-span-3 flex items-center gap-2">
+                <Select value={editMaterialFunctionDescription} onValueChange={setEditMaterialFunctionDescription}>
+                  <SelectTrigger className="flex-1">
+                    <SelectValue placeholder="Selecione a função" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableFunctions.map(func => (
+                      <SelectItem key={func} value={func}>{func}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" size="icon" onClick={() => setIsAddFunctionModalOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="editMaterialTraceQuantity" className="text-right">Quant. Traço</Label>
@@ -1361,6 +1396,35 @@ const CalculatorPage: React.FC = () => {
             </Button>
             <AppButton onClick={saveEditedMaterial}>
               Salvar Alterações
+            </AppButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para adicionar nova função */}
+      <Dialog open={isAddFunctionModalOpen} onOpenChange={setIsAddFunctionModalOpen}>
+        <DialogContent className="w-[90%] max-w-sm p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-medium text-primary">Adicionar Nova Função</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="newFunctionInput" className="text-right">Nome da Função</Label>
+              <Input
+                id="newFunctionInput"
+                value={newFunctionInput}
+                onChange={(e) => setNewFunctionInput(e.target.value)}
+                placeholder="Ex: Impermeabilizante"
+                className="col-span-3"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAddFunctionModalOpen(false)}>
+              Cancelar
+            </Button>
+            <AppButton onClick={handleAddFunction}>
+              Adicionar Função
             </AppButton>
           </DialogFooter>
         </DialogContent>
