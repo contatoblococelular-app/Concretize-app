@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, XCircle, SquarePlus } from "lucide-react"; // Import SquarePlus
+import { PlusSquare, Pencil, Circle, XCircle, SquarePlus, Trash2 } from "lucide-react"; // Import Trash2
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -11,18 +11,18 @@ interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onAddMaterial: (material: Material) => void;
-  onRemoveMaterial: (materialId: string, type: Material['type']) => void;
+  onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void; // Renomeado para clareza
   onOpenEditMaterialModal: (material: Material) => void;
-  onAddCustomMaterial: (type: Material['type']) => void; // Nova prop para adicionar material personalizado
+  onAddCustomMaterial: (type: Material['type']) => void;
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
   allUserCustomMaterials,
   activeMaterialIds,
   onAddMaterial,
-  onRemoveMaterial,
+  onDeleteCustomMaterial,
   onOpenEditMaterialModal,
-  onAddCustomMaterial, // Recebendo a nova prop
+  onAddCustomMaterial,
 }) => {
   const availableMaterials = React.useMemo(() => {
     const activeCustom = allUserCustomMaterials.filter(m => !m.is_deleted);
@@ -51,18 +51,16 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   };
 
   const handleMaterialClick = (material: Material) => {
-    if (activeMaterialIds.has(material.id)) {
-      onRemoveMaterial(material.id, material.type);
-    } else {
-      onAddMaterial(material);
-    }
+    // This function now only handles adding/removing from the *active* list
+    // It uses the `onAddMaterial` prop which is mapped to a different function in CalculatorPage
+    onAddMaterial(material);
   };
 
   return (
     <Card className="bg-card rounded-lg shadow-md p-4 border border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <CardTitle className="text-lg font-semibold text-primary">Todos os Materiais Disponíveis</CardTitle>
-        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}> {/* Botão para adicionar novo material personalizado */}
+        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
           <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Novo Material
         </Button>
       </CardHeader>
@@ -89,15 +87,28 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
                   </div>
                   {isAddedToCalculator ? <XCircle className="h-4 w-4" /> : <PlusSquare className="h-4 w-4" />}
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-accent text-foreground hover:bg-accent/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  onClick={() => onOpenEditMaterialModal(material)}
-                  title={`Editar ${material.name}`}
-                >
-                  <Pencil className="h-3 w-3" />
-                </Button>
+                <div className="absolute -top-2 -right-2 h-6 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 rounded-full bg-accent text-foreground hover:bg-accent/80"
+                    onClick={() => onOpenEditMaterialModal(material)}
+                    title={`Editar ${material.name}`}
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </Button>
+                  {!material.isDefault && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 rounded-full bg-destructive/80 text-white hover:bg-destructive"
+                      onClick={() => onDeleteCustomMaterial(material.id, material.type)}
+                      title={`Excluir ${material.name} da biblioteca`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
               </div>
             );
           })
