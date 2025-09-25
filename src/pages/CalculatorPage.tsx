@@ -103,13 +103,6 @@ const CalculatorPage: React.FC = () => {
           />
         </div>
 
-        {/* Seção de Materiais Excluídos - AGORA AQUI */}
-        <DeletedMaterialsSection
-          deletedMaterials={deletedCustomMaterials}
-          onRestoreMaterial={restoreCustomItem}
-          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-        />
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
           {/* Coluna Esquerda: Materiais Básicos e Agregados */}
           <div className="flex flex-col gap-6">
@@ -147,6 +140,13 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
         </div>
+
+        {/* Seção de Materiais Excluídos - AGORA AQUI, ACIMA DOS RESULTADOS */}
+        <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
+          onRestoreMaterial={restoreCustomItem}
+          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+        />
 
         {/* Seção de resultados do cálculo e o botão PDF */}
         <div className="mt-8">
