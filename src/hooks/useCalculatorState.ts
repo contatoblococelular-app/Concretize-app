@@ -192,44 +192,53 @@ export const useCalculatorState = () => {
 
     let currentTotalCost = 0;
 
-    setBasicMaterials(prev => prev.map(item => {
-      const propPercent = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-      currentTotalCost += cost;
-      return { ...item, proportion: propPercent, calculatedCost: cost };
-    }));
+    setBasicMaterials(prev => {
+      const currentList = Array.isArray(prev) ? prev : []; // Ensure it's an array
+      return currentList.map(item => {
+        const propPercent = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+        currentTotalCost += cost;
+        return { ...item, proportion: propPercent, calculatedCost: cost };
+      });
+    });
 
-    setAggregates(prev => prev.map(item => {
-      let propText = '';
-      if (item.traceUnit === 'L') {
-        propText = formSizeVal !== 0 ? (item.traceQuantity / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
-      } else if (item.traceUnit === 'g') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-      } else if (item.traceUnit === 'ml') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-      } else {
-        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      }
-      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-      currentTotalCost += cost;
-      return { ...item, proportion: propText, calculatedCost: cost };
-    }));
+    setAggregates(prev => {
+      const currentList = Array.isArray(prev) ? prev : []; // Ensure it's an array
+      return currentList.map(item => {
+        let propText = '';
+        if (item.traceUnit === 'L') {
+          propText = formSizeVal !== 0 ? (item.traceQuantity / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
+        } else if (item.traceUnit === 'g') {
+          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
+        } else if (item.traceUnit === 'ml') {
+          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
+        } else {
+          propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+        }
+        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+        currentTotalCost += cost;
+        return { ...item, proportion: propText, calculatedCost: cost };
+      });
+    });
 
-    setAdditives(prev => prev.map(item => {
-      let propText = '';
-      if (item.traceUnit === 'g') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-      } else if (item.traceUnit === 'ml') {
-        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-      } else if (item.traceUnit === 'L') {
-        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
-      } else {
-        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      }
-      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
-      currentTotalCost += cost;
-      return { ...item, proportion: propText, calculatedCost: cost };
-    }));
+    setAdditives(prev => {
+      const currentList = Array.isArray(prev) ? prev : []; // Ensure it's an array
+      return currentList.map(item => {
+        let propText = '';
+        if (item.traceUnit === 'g') {
+          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
+        } else if (item.traceUnit === 'ml') {
+          propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
+        } else if (item.traceUnit === 'L') {
+          propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
+        } else {
+          propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+        }
+        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+        currentTotalCost += cost;
+        return { ...item, proportion: propText, calculatedCost: cost };
+      });
+    });
 
     setTotalTraceCost(currentTotalCost);
 

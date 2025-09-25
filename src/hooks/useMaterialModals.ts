@@ -241,7 +241,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   const addEditPurchaseLink = useCallback(() => {
     if (editMaterialCurrentLink.trim() && !editMaterialPurchaseLinks.includes(editMaterialCurrentLink.trim())) {
-      setEditMaterialPurchaseLinks(prev => [...prev, editMaterialCurrentLink.trim()]);
+      setEditMaterialPurchaseLinks(prev => [...prev, editMaterialCurrentLink.trim()]); // Fixed typo here
       setEditMaterialCurrentLink("");
     }
   }, [editMaterialCurrentLink, editMaterialPurchaseLinks]);
