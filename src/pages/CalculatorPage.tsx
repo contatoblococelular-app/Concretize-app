@@ -10,7 +10,7 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import MaterialWall from "@/components/calculator/MaterialWall"; // Importando MaterialWall
+import MaterialWall from "@/components/calculator/MaterialWall";
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -36,11 +36,11 @@ const CalculatorPage: React.FC = () => {
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
-    allUserCustomMaterials, // Necessário para o MaterialWall
+    allUserCustomMaterials,
   } = calculatorState;
 
   const {
-    handleAddMaterial, // Necessário para o MaterialWall
+    handleAddMaterial,
     removeItem,
     handleMaterialValueChange,
     restoreCustomItem,
@@ -110,7 +110,7 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onAddMaterial={handleAddMaterial}
-            onRemoveMaterial={removeItem} {/* Passando removeItem aqui */}
+            onRemoveMaterial={removeItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
           />
