@@ -90,7 +90,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
               <Trash2
                 className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80"
                 onClick={() => onRemoveItem(item.id, item.type)}
-                title={item.isDefault ? "Remover da lista de cálculo" : "Desativar material da biblioteca"}
+                title="Remover da lista de cálculo"
               />
             </div>
           </div>

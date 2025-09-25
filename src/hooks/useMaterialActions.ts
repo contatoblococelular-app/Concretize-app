@@ -99,30 +99,32 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives, restoreCustomItem]);
 
   const removeItemFromActiveList = useCallback((idToRemove: string, type: Material['type']) => {
-    console.log(`[removeItemFromActiveList] Removendo ${idToRemove} da lista ativa.`);
+    const item = [...basicMaterials, ...aggregates, ...additives].find(i => i.id === idToRemove);
     if (type === 'materiaisBasicos') setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
     else if (type === 'agregados') setAggregates(prev => prev.filter(item => item.id !== idToRemove));
     else if (type === 'aditivos') setAdditives(prev => prev.filter(item => item.id !== idToRemove));
-    toast.info("Material removido da lista ativa.");
-  }, [setBasicMaterials, setAggregates, setAdditives]);
+    toast.info(`"${item?.name}" removido da lista de cálculo.`);
+  }, [basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives]);
 
-  const softDeleteAndRemoveActiveItem = useCallback(async (idToRemove: string, type: Material['type']) => {
-    const itemToRemove = [...basicMaterials, ...aggregates, ...additives].find(item => item.id === idToRemove);
-    if (!itemToRemove) return;
-    if (!itemToRemove.isDefault && !userId) {
+  const softDeleteCustomItem = useCallback(async (idToRemove: string, type: Material['type']) => {
+    if (!userId) {
       toast.error("Você precisa estar logado para remover materiais personalizados.");
       return;
     }
-    if (!itemToRemove.isDefault) {
-      const updatedMaterial = { ...(itemToRemove as CustomMaterial), is_deleted: true, updated_at: new Date().toISOString() };
-      setAllUserCustomMaterials(prev => prev.map(m => m.id === idToRemove ? updatedMaterial : m));
-      await saveCustomMaterialToSupabase(updatedMaterial);
-      toast.info(`Material "${itemToRemove.name}" desativado.`);
-    } else {
-      toast.info(`Material "${itemToRemove.name}" removido da lista ativa.`);
+    const itemToRemove = allUserCustomMaterials.find(item => item.id === idToRemove);
+    if (!itemToRemove || itemToRemove.isDefault) {
+      toast.error("Apenas materiais personalizados podem ser desativados da biblioteca.");
+      return;
     }
+
+    const updatedMaterial = { ...itemToRemove, is_deleted: true, updated_at: new Date().toISOString() };
+    setAllUserCustomMaterials(prev => prev.map(m => m.id === idToRemove ? updatedMaterial : m));
+    await saveCustomMaterialToSupabase(updatedMaterial);
+    toast.info(`Material "${itemToRemove.name}" desativado da biblioteca.`);
+    
+    // Also remove it from the active list if it's there
     removeItemFromActiveList(idToRemove, type);
-  }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, removeItemFromActiveList]);
+  }, [userId, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, removeItemFromActiveList]);
 
   const permanentlyDeleteCustomItem = useCallback(async (idToRemove: string) => {
     if (!userId) {
@@ -188,7 +190,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   return {
     handleAddMaterial,
     removeItemFromActiveList,
-    softDeleteAndRemoveActiveItem,
+    softDeleteCustomItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
     handleMaterialValueChange,

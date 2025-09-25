@@ -42,9 +42,7 @@ const CalculatorPage: React.FC = () => {
   const {
     handleAddMaterial,
     removeItemFromActiveList,
-    softDeleteAndRemoveActiveItem,
-    restoreCustomItem,
-    permanentlyDeleteCustomItem,
+    softDeleteCustomItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -111,7 +109,7 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onAddMaterial={handleAddMaterial}
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem}
+            onDeleteCustomMaterial={softDeleteCustomItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
           />
@@ -124,7 +122,7 @@ const CalculatorPage: React.FC = () => {
               title="Materiais Básicos"
               materials={basicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={softDeleteAndRemoveActiveItem}
+              onRemoveItem={removeItemFromActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="materiaisBasicos"
@@ -134,7 +132,7 @@ const CalculatorPage: React.FC = () => {
               title="Agregados"
               materials={aggregates}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={softDeleteAndRemoveActiveItem}
+              onRemoveItem={removeItemFromActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="agregados"
@@ -147,7 +145,7 @@ const CalculatorPage: React.FC = () => {
               title="Aditivos"
               materials={additives}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={softDeleteAndRemoveActiveItem}
+              onRemoveItem={removeItemFromActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="aditivos"
@@ -177,7 +175,7 @@ const CalculatorPage: React.FC = () => {
         </footer>
       </div>
 
-      <MaterialModals modalState={materialModals} calculatorState={calculatorState} />
+      <MaterialModals modalState={materialModals} calculatorState={calculatorState} materialActions={materialActions} />
     </div>
   );
 };

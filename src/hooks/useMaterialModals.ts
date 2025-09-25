@@ -297,6 +297,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
     // Edit Material Modal
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
+    editingMaterial,
     editMaterialName, setEditMaterialName,
     editMaterialTraceQuantity, setEditMaterialTraceQuantity,
     editMaterialTraceUnit, setEditMaterialTraceUnit,

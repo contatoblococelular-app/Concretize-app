@@ -17,7 +17,7 @@ const MaterialManagerPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
   const { dataLoading, availableFunctions, allUserCustomMaterials, fetchUserData } = calculatorState; // Added fetchUserData
-  const { removeItem, restoreCustomItem, permanentlyDeleteCustomItem } = materialActions;
+  const { softDeleteCustomItem, restoreCustomItem, permanentlyDeleteCustomItem } = materialActions;
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 
   // Combine default materials and user's custom materials for the table
@@ -75,7 +75,7 @@ const MaterialManagerPage: React.FC = () => {
         <MaterialTable
           allMaterials={combinedMaterials}
           onEdit={openEditMaterialModal}
-          onRemove={removeItem}
+          onRemove={softDeleteCustomItem}
           onRestore={restoreCustomItem}
           onPermanentlyDelete={permanentlyDeleteCustomItem}
         />
@@ -88,7 +88,7 @@ const MaterialManagerPage: React.FC = () => {
         </footer>
       </div>
 
-      <MaterialModals modalState={materialModals} calculatorState={calculatorState} />
+      <MaterialModals modalState={materialModals} calculatorState={calculatorState} materialActions={materialActions} />
     </div>
   );
 };

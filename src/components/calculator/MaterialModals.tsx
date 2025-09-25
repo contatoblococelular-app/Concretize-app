@@ -11,19 +11,21 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
-import { Plus, X, CheckCircle, Settings, Link as LinkIcon } from "lucide-react";
+import { Plus, X, CheckCircle, Settings, Link as LinkIcon, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Material } from "@/types/materials";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import { useCalculatorState } from "@/hooks/useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useMaterialActions } from "@/hooks/useMaterialActions";
 
 interface MaterialModalsProps {
   modalState: ReturnType<typeof useMaterialModals>;
   calculatorState: ReturnType<typeof useCalculatorState>;
+  materialActions: ReturnType<typeof useMaterialActions>;
 }
 
-const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorState }) => {
+const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorState, materialActions }) => {
   const { availableFunctions } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
@@ -46,6 +48,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     removeNewCustomPurchaseLink,
 
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
+    editingMaterial,
     editMaterialName, setEditMaterialName,
     editMaterialTraceQuantity, setEditMaterialTraceQuantity,
     editMaterialTraceUnit, setEditMaterialTraceUnit,
@@ -68,6 +71,15 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
     newFunctionInput, setNewFunctionInput,
     handleAddFunction,
   } = modalState;
+
+  const { permanentlyDeleteCustomItem } = materialActions;
+
+  const handlePermanentDelete = () => {
+    if (editingMaterial) {
+      permanentlyDeleteCustomItem(editingMaterial.id);
+      setIsEditMaterialModalOpen(false); // Close modal
+    }
+  };
 
   return (
     <>
@@ -433,13 +445,22 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
               </Select>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditMaterialModalOpen(false)}>
-              Cancelar
-            </Button>
-            <AppButton onClick={saveEditedMaterialHandler}>
-              Salvar Alterações
-            </AppButton>
+          <DialogFooter className="flex w-full items-center justify-between pt-4">
+            <div>
+              {editingMaterial && !editingMaterial.isDefault && (
+                <Button variant="destructive" onClick={handlePermanentDelete}>
+                  <Trash2 className="mr-2 h-4 w-4" /> Excluir Permanentemente
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setIsEditMaterialModalOpen(false)}>
+                Cancelar
+              </Button>
+              <AppButton onClick={saveEditedMaterialHandler}>
+                Salvar Alterações
+              </AppButton>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

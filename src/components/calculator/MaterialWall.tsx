@@ -103,7 +103,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
                       size="icon"
                       className="h-6 w-6 rounded-full bg-destructive/80 text-white hover:bg-destructive"
                       onClick={() => onDeleteCustomMaterial(material.id, material.type)}
-                      title={`Excluir ${material.name} da biblioteca`}
+                      title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
