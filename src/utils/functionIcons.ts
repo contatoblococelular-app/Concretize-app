@@ -1,4 +1,4 @@
-import { LucideIcon, Leaf, ShieldCheck, Thermometer, Gauge, Flame, DollarSign, Droplet, Sparkles, Blend, FlaskConical, HardHat, Scale, Lightbulb, Zap, Snowflake, Waves, Shrink, Expand } from "lucide-react";
+import { LucideIcon, Leaf, ShieldCheck, Thermometer, Gauge, Flame, DollarSign, Droplet, Sparkles, Blend, FlaskConical, HardHat, Scale, Lightbulb, Zap, Snowflake, Waves, Shrink, Expand, Water } from "lucide-react";
 
 interface FunctionIconData {
   icon: LucideIcon;
@@ -29,4 +29,5 @@ export const functionIconMap: FunctionIconMap = {
   'Impermeabilizante': { icon: ShieldCheck, colorClass: 'text-sky-600' },
   'Redutor de Retração': { icon: Gauge, colorClass: 'text-fuchsia-600' },
   'Melhorador de Resistência': { icon: DollarSign, colorClass: 'text-emerald-600' }, // Reutilizando DollarSign
+  'Solvente': { icon: Water, colorClass: 'text-blue-500' }, // Novo ícone para Solvente (Água)
 };
