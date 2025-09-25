@@ -59,31 +59,6 @@ interface CalculatorContextType {
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
-// Helper function to get initial materials from the default list
-const getInitialMaterials = (type: Material['type'], customMaterials: CustomMaterial[] = []) => {
-  const customMaterialMap = new Map(customMaterials.map(m => [m.id, m]));
-  const deletedIds = new Set(customMaterials.filter(m => m.is_deleted).map(m => m.id));
-
-  let materials = allDefaultMaterials
-    .filter(m => m.type === type && !deletedIds.has(m.id)) // Exclude deleted defaults
-    .map(defaultMaterial => {
-      // If user has a custom version, use it, otherwise use default
-      return customMaterialMap.has(defaultMaterial.id) && !customMaterialMap.get(defaultMaterial.id)!.is_deleted
-        ? { ...customMaterialMap.get(defaultMaterial.id)!, isDefault: false }
-        : defaultMaterial;
-    });
-
-  // Add custom materials that are not overrides of defaults
-  const newCustomMaterials = customMaterials.filter(m => !m.is_deleted && !allDefaultMaterials.some(dm => dm.id === m.id));
-  
-  // Filter out Filito from the initial active list for basic materials
-  if (type === 'materiaisBasicos') {
-    materials = materials.filter(m => m.id !== 'filito');
-  }
-
-  return [...materials, ...newCustomMaterials].map(m => ({ ...m, calculatedCost: 0 }));
-};
-
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id;
@@ -148,9 +123,9 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       setAllUserCustomMaterials([]);
     }
 
-    setBasicMaterials(getInitialMaterials('materiaisBasicos', userCustomMaterials));
-    setAggregates(getInitialMaterials('agregados', userCustomMaterials));
-    setAdditives(getInitialMaterials('aditivos', userCustomMaterials));
+    setBasicMaterials([]);
+    setAggregates([]);
+    setAdditives([]);
     setSavedTraces(userSavedTraces);
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);

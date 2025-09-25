@@ -27,20 +27,16 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     deleteTraceFromSupabase, // Importar função de deletar traço do useCalculatorState
   } = calculatorState;
 
-  // Helper to get initial materials from the default list
-  const getInitialMaterials = (type: Material['type']) =>
-    allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
-
   // Reset Function
   const resetForm = useCallback(() => {
     console.log("[useTraceManagement] 🔄 Resetting form...");
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
-    setBasicMaterials(getInitialMaterials('materiaisBasicos').filter(m => m.id !== 'filito').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAggregates(getInitialMaterials('agregados').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m.isDefault ? m : { ...m, isDefault: false }, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    toast.info("Formulário resetado para valores padrão.");
+    setBasicMaterials([]);
+    setAggregates([]);
+    setAdditives([]);
+    toast.info("Formulário resetado.");
     console.log("[useTraceManagement] ✅ Form reset complete.");
   }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
 
