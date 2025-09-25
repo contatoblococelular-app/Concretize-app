@@ -4,6 +4,7 @@ import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { Material } from "@/types/materials";
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // Import DeletedMaterialsSection
 
 interface MaterialEditorProps {
   calculatorState: ReturnType<typeof useCalculatorState>;
@@ -19,6 +20,7 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
   const {
     allUserCustomMaterials,
     activeMaterialIds,
+    deletedCustomMaterials, // Get deleted materials from calculatorState
   } = calculatorState;
 
   const {
@@ -41,12 +43,9 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
   const getDefaultMaterialsByType = (type: Material['type']) =>
     allDefaultMaterials.filter(m => m.type === type);
 
-  // Filter active and deleted custom materials
+  // Filter active custom materials
   const getActiveCustomMaterialsByType = (type: Material['type']) =>
     allUserCustomMaterials.filter(m => m.type === type && !m.is_deleted);
-
-  const getDeletedCustomMaterialsByType = (type: Material['type']) =>
-    allUserCustomMaterials.filter(m => m.type === type && m.is_deleted);
 
   return (
     <div className="grid grid-cols-1 gap-8">
@@ -55,12 +54,9 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         type="materiaisBasicos"
         defaultMaterials={getDefaultMaterialsByType('materiaisBasicos')}
         activeCustomMaterials={getActiveCustomMaterialsByType('materiaisBasicos')}
-        deletedCustomMaterials={getDeletedCustomMaterialsByType('materiaisBasicos')}
         activeMaterialIds={activeMaterialIds}
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
-        onRestoreMaterial={restoreCustomItem}
-        onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
       />
 
@@ -69,12 +65,9 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         type="agregados"
         defaultMaterials={getDefaultMaterialsByType('agregados')}
         activeCustomMaterials={getActiveCustomMaterialsByType('agregados')}
-        deletedCustomMaterials={getDeletedCustomMaterialsByType('agregados')}
         activeMaterialIds={activeMaterialIds}
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
-        onRestoreMaterial={restoreCustomItem}
-        onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
         onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
       />
 
@@ -83,13 +76,17 @@ const MaterialEditor: React.FC<MaterialEditorProps> = ({
         type="aditivos"
         defaultMaterials={getDefaultMaterialsByType('aditivos')}
         activeCustomMaterials={getActiveCustomMaterialsByType('aditivos')}
-        deletedCustomMaterials={getDeletedCustomMaterialsByType('aditivos')}
         activeMaterialIds={activeMaterialIds}
         onAddMaterial={handleAddMaterial}
         onEditMaterial={openEditMaterialModal}
+        onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
+      />
+
+      {/* Seção de Materiais Excluídos - Agora separada e abaixo das categorias */}
+      <DeletedMaterialsSection
+        deletedMaterials={deletedCustomMaterials}
         onRestoreMaterial={restoreCustomItem}
         onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-        onAddCustomMaterialToCategory={handleAddCustomMaterialToCategory}
       />
     </div>
   );

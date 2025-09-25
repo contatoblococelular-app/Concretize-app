@@ -10,12 +10,9 @@ interface MaterialCategorySectionProps {
   type: Material['type'];
   defaultMaterials: Material[];
   activeCustomMaterials: Material[];
-  deletedCustomMaterials: Material[];
   activeMaterialIds: Set<string>;
   onAddMaterial: (material: Material) => void;
   onEditMaterial: (material: Material) => void;
-  onRestoreMaterial: (materialId: string) => void;
-  onPermanentlyDeleteMaterial: (materialId: string) => void;
   onAddCustomMaterialToCategory: (type: Material['type']) => void;
 }
 
@@ -24,12 +21,9 @@ const MaterialCategorySection: React.FC<MaterialCategorySectionProps> = ({
   type,
   defaultMaterials,
   activeCustomMaterials,
-  deletedCustomMaterials,
   activeMaterialIds,
   onAddMaterial,
   onEditMaterial,
-  onRestoreMaterial,
-  onPermanentlyDeleteMaterial,
   onAddCustomMaterialToCategory,
 }) => {
   return (
@@ -74,28 +68,6 @@ const MaterialCategorySection: React.FC<MaterialCategorySectionProps> = ({
                 onEdit={onEditMaterial}
                 isAdded={activeMaterialIds.has(material.id)}
                 isDefault={false}
-              />
-            ))
-          )}
-        </div>
-
-        {/* Materiais Excluídos */}
-        <h4 className="text-lg font-medium text-foreground mb-3 mt-8 border-b pb-2">Materiais Excluídos</h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {deletedCustomMaterials.length === 0 ? (
-            <p className="text-muted-foreground col-span-full">Nenhum material excluído nesta categoria.</p>
-          ) : (
-            deletedCustomMaterials.map((material) => (
-              <MaterialCard
-                key={material.id}
-                material={material}
-                onAdd={onAddMaterial}
-                onEdit={onEditMaterial}
-                isAdded={activeMaterialIds.has(material.id)}
-                isDefault={false}
-                isDeletedCustom={true}
-                onRestore={onRestoreMaterial}
-                onPermanentlyDelete={onPermanentlyDeleteMaterial}
               />
             ))
           )}
