@@ -10,7 +10,8 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import MaterialWall from "@/components/MaterialWall";
+// import MaterialWall from "@/components/MaterialWall"; // Removed MaterialWall
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection"; // New: Import DeletedMaterialsSection
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -26,17 +27,12 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     basicMaterials,
-    calVirgemProp, setCalVirgemProp,
-    calVirgemKg,
-    calVirgemProportionDisplay,
-    calVirgemCalculatedCost,
     aggregates,
     additives,
     deletedCustomMaterials,
     availableFunctions,
     activeMaterialIds,
-    displayableDefaultMaterials,
-    calVirgemMaterial,
+    // displayableDefaultMaterials, // Removed as MaterialWall is removed
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
@@ -45,12 +41,12 @@ const CalculatorPage: React.FC = () => {
   } = calculatorState;
 
   const {
-    handleAddMaterial,
+    handleAddMaterial, // Still used internally by restoreCustomItem
     removeItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
-    hideDefaultMaterial,
-    restoreDefaultMaterial,
+    // hideDefaultMaterial, // Removed as MaterialWall is removed
+    // restoreDefaultMaterial, // Removed as MaterialWall is removed
     handleMaterialValueChange,
   } = materialActions;
 
@@ -98,12 +94,6 @@ const CalculatorPage: React.FC = () => {
             <MaterialInputSection
               title="Materiais Básicos"
               materials={basicMaterials}
-              calVirgemMaterial={calVirgemMaterial}
-              calVirgemProp={calVirgemProp}
-              setCalVirgemProp={setCalVirgemProp}
-              calVirgemKg={calVirgemKg}
-              calVirgemCalculatedCost={calVirgemCalculatedCost}
-              calVirgemProportionDisplay={calVirgemProportionDisplay}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -130,38 +120,11 @@ const CalculatorPage: React.FC = () => {
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="aditivos"
             />
-
-            {deletedCustomMaterials.length > 0 && (
-              <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-                <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
-                  <span>Materiais Personalizados Excluídos</span>
-                </div>
-                <div className="space-y-1">
-                  {deletedCustomMaterials.map(item => (
-                    <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
-                      <span className="w-[180px] text-sm text-muted-foreground line-through pl-2">{item.name}</span>
-                      <div className="flex space-x-2">
-                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreCustomItem(item.id)}>
-                          <Redo className="h-3 w-3 mr-1 inline-block" /> Restaurar
-                        </Button>
-                        <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteCustomItem(item.id)}>
-                          <X className="h-3 w-3 mr-1 inline-block" /> Excluir
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="flex flex-col gap-6">
             <CalculationResultsSection
               basicMaterials={basicMaterials}
-              calVirgemMaterial={calVirgemMaterial}
-              calVirgemKg={calVirgemKg}
-              calVirgemProportionDisplay={calVirgemProportionDisplay}
-              calVirgemCalculatedCost={calVirgemCalculatedCost}
               aggregates={aggregates}
               additives={additives}
               resumoPropAreia={resumoPropAreia}
@@ -178,7 +141,8 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        <MaterialWall
+        {/* Removed MaterialWall */}
+        {/* <MaterialWall
           availableMaterials={displayableDefaultMaterials}
           deletedCustomMaterials={deletedCustomMaterials}
           onAddMaterial={handleAddMaterial}
@@ -188,6 +152,13 @@ const CalculatorPage: React.FC = () => {
           onHideDefaultMaterial={hideDefaultMaterial}
           onRestoreDefaultMaterial={restoreDefaultMaterial}
           onPermanentlyDeleteCustomMaterial={permanentlyDeleteCustomItem}
+        /> */}
+
+        <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
+          onRestoreMaterial={restoreCustomItem}
+          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+          onEditMaterial={openEditMaterialModal}
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />

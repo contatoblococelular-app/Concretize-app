@@ -10,12 +10,6 @@ import { functionIconMap } from "@/utils/functionIcons"; // Ensure this import i
 interface MaterialInputSectionProps {
   title: string;
   materials: Material[];
-  calVirgemMaterial?: Material; // Optional for basic materials section
-  calVirgemProp?: number;
-  setCalVirgemProp?: (prop: number) => void;
-  calVirgemKg?: number;
-  calVirgemCalculatedCost?: number;
-  calVirgemProportionDisplay?: string;
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
   onRemoveItem: (id: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
@@ -26,12 +20,6 @@ interface MaterialInputSectionProps {
 const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
   title,
   materials,
-  calVirgemMaterial,
-  calVirgemProp,
-  setCalVirgemProp,
-  calVirgemKg,
-  calVirgemCalculatedCost,
-  calVirgemProportionDisplay,
   onMaterialValueChange,
   onRemoveItem,
   onOpenEditMaterialModal,
@@ -104,26 +92,6 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
             </div>
           </div>
         ))}
-        {type === 'materiaisBasicos' && calVirgemMaterial && setCalVirgemProp && calVirgemProp !== undefined && calVirgemKg !== undefined && calVirgemCalculatedCost !== undefined && calVirgemProportionDisplay !== undefined && (
-          <div className="flex items-center py-1">
-            <div className="w-[80px] text-center">
-              {renderFunctionIcons(calVirgemMaterial.functionDescriptions)}
-            </div>
-            <Label htmlFor="propCalVirgem" className="w-[120px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-            <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[70px] p-1 border border-input rounded-md text-right" />
-            <span className="ml-2 text-sm text-muted-foreground w-[50px]">%</span>
-            <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">{calVirgemKg.toFixed(2)} kg</span>
-            <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-            <div className="flex items-center ml-2 w-[50px]">
-              <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => onOpenEditMaterialModal(calVirgemMaterial)} />
-              <X
-                className={cn("h-4 w-4 text-destructive cursor-pointer", calVirgemProp === 0 ? "opacity-30 cursor-not-allowed" : "hover:text-destructive/80")}
-                onClick={() => setCalVirgemProp(0)}
-                disabled={calVirgemProp === 0}
-              />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

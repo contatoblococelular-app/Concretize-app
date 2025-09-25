@@ -9,7 +9,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
     basicMaterials, aggregates, additives, deletedCustomMaterials,
-    calVirgemMaterial,
+    // calVirgemMaterial, // Removed as Cal Virgem is now a regular material
   } = calculatorState;
 
   const { handleAddMaterial, saveEditedMaterial, generateId } = materialActions;
@@ -102,6 +102,17 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
     handleAddMaterial(newItem);
     setIsCustomMaterialModalOpen(false);
+    // Reset form fields after adding
+    setNewCustomItemName('');
+    setNewCustomItemTraceQuantity(1);
+    setNewCustomItemTraceUnit('kg');
+    setNewCustomItemBaseQuantity(1);
+    setNewCustomItemBaseUnit('kg');
+    setNewCustomItemFullPrice(0);
+    setNewCustomItemDescription('');
+    setNewCustomItemFunctionDescriptions([]);
+    setCurrentNewFunctionSelection("");
+
   }, [newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemType, handleAddMaterial, activeMaterialIds, deletedCustomMaterials, generateId]);
 
   const addFunctionToNewMaterial = useCallback(() => {
@@ -129,15 +140,15 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setEditMaterialType(material.type);
     setCurrentEditFunctionSelection("");
 
-    if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id) || material.id === calVirgemMaterial.id) {
+    if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id)) {
       setEditingMaterialSource('active');
     } else if (deletedCustomMaterials.some(m => m.id === material.id)) {
       setEditingMaterialSource('deletedCustom');
     } else {
-      setEditingMaterialSource('default');
+      setEditingMaterialSource('default'); // This case is for materials from allDefaultMaterials not currently active
     }
     setIsEditMaterialModalOpen(true);
-  }, [basicMaterials, aggregates, additives, deletedCustomMaterials, calVirgemMaterial]);
+  }, [basicMaterials, aggregates, additives, deletedCustomMaterials]);
 
   const saveEditedMaterialHandler = useCallback(() => {
     if (!editingMaterial || !editingMaterialSource) return;

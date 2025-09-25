@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useCalculatorState } from "./useCalculatorState";
 import { Material, SavedTrace } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
 
 export const useTraceManagement = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
@@ -9,14 +10,9 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     projectDate, setProjectDate,
     formSize, setFormSize,
     basicMaterials, setBasicMaterials,
-    calVirgemProp, setCalVirgemProp,
-    calVirgemKg,
-    calVirgemProportionDisplay,
-    calVirgemCalculatedCost,
     aggregates, setAggregates,
     additives, setAdditives,
     deletedCustomMaterials, setDeletedCustomMaterials,
-    hiddenDefaultMaterialIds, setHiddenDefaultMaterialIds,
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
@@ -26,18 +22,20 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     calculateTrace, // Need to call this before PDF generation
   } = calculatorState;
 
+  // Helper to get initial materials from the default list
+  const getInitialMaterials = (type: Material['type']) =>
+    allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
+
   // Reset Function
   const resetForm = useCallback(() => {
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
-    setBasicMaterials(prev => prev.map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setCalVirgemProp(1.64);
-    setAggregates(prev => prev.map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAdditives(prev => prev.map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setBasicMaterials(getInitialMaterials('materiaisBasicos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setAggregates(getInitialMaterials('agregados').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
+    setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
     setDeletedCustomMaterials([]);
-    setHiddenDefaultMaterialIds(new Set());
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setCalVirgemProp, setAggregates, setAdditives, setDeletedCustomMaterials, setHiddenDefaultMaterialIds]);
+  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
 
   const saveTrace = useCallback(() => {
     if (!projectName.trim()) {
@@ -51,7 +49,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       projectDate,
       formSize,
       basicMaterials,
-      calVirgemProp,
+      // calVirgemProp removed
       aggregates,
       additives,
     };
@@ -61,19 +59,18 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     localStorage.setItem('savedTraces', JSON.stringify(updatedTraces));
     alert(`Traço "${projectName}" salvo com sucesso!`);
     resetForm();
-  }, [projectName, projectDate, formSize, basicMaterials, calVirgemProp, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
+  }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
     setProjectName(trace.projectName);
     setProjectDate(trace.projectDate);
     setFormSize(trace.formSize);
     setBasicMaterials(trace.basicMaterials.map(m => ({ ...m, calculatedCost: 0 })));
-    setCalVirgemProp(trace.calVirgemProp);
+    // calVirgemProp removed
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
     setDeletedCustomMaterials([]);
-    setHiddenDefaultMaterialIds(new Set());
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setCalVirgemProp, setAggregates, setAdditives, setDeletedCustomMaterials, setHiddenDefaultMaterialIds]);
+  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
 
   const deleteSavedTrace = useCallback((idToDelete: string) => {
     const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
@@ -93,8 +90,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     // Ensure calculations are up-to-date before generating PDF
     calculateTrace();
 
-    const getMaterialsHTML = (materials: Material[], includeCalVirgem: boolean = false) => {
-      let html = materials.map(item => {
+    const getMaterialsHTML = (materials: Material[]) => {
+      return materials.map(item => {
         const functionDisplayHtml = (item.functionDescriptions || [])
           .map(func => {
             const functionData = functionIconMap[func];
@@ -129,37 +126,6 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           </tr>
         `;
       }).join('');
-
-      if (includeCalVirgem) {
-        const calVirgemFunctionData = functionIconMap['Plasticidade'];
-        let calVirgemHexColor = '#6B7280'; // Default gray
-        if (calVirgemFunctionData) {
-          const tailwindColor = calVirgemFunctionData.colorClass.replace('text-', '');
-          const colorMap: { [key: string]: string } = {
-            'purple-600': '#9333ea', 'gray-600': '#4b5563', 'orange-600': '#ea580c',
-            'green-600': '#16a34a', 'blue-600': '#2563eb', 'lime-600': '#65a30d',
-            'cyan-600': '#06b6d4', 'red-600': '#dc2626', 'yellow-600': '#eab308',
-            'indigo-600': '#4f46e5', 'brown-600': '#8b4513', 'teal-600': '#0d9488',
-            'red-700': '#b91c1c', 'amber-600': '#d97706', 'red-800': '#991b1b',
-            'blue-800': '#1e40af', 'sky-600': '#0284c7', 'fuchsia-600': '#c026d3',
-            'emerald-600': '#059669', 'blue-500': '#3b82f6',
-          };
-          calVirgemHexColor = colorMap[tailwindColor] || calVirgemHexColor;
-        }
-        const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${calVirgemHexColor}; margin-right: 3px; vertical-align: middle;" title="Plasticidade"></span>`;
-
-        html += `
-          <tr>
-            <td>${calVirgemFunctionDisplay}</td>
-            <td>Cal Virgem</td>
-            <td>${calVirgemKg.toFixed(2)}</td>
-            <td>kg</td>
-            <td>${calVirgemProportionDisplay}</td>
-            <td>R$ ${calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</td>
-          </tr>
-        `;
-      }
-      return html;
     };
 
     const printContent = `
@@ -306,7 +272,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
                       </tr>
                   </thead>
                   <tbody>
-                      ${getMaterialsHTML(basicMaterials, true)}
+                      ${getMaterialsHTML(basicMaterials)}
                       <tr>
                           <td></td>
                           <td><strong>Massa Base Total</strong></td>
@@ -377,7 +343,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
-  }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, calVirgemKg, calVirgemProportionDisplay, calVirgemCalculatedCost, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
+  }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
   return {
     resetForm,

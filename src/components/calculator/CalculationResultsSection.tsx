@@ -5,10 +5,6 @@ import { functionIconMap } from "@/utils/functionIcons";
 
 interface CalculationResultsSectionProps {
   basicMaterials: Material[];
-  calVirgemMaterial: Material;
-  calVirgemKg: number;
-  calVirgemProportionDisplay: string;
-  calVirgemCalculatedCost: number;
   aggregates: Material[];
   additives: Material[];
   resumoPropAreia: string;
@@ -19,10 +15,6 @@ interface CalculationResultsSectionProps {
 
 const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
   basicMaterials,
-  calVirgemMaterial,
-  calVirgemKg,
-  calVirgemProportionDisplay,
-  calVirgemCalculatedCost,
   aggregates,
   additives,
   resumoPropAreia,
@@ -71,17 +63,6 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
               </div>
             </div>
           ))}
-          <div className="flex items-center justify-between py-1 text-sm">
-            <div className="flex items-center w-1/2">
-              <div className="w-[60px] text-center">{renderFunctionIcons(calVirgemMaterial.functionDescriptions)}</div>
-              <span className="font-medium pl-2">Cal Virgem:</span>
-            </div>
-            <div className="flex items-center justify-end w-1/2">
-              <span className="font-medium">{calVirgemKg.toFixed(2)} kg</span>
-              <span className="ml-2 text-muted-foreground">({calVirgemProportionDisplay})</span>
-              <span className="ml-2 font-semibold">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-            </div>
-          </div>
         </div>
       </div>
 

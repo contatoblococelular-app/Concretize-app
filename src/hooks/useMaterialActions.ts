@@ -16,8 +16,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setAdditives,
     activeMaterialIds,
     setDeletedCustomMaterials,
-    setHiddenDefaultMaterialIds,
-    // allDefaultMaterials, // No longer needed here, imported directly
+    // setHiddenDefaultMaterialIds, // Removed as MaterialWall is removed
   } = state;
 
   // Add material from MaterialWall or custom material modal
@@ -46,41 +45,40 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   // Remove material from active lists
   const removeItem = useCallback((idToRemove: string, type: Material['type']) => {
+    const updateAndMoveToDeleted = (prevList: Material[], setList: React.Dispatch<React.SetStateAction<Material[]>>) => {
+      const itemToRemove = prevList.find(item => item.id === idToRemove);
+      if (itemToRemove) {
+        setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
+      }
+      setList(prevList.filter(item => item.id !== idToRemove));
+    };
+
     if (type === 'materiaisBasicos') {
       setBasicMaterials(prev => {
-        const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove && !itemToRemove.isDefault) {
-          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
-        }
-        return prev.filter(item => item.id !== idToRemove);
+        updateAndMoveToDeleted(prev, setBasicMaterials);
+        return prev.filter(item => item.id !== idToRemove); // Filter here to ensure immediate update
       });
     } else if (type === 'agregados') {
       setAggregates(prev => {
-        const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove && !itemToRemove.isDefault) {
-          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
-        }
+        updateAndMoveToDeleted(prev, setAggregates);
         return prev.filter(item => item.id !== idToRemove);
       });
     } else if (type === 'aditivos') {
       setAdditives(prev => {
-        const itemToRemove = prev.find(item => item.id === idToRemove);
-        if (itemToRemove && !itemToRemove.isDefault) {
-          setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
-        }
+        updateAndMoveToDeleted(prev, setAdditives);
         return prev.filter(item => item.id !== idToRemove);
       });
     }
   }, [setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
 
-  // Restore custom material
+  // Restore custom material (now also handles default materials removed from active list)
   const restoreCustomItem = useCallback((idToRestore: string) => {
     setDeletedCustomMaterials(prev => {
       const itemToRestore = prev.find(item => item.id === idToRestore);
       if (itemToRestore) {
-        handleAddMaterial(itemToRestore);
+        handleAddMaterial(itemToRestore); // Add back to active list
       }
-      return prev.filter(item => item.id !== idToRestore);
+      return prev.filter(item => item.id !== idToRestore); // Remove from deleted list
     });
   }, [setDeletedCustomMaterials, handleAddMaterial]);
 
@@ -89,19 +87,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setDeletedCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
   }, [setDeletedCustomMaterials]);
 
-  // Hide default material from the wall
-  const hideDefaultMaterial = useCallback((materialId: string) => {
-    setHiddenDefaultMaterialIds(prev => new Set(prev).add(materialId));
-  }, [setHiddenDefaultMaterialIds]);
-
-  // Restore default material to the wall
-  const restoreDefaultMaterial = useCallback((materialId: string) => {
-    setHiddenDefaultMaterialIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(materialId);
-      return newSet;
-    });
-  }, [setHiddenDefaultMaterialIds]);
+  // Removed hideDefaultMaterial and restoreDefaultMaterial as MaterialWall is removed
 
   // Update material value handler
   const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
@@ -161,8 +147,6 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     removeItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
-    hideDefaultMaterial,
-    restoreDefaultMaterial,
     handleMaterialValueChange,
     saveEditedMaterial,
     generateId, // Expose generateId for custom material creation

@@ -8,12 +8,11 @@ import { functionIconMap } from "@/utils/functionIcons";
 
 interface MaterialCardProps {
   material: Material;
-  onAdd: (material: Material) => void;
+  onAdd: (material: Material) => void; // Still needed for restoreCustomItem -> handleAddMaterial
   onEdit: (material: Material) => void;
   isAdded: boolean;
   isDefault: boolean;
   isDeletedCustom?: boolean;
-  onHide?: (materialId: string) => void;
   onRestore?: (materialId: string) => void;
   onPermanentlyDelete?: (materialId: string) => void;
 }
@@ -25,14 +24,13 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
   isAdded, 
   isDefault, 
   isDeletedCustom = false,
-  onHide,
   onRestore,
   onPermanentlyDelete,
 }) => {
   return (
     <Card className={cn(
       "flex flex-col justify-between h-full transition-all duration-200 ease-in-out",
-      isAdded ? "opacity-60 cursor-not-allowed" : "hover:shadow-lg hover:-translate-y-1",
+      isAdded && !isDeletedCustom ? "opacity-60 cursor-not-allowed" : "hover:shadow-lg hover:-translate-y-1",
       isDeletedCustom && "border-dashed border-destructive/50 bg-destructive/5"
     )}>
       <CardHeader>
@@ -101,15 +99,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({
             >
               <Pencil className="mr-2 h-4 w-4" /> Editar
             </Button>
-            {isDefault && onHide && (
-              <Button
-                onClick={() => onHide(material.id)}
-                className="w-full"
-                variant="ghost"
-              >
-                <Trash2 className="mr-2 h-4 w-4" /> Ocultar do Mural
-              </Button>
-            )}
+            {/* onHide button removed as MaterialWall is removed */}
           </>
         )}
       </CardFooter>
