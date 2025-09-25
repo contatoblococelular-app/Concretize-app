@@ -23,7 +23,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, onAdd, isAdded })
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground">
-          Valor Padrão: <span className="font-medium text-foreground">{material.value} {material.unit}</span>
+          Preço por {material.baseQuantity} {material.baseUnit}: <span className="font-medium text-foreground">R$ {material.fullPrice.toFixed(2).replace(".", ",")}</span>
         </p>
       </CardContent>
       <CardFooter>

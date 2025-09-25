@@ -14,7 +14,7 @@ import { Material, SavedTrace } from "@/types/materials"; // Import interfaces
 
 // Helper function to get initial materials from the default list
 const getInitialMaterials = (type: Material['type']) => 
-  allDefaultMaterials.filter(m => m.type === type);
+  allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 })); // Initialize calculatedCost
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -29,6 +29,7 @@ const CalculatorPage: React.FC = () => {
   const [calVirgemProp, setCalVirgemProp] = useState<number>(1.64); // Proportion in %
   const [calVirgemKg, setCalVirgemKg] = useState<number>(0); // Calculated kg for Cal Virgem
   const [calVirgemProportionDisplay, setCalVirgemProportionDisplay] = useState<string>('0.00%');
+  const [calVirgemCalculatedCost, setCalVirgemCalculatedCost] = useState<number>(0); // Calculated cost for Cal Virgem
 
   const [aggregates, setAggregates] = useState<Material[]>(getInitialMaterials('agregados'));
   const [additives, setAdditives] = useState<Material[]>(getInitialMaterials('aditivos'));
@@ -44,12 +45,17 @@ const CalculatorPage: React.FC = () => {
   const [resumoPropAreia, setResumoPropAreia] = useState<string>("0.00");
   const [resumoPropGesso, setResumoPropGesso] = useState<string>("0.00");
   const [resumoPropFilito, setResumoPropFilito] = useState<string>("0.00");
+  const [totalTraceCost, setTotalTraceCost] = useState<number>(0); // New state for total cost
 
   // Modal State for adding *custom* materials (re-introducing this for custom materials)
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
   const [newCustomItemName, setNewCustomItemName] = useState<string>("");
-  const [newCustomItemValue, setNewCustomItemValue] = useState<number>(1);
-  const [newCustomItemUnit, setNewCustomItemUnit] = useState<string>("kg");
+  const [newCustomItemTraceQuantity, setNewCustomItemTraceQuantity] = useState<number>(1);
+  const [newCustomItemTraceUnit, setNewCustomItemTraceUnit] = useState<string>("kg");
+  const [newCustomItemBaseQuantity, setNewCustomItemBaseQuantity] = useState<number>(1);
+  const [newCustomItemBaseUnit, setNewCustomItemBaseUnit] = useState<string>("kg");
+  const [newCustomItemFullPrice, setNewCustomItemFullPrice] = useState<number>(0);
+  const [newCustomItemDescription, setNewCustomItemDescription] = useState<string>("");
   const [newCustomItemType, setNewCustomItemType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
 
   // Helper to generate unique IDs
@@ -79,24 +85,24 @@ const CalculatorPage: React.FC = () => {
   // Update material value handler
   const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
     if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
+      setBasicMaterials(prev => prev.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item));
     } else if (type === 'agregados') {
-      setAggregates(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
+      setAggregates(prev => prev.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item));
     } else if (type === 'aditivos') {
-      setAdditives(prev => prev.map(item => item.id === id ? { ...item, value: newValue } : item));
+      setAdditives(prev => prev.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item));
     }
   }, []);
 
   // Calculate Cal Virgem
   const calculateCalVirgem = useCallback(() => {
-    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.value || 0;
-    const areiaVal = basicMaterials.find(item => item.id === 'areia')?.value || 0;
-    const gessoVal = basicMaterials.find(item => item.id === 'gesso')?.value || 0;
-    const filitoVal = basicMaterials.find(item => item.id === 'filito')?.value || 0;
+    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    const areiaVal = basicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
+    const gessoVal = basicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
+    const filitoVal = basicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
 
     let otherBasicMaterialsSum = 0;
     basicMaterials.filter(item => !item.isDefault && item.id !== 'cimento' && item.id !== 'areia' && item.id !== 'gesso' && item.id !== 'filito').forEach(item => {
-      otherBasicMaterialsSum += item.value;
+      otherBasicMaterialsSum += item.traceQuantity;
     });
 
     const massaBaseSemCal = cimentoVal + areiaVal + gessoVal + filitoVal + otherBasicMaterialsSum;
@@ -108,71 +114,92 @@ const CalculatorPage: React.FC = () => {
       cal = massaBaseSemCal; // Avoid division by zero or negative results if prop is 100% or more
     }
     setCalVirgemKg(cal);
+
+    // Calculate cost for Cal Virgem (assuming a default material for Cal Virgem exists in allDefaultMaterials)
+    const calVirgemDefault = allDefaultMaterials.find(m => m.id === 'calvirgem'); // Assuming 'calvirgem' is the ID for Cal Virgem
+    if (calVirgemDefault && calVirgemDefault.baseQuantity > 0) {
+      const cost = (cal / calVirgemDefault.baseQuantity) * calVirgemDefault.fullPrice;
+      setCalVirgemCalculatedCost(cost);
+    } else {
+      setCalVirgemCalculatedCost(0);
+    }
+
   }, [basicMaterials, calVirgemProp]);
 
   // Main Calculation Function
   const calculateTrace = useCallback(() => {
     const formSizeVal = formSize;
 
-    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.value || 0;
+    const cimentoVal = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
 
     let currentMassaBase = 0;
     basicMaterials.forEach(item => {
-      currentMassaBase += item.value;
+      currentMassaBase += item.traceQuantity;
     });
     currentMassaBase += calVirgemKg; // Add calculated Cal Virgem
 
     setMassaBaseTotal(currentMassaBase);
 
-    // Update proportions for Basic Materials
+    let currentTotalCost = 0;
+
+    // Update proportions and calculatedCost for Basic Materials
     setBasicMaterials(prev => prev.map(item => {
-      const propPercent = currentMassaBase !== 0 ? (item.value / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
-      return { ...item, proportion: propPercent };
+      const propPercent = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+      currentTotalCost += cost;
+      return { ...item, proportion: propPercent, calculatedCost: cost };
     }));
     setCalVirgemProportionDisplay(currentMassaBase !== 0 ? (calVirgemKg / currentMassaBase * 100).toFixed(2) + '%' : '0.00%');
+    currentTotalCost += calVirgemCalculatedCost;
 
 
-    // Update proportions for Aggregates
+    // Update proportions and calculatedCost for Aggregates
     setAggregates(prev => prev.map(item => {
       let propText = '';
-      if (item.unit === 'L') {
-        propText = formSizeVal !== 0 ? (item.value / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
-      } else if (item.unit === 'g') {
-        propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-      } else if (item.unit === 'ml') {
-        propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
+      if (item.traceUnit === 'L') {
+        propText = formSizeVal !== 0 ? (item.traceQuantity / formSizeVal * 100).toFixed(2) + '%' : '0.00%';
+      } else if (item.traceUnit === 'g') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
+      } else if (item.traceUnit === 'ml') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
       } else {
-        propText = currentMassaBase !== 0 ? (item.value / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
       }
-      return { ...item, proportion: propText };
+      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+      currentTotalCost += cost;
+      return { ...item, proportion: propText, calculatedCost: cost };
     }));
 
-    // Update proportions for Additives
+    // Update proportions and calculatedCost for Additives
     setAdditives(prev => prev.map(item => {
       let propText = '';
-      if (item.unit === 'g') {
-        propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
-      } else if (item.unit === 'ml') {
-        propText = cimentoVal !== 0 ? (item.value / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
-      } else if (item.unit === 'L') {
-        propText = currentMassaBase !== 0 ? (item.value / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
+      if (item.traceUnit === 'g') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' g/kg' : '0.00 g/kg';
+      } else if (item.traceUnit === 'ml') {
+        propText = cimentoVal !== 0 ? (item.traceQuantity / cimentoVal).toFixed(2) + ' ml/kg' : '0.00 ml/kg';
+      } else if (item.traceUnit === 'L') {
+        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase).toFixed(2) + ' L/kg' : '0.00 L/kg';
       } else {
-        propText = currentMassaBase !== 0 ? (item.value / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
+        propText = currentMassaBase !== 0 ? (item.traceQuantity / currentMassaBase * 100).toFixed(2) + '%' : '0.00%';
       }
-      return { ...item, proportion: propText };
+      const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+      currentTotalCost += cost;
+      return { ...item, proportion: propText, calculatedCost: cost };
     }));
 
+    setTotalTraceCost(currentTotalCost);
+
     // Summary proportions (Cimento : Areia : Gesso : Filito)
-    const cimentoForRatio = basicMaterials.find(item => item.id === 'cimento')?.value || 0;
-    const areiaForRatio = basicMaterials.find(item => item.id === 'areia')?.value || 0;
-    const gessoForRatio = basicMaterials.find(item => item.id === 'gesso')?.value || 0;
-    const filitoForRatio = basicMaterials.find(item => item.id === 'filito')?.value || 0;
+    const cimentoForRatio = basicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    const areiaForRatio = basicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
+    const gessoForRatio = basicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
+    const filitoForRatio = basicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
 
     setResumoPropAreia(cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00');
     setResumoPropGesso(cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00');
     setResumoPropFilito(cimentoForRatio !== 0 ? (filitoForRatio / cimentoForRatio).toFixed(2) : '0.00');
 
-  }, [formSize, basicMaterials, aggregates, additives, calVirgemKg]);
+  }, [formSize, basicMaterials, aggregates, additives, calVirgemKg, calVirgemCalculatedCost]);
 
 
   useEffect(() => {
@@ -206,7 +233,14 @@ const CalculatorPage: React.FC = () => {
       return;
     }
 
-    const newMaterial = { ...materialToAdd, proportion: '0.00%' }; // Reset proportion on add
+    // When adding from the wall, use its baseQuantity/baseUnit as initial traceQuantity/traceUnit
+    const newMaterial = { 
+      ...materialToAdd, 
+      traceQuantity: materialToAdd.baseQuantity, // Use base quantity as initial trace quantity
+      traceUnit: materialToAdd.baseUnit,         // Use base unit as initial trace unit
+      proportion: '0.00%', 
+      calculatedCost: 0 
+    }; 
 
     if (newMaterial.type === 'materiaisBasicos') {
       setBasicMaterials(prev => [...prev, newMaterial]);
@@ -268,6 +302,10 @@ const CalculatorPage: React.FC = () => {
       alert('Por favor, insira um nome para o material.');
       return;
     }
+    if (newCustomItemBaseQuantity <= 0 || newCustomItemFullPrice < 0) {
+      alert('Quantidade base e preço cheio devem ser valores válidos.');
+      return;
+    }
 
     const id = generateId(newCustomItemName);
 
@@ -285,19 +323,27 @@ const CalculatorPage: React.FC = () => {
     const newItem: Material = {
       id,
       name: newCustomItemName.trim(),
-      value: newCustomItemValue,
-      unit: newCustomItemUnit,
+      traceQuantity: newCustomItemTraceQuantity, // Initial trace quantity
+      traceUnit: newCustomItemTraceUnit,         // Initial trace unit
+      baseQuantity: newCustomItemBaseQuantity,
+      baseUnit: newCustomItemBaseUnit,
+      fullPrice: newCustomItemFullPrice,
+      calculatedCost: 0, // Will be calculated by calculateTrace
       type: newCustomItemType,
       isDefault: false, // This is a custom material
       proportion: '0.00%',
-      description: `Material personalizado: ${newCustomItemName.trim()}`, // Default description for custom
+      description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
     };
 
     handleAddMaterial(newItem); // Add to active list
     setIsCustomMaterialModalOpen(false); // Close modal
     setNewCustomItemName('');
-    setNewCustomItemValue(1);
-    setNewCustomItemUnit('kg');
+    setNewCustomItemTraceQuantity(1);
+    setNewCustomItemTraceUnit('kg');
+    setNewCustomItemBaseQuantity(1);
+    setNewCustomItemBaseUnit('kg');
+    setNewCustomItemFullPrice(0);
+    setNewCustomItemDescription('');
     setNewCustomItemType('materiaisBasicos');
   };
 
@@ -330,13 +376,13 @@ const CalculatorPage: React.FC = () => {
     setProjectName(trace.projectName);
     setProjectDate(trace.projectDate);
     setFormSize(trace.formSize);
-    setBasicMaterials(trace.basicMaterials);
+    setBasicMaterials(trace.basicMaterials.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
     setCalVirgemProp(trace.calVirgemProp);
-    setAggregates(trace.aggregates);
-    setAdditives(trace.additives);
+    setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
+    setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 }))); // Recalculate cost on load
     setDeletedCustomMaterials([]); // Clear deleted custom materials when loading a trace
     // The useEffects for calculateCalVirgem and calculateTrace will run automatically
-    // after state updates, ensuring proportions are recalculated.
+    // after state updates, ensuring proportions and costs are recalculated.
   }, []);
 
   const deleteSavedTrace = useCallback((idToDelete: string) => {
@@ -358,9 +404,10 @@ const CalculatorPage: React.FC = () => {
       let html = materials.map(item => `
         <tr>
           <td>${item.name}</td>
-          <td>${item.value.toFixed(2)}</td>
-          <td>${item.unit}</td>
+          <td>${item.traceQuantity.toFixed(2)}</td>
+          <td>${item.traceUnit}</td>
           <td>${item.proportion}</td>
+          <td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td>
         </tr>
       `).join('');
 
@@ -371,6 +418,7 @@ const CalculatorPage: React.FC = () => {
             <td>${calVirgemKg.toFixed(2)}</td>
             <td>kg</td>
             <td>${calVirgemProportionDisplay}</td>
+            <td>R$ ${calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</td>
           </tr>
         `;
       }
@@ -516,6 +564,7 @@ const CalculatorPage: React.FC = () => {
                           <th>Quantidade</th>
                           <th>Unidade</th>
                           <th>Proporção</th>
+                          <th>Custo</th>
                       </tr>
                   </thead>
                   <tbody>
@@ -525,6 +574,7 @@ const CalculatorPage: React.FC = () => {
                           <td><strong>${massaBaseTotal.toFixed(2)}</strong></td>
                           <td><strong>kg</strong></td>
                           <td><strong>100%</strong></td>
+                          <td></td>
                       </tr>
                   </tbody>
               </table>
@@ -539,6 +589,7 @@ const CalculatorPage: React.FC = () => {
                           <th>Quantidade</th>
                           <th>Unidade</th>
                           <th>Proporção</th>
+                          <th>Custo</th>
                       </tr>
                   </thead>
                   <tbody>
@@ -556,6 +607,7 @@ const CalculatorPage: React.FC = () => {
                           <th>Quantidade</th>
                           <th>Unidade</th>
                           <th>Proporção</th>
+                          <th>Custo</th>
                       </tr>
                   </thead>
                   <tbody>
@@ -568,6 +620,8 @@ const CalculatorPage: React.FC = () => {
               <h3>Proporções do Traço</h3>
               <p>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</p>
               <p style="font-size: 12px; color: #666;">(Cimento : Areia : Gesso : Filito)</p>
+              <h3 style="margin-top: 15px;">Custo Total do Traço</h3>
+              <p>R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</p>
           </div>
 
           <div class="footer">
@@ -661,43 +715,47 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[180px] pl-2">Material</div>
-                  <div className="w-[100px] text-center">Valor</div>
+                  <div className="w-[120px] pl-2">Material</div>
+                  <div className="w-[80px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
+                  <div className="ml-2 w-[80px] text-center">Custo</div>
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Massa Base Total:</Label>
-                    <Input type="number" value={massaBaseTotal.toFixed(2)} readOnly className="w-[100px] p-1 border border-input rounded-md text-right bg-muted cursor-not-allowed text-foreground" />
+                    <Label className="w-[120px] text-sm text-muted-foreground pl-2">Massa Base Total:</Label>
+                    <Input type="number" value={massaBaseTotal.toFixed(2)} readOnly className="w-[80px] p-1 border border-input rounded-md text-right bg-muted cursor-not-allowed text-foreground" />
                     <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right"></span>
                   </div>
 
                   {basicMaterials.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <Label htmlFor={item.id} className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <Label htmlFor={item.id} className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
-                        value={item.value}
+                        value={item.traceQuantity}
                         min="0"
                         step="0.1"
                         onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[100px] p-1 border border-input rounded-md text-right"
+                        className="w-[80px] p-1 border border-input rounded-md text-right"
                       />
-                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.unit}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                       <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                     </div>
                   ))}
                   {/* Cal Virgem input is special as its value is calculated */}
                   <div className="flex items-center py-1">
-                    <Label htmlFor="propCalVirgem" className="w-[180px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[100px] p-1 border border-input rounded-md text-right" />
+                    <Label htmlFor="propCalVirgem" className="w-[120px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
+                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[80px] p-1 border border-input rounded-md text-right" />
                     <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
                   </div>
                 </div>
               </div>
@@ -708,27 +766,29 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[180px] pl-2">Material</div>
-                  <div className="w-[100px] text-center">Valor</div>
+                  <div className="w-[120px] pl-2">Material</div>
+                  <div className="w-[80px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">% Forma</div>
+                  <div className="ml-2 w-[80px] text-center">Custo</div>
                 </div>
 
                 <div className="space-y-1">
                   {aggregates.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <Label htmlFor={item.id} className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <Label htmlFor={item.id} className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
-                        value={item.value}
+                        value={item.traceQuantity}
                         min="0"
                         step="0.1"
                         onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[100px] p-1 border border-input rounded-md text-right"
+                        className="w-[80px] p-1 border border-input rounded-md text-right"
                       />
-                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.unit}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                       <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                     </div>
                   ))}
@@ -741,27 +801,29 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[180px] pl-2">Material</div>
-                  <div className="w-[100px] text-center">Valor</div>
+                  <div className="w-[120px] pl-2">Material</div>
+                  <div className="w-[80px] text-center">Quant.</div>
                   <div className="ml-2 w-10">Unid.</div>
                   <div className="ml-2 w-[60px] text-center">Proporção</div>
+                  <div className="ml-2 w-[80px] text-center">Custo</div>
                 </div>
 
                 <div className="space-y-1">
                   {additives.map(item => (
                     <div key={item.id} className="flex items-center py-1">
-                      <Label htmlFor={item.id} className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <Label htmlFor={item.id} className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
                       <Input
                         type="number"
                         id={item.id}
-                        value={item.value}
+                        value={item.traceQuantity}
                         min="0"
                         step="0.1"
                         onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[100px] p-1 border border-input rounded-md text-right"
+                        className="w-[80px] p-1 border border-input rounded-md text-right"
                       />
-                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.unit}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                       <X className="ml-2 h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
                     </div>
                   ))}
@@ -802,23 +864,26 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {basicMaterials.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
-                      <Label className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
-                      <span className="w-[100px] font-medium text-right pr-2">{item.value.toFixed(2)}</span>
-                      <span className="text-sm text-muted-foreground w-10">{item.unit}</span>
+                      <Label className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <span className="w-[80px] font-medium text-right pr-2">{item.traceQuantity.toFixed(2)}</span>
+                      <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                     </div>
                   ))}
                   <div className="flex items-center py-1">
-                    <Label className="w-[180px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-                    <span className="w-[100px] font-medium text-right pr-2">{calVirgemKg.toFixed(2)}</span>
+                    <Label className="w-[120px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
+                    <span className="w-[80px] font-medium text-right pr-2">{calVirgemKg.toFixed(2)}</span>
                     <span className="text-sm text-muted-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemProportionDisplay}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
                   </div>
                   <div className="flex items-center py-1 font-medium">
-                    <Label className="w-[180px] text-sm text-foreground pl-2">Massa Base Total:</Label>
-                    <span className="w-[100px] font-bold text-right pr-2">{massaBaseTotal.toFixed(2)}</span>
+                    <Label className="w-[120px] text-sm text-foreground pl-2">Massa Base Total:</Label>
+                    <span className="w-[80px] font-bold text-right pr-2">{massaBaseTotal.toFixed(2)}</span>
                     <span className="text-sm text-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-foreground w-[60px] text-right">100%</span>
+                    <span className="ml-2 text-sm text-foreground w-[80px] text-right"></span>
                   </div>
                 </div>
               </div>
@@ -828,10 +893,11 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {aggregates.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
-                      <Label className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
-                      <span className="w-[100px] font-medium text-right pr-2">{item.value.toFixed(2)}</span>
-                      <span className="text-sm text-muted-foreground w-10">{item.unit}</span>
+                      <Label className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <span className="w-[80px] font-medium text-right pr-2">{item.traceQuantity.toFixed(2)}</span>
+                      <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                     </div>
                   ))}
                 </div>
@@ -842,10 +908,11 @@ const CalculatorPage: React.FC = () => {
                 <div className="space-y-1">
                   {additives.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
-                      <Label className="w-[180px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
-                      <span className="w-[100px] font-medium text-right pr-2">{item.value.toFixed(2)}</span>
-                      <span className="text-sm text-muted-foreground w-10">{item.unit}</span>
+                      <Label className="w-[120px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                      <span className="w-[80px] font-medium text-right pr-2">{item.traceQuantity.toFixed(2)}</span>
+                      <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
                     </div>
                   ))}
                 </div>
@@ -856,6 +923,10 @@ const CalculatorPage: React.FC = () => {
                 <div className="text-center">
                   <p className="text-lg font-semibold">1 : <span id="resumoPropAreia">{resumoPropAreia}</span> : <span id="resumoPropGesso">{resumoPropGesso}</span> : <span id="resumoPropFilito">{resumoPropFilito}</span></p>
                   <p className="text-xs text-muted-foreground">(Cimento : Areia : Gesso : Filito)</p>
+                </div>
+                <div className="mt-4 border-t pt-4">
+                  <h4 className="font-medium text-primary mb-2">Custo Total do Traço</h4>
+                  <p className="text-lg font-bold text-center">R$ {totalTraceCost.toFixed(2).replace(".", ",")}</p>
                 </div>
               </div>
 
@@ -923,20 +994,30 @@ const CalculatorPage: React.FC = () => {
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="newCustomItemValue" className="text-right">Valor</Label>
+              <Label htmlFor="newCustomItemDescription" className="text-right">Descrição</Label>
               <Input
-                id="newCustomItemValue"
+                id="newCustomItemDescription"
+                value={newCustomItemDescription}
+                onChange={(e) => setNewCustomItemDescription(e.target.value)}
+                placeholder="Breve descrição do material"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="newCustomItemTraceQuantity" className="text-right">Quant. Traço</Label>
+              <Input
+                id="newCustomItemTraceQuantity"
                 type="number"
-                value={newCustomItemValue}
-                onChange={(e) => setNewCustomItemValue(parseFloat(e.target.value) || 0)}
+                value={newCustomItemTraceQuantity}
+                onChange={(e) => setNewCustomItemTraceQuantity(parseFloat(e.target.value) || 0)}
                 min="0"
                 step="0.1"
                 className="col-span-3"
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="newCustomItemUnit" className="text-right">Unidade</Label>
-              <Select value={newCustomItemUnit} onValueChange={setNewCustomItemUnit}>
+              <Label htmlFor="newCustomItemTraceUnit" className="text-right">Unid. Traço</Label>
+              <Select value={newCustomItemTraceUnit} onValueChange={setNewCustomItemTraceUnit}>
                 <SelectTrigger className="col-span-3">
                   <SelectValue placeholder="Selecione a unidade" />
                 </SelectTrigger>
@@ -947,6 +1028,44 @@ const CalculatorPage: React.FC = () => {
                   <SelectItem value="ml">ml</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="newCustomItemBaseQuantity" className="text-right">Quant. Base</Label>
+              <Input
+                id="newCustomItemBaseQuantity"
+                type="number"
+                value={newCustomItemBaseQuantity}
+                onChange={(e) => setNewCustomItemBaseQuantity(parseFloat(e.target.value) || 0)}
+                min="0"
+                step="0.1"
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="newCustomItemBaseUnit" className="text-right">Unid. Base</Label>
+              <Select value={newCustomItemBaseUnit} onValueChange={setNewCustomItemBaseUnit}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Selecione a unidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="kg">kg</SelectItem>
+                  <SelectItem value="L">L</SelectItem>
+                  <SelectItem value="g">g</SelectItem>
+                  <SelectItem value="ml">ml</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="newCustomItemFullPrice" className="text-right">Preço Cheio (R$)</Label>
+              <Input
+                id="newCustomItemFullPrice"
+                type="number"
+                value={newCustomItemFullPrice}
+                onChange={(e) => setNewCustomItemFullPrice(parseFloat(e.target.value) || 0)}
+                min="0"
+                step="0.01"
+                className="col-span-3"
+              />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="newCustomItemType" className="text-right">Tipo</Label>

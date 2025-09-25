@@ -1,12 +1,16 @@
 export interface Material {
   id: string;
   name: string;
-  value: number;
-  unit: string;
+  traceQuantity: number; // Quantity used in the current trace
+  traceUnit: string;     // Unit for the traceQuantity
+  baseQuantity: number;  // Quantity for which the fullPrice is given (e.g., 10 for 10kg)
+  baseUnit: string;      // Unit for the baseQuantity (e.g., 'kg')
+  fullPrice: number;     // Price for the baseQuantity
+  calculatedCost: number; // Calculated cost for the traceQuantity
   type: 'materiaisBasicos' | 'agregados' | 'aditivos';
-  isDefault: boolean; // Indicates if it's a pre-defined material
-  proportion: string; // Calculated proportion for display
-  description: string; // Added description
+  isDefault: boolean;    // Indicates if it's a pre-defined material
+  proportion: string;    // Calculated proportion for display
+  description: string;   // Description of the material
 }
 
 export interface SavedTrace {
