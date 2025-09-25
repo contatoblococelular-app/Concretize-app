@@ -94,6 +94,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
   const removeItem = useCallback(async (idToRemove: string, type: Material['type']) => {
+    console.log("[removeItem] Function called with ID:", idToRemove, "Type:", type); // NEW LOG at the very beginning
     if (!userId) {
       toast.error("Você precisa estar logado para remover materiais.");
       return;
@@ -249,7 +250,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setAggregates(prev => updateCategoryList(prev, 'agregados'));
     setAdditives(prev => updateCategoryList(prev, 'aditivos'));
 
-  }, [userId, setBasicMaterials, setAggregates, setAdditives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
+  }, [userId, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
 
   return {
     handleAddMaterial,

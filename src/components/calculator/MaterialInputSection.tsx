@@ -87,7 +87,10 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
             <span className="ml-2 text-sm text-muted-foreground w-[90px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
             <div className="flex items-center ml-2 w-[50px]">
               <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => onOpenEditMaterialModal(item)} />
-              <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => onRemoveItem(item.id, item.type)} />
+              <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => {
+                console.log("[MaterialInputSection] X icon clicked for item:", item.id, item.name); // NEW LOG
+                onRemoveItem(item.id, item.type);
+              }} />
             </div>
           </div>
         ))}

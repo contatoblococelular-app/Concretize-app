@@ -94,7 +94,7 @@ export const useCalculatorState = () => {
         .eq('user_id', userId);
 
       if (customMaterialsError) throw customMaterialsError;
-      console.log("[useCalculatorState] Fetched custom materials:", customMaterialsData); // ADDED LOG
+      console.log("[useCalculatorState] Fetched custom materials from Supabase:", customMaterialsData); // NEW LOG
       setAllUserCustomMaterials(customMaterialsData || []);
 
       // Fetch saved traces
