@@ -64,14 +64,15 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   // Restore custom material (now also handles default materials removed from active list)
   const restoreCustomItem = useCallback((idToRestore: string) => {
+    console.log("Attempting to restore item:", idToRestore);
     let restoredMaterial: Material | undefined;
     setDeletedCustomMaterials(prev => {
       restoredMaterial = prev.find(item => item.id === idToRestore);
+      console.log("Found material in deleted list:", restoredMaterial);
       return prev.filter(item => item.id !== idToRestore);
     });
 
     if (restoredMaterial) {
-      // Reset trace-specific properties before adding back
       const materialToReAdd = {
         ...restoredMaterial,
         traceQuantity: restoredMaterial.baseQuantity, // Reset to base quantity on restore
@@ -79,15 +80,27 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         proportion: '0.00%',
         calculatedCost: 0
       };
+      console.log("Material to re-add:", materialToReAdd);
 
       // Directly add to the correct list based on its type
       if (materialToReAdd.type === 'materiaisBasicos') {
-        setBasicMaterials(prev => [...prev, materialToReAdd]);
+        setBasicMaterials(prev => {
+          console.log("Adding to basicMaterials:", materialToReAdd.name);
+          return [...prev, materialToReAdd];
+        });
       } else if (materialToReAdd.type === 'agregados') {
-        setAggregates(prev => [...prev, materialToReAdd]);
+        setAggregates(prev => {
+          console.log("Adding to aggregates:", materialToReAdd.name);
+          return [...prev, materialToReAdd];
+        });
       } else if (materialToReAdd.type === 'aditivos') {
-        setAdditives(prev => [...prev, materialToReAdd]);
+        setAdditives(prev => {
+          console.log("Adding to additives:", materialToReAdd.name);
+          return [...prev, materialToReAdd];
+        });
       }
+    } else {
+      console.log("Material not found in deleted list:", idToRestore);
     }
   }, [setDeletedCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
 

@@ -84,7 +84,15 @@ const CalculatorPage: React.FC = () => {
           saveTrace={saveTrace}
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8"> {/* Adicionado mb-8 para espaçamento */}
+        {/* Seção de Materiais Excluídos movida para o topo */}
+        <DeletedMaterialsSection
+          deletedMaterials={deletedCustomMaterials}
+          onRestoreMaterial={restoreCustomItem}
+          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+          onEditMaterial={openEditMaterialModal}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8"> {/* Adicionado mt-8 e mb-8 para espaçamento */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
@@ -123,7 +131,6 @@ const CalculatorPage: React.FC = () => {
               onLoadTrace={loadTrace}
               onDeleteSavedTrace={deleteSavedTrace}
             />
-            {/* A seção de resultados do cálculo foi movida para o final da página */}
           </div>
         </div>
 
@@ -140,13 +147,6 @@ const CalculatorPage: React.FC = () => {
             onGeneratePDF={generatePDF}
           />
         </div>
-
-        <DeletedMaterialsSection
-          deletedMaterials={deletedCustomMaterials}
-          onRestoreMaterial={restoreCustomItem}
-          onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
-          onEditMaterial={openEditMaterialModal}
-        />
 
         <FunctionLegend availableFunctions={availableFunctions} />
 
