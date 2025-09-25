@@ -44,6 +44,11 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
     );
   };
 
+  // Ensure arrays are valid before mapping
+  const currentBasicMaterials = Array.isArray(basicMaterials) ? basicMaterials : [];
+  const currentAggregates = Array.isArray(aggregates) ? aggregates : [];
+  const currentAdditives = Array.isArray(additives) ? additives : [];
+
   return (
     <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
       <h3 className="font-semibold text-primary mb-3 pb-1 border-b border-border">Resultados do Cálculo</h3>
@@ -51,7 +56,7 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="mb-4">
         <h4 className="font-medium text-primary mb-2">Materiais Base</h4>
         <div className="space-y-1">
-          {basicMaterials.map(item => (
+          {currentBasicMaterials.map(item => (
             <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
               <div className="flex items-center w-1/2">
                 <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
@@ -70,7 +75,7 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="mb-4">
         <h4 className="font-medium text-primary mb-2">Agregados</h4>
         <div className="space-y-1">
-          {aggregates.map(item => (
+          {currentAggregates.map(item => (
             <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
               <div className="flex items-center w-1/2">
                 <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
@@ -89,7 +94,7 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="mb-4">
         <h4 className="font-medium text-primary mb-2">Aditivos</h4>
         <div className="space-y-1">
-          {additives.map(item => (
+          {currentAdditives.map(item => (
             <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
               <div className="flex items-center w-1/2">
                 <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
