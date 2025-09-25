@@ -14,15 +14,18 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setBasicMaterials,
     setAggregates,
     setAdditives,
-    activeMaterialIds,
+    activeMaterialIds, // This is a useMemo, so it should be up-to-date after a render
     setDeletedCustomMaterials,
-    // setHiddenDefaultMaterialIds, // Removed as MaterialWall is removed
   } = state;
 
   // Add material from MaterialWall or custom material modal
   const handleAddMaterial = useCallback((materialToAdd: Material) => {
+    console.log("handleAddMaterial called for:", materialToAdd.name);
+    console.log("Current activeMaterialIds:", Array.from(activeMaterialIds));
+
     if (activeMaterialIds.has(materialToAdd.id)) {
       alert(`${materialToAdd.name} já está no seu traço.`);
+      console.log(`${materialToAdd.name} already active, not adding.`);
       return;
     }
 
@@ -35,13 +38,23 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     };
 
     if (newMaterial.type === 'materiaisBasicos') {
-      setBasicMaterials(prev => [...prev, newMaterial]);
+      setBasicMaterials(prev => {
+        console.log("Adding to basicMaterials:", newMaterial.name);
+        return [...prev, newMaterial];
+      });
     } else if (newMaterial.type === 'agregados') {
-      setAggregates(prev => [...prev, newMaterial]);
+      setAggregates(prev => {
+        console.log("Adding to aggregates:", newMaterial.name);
+        return [...prev, newMaterial];
+      });
     } else if (newMaterial.type === 'aditivos') {
-      setAdditives(prev => [...prev, newMaterial]);
+      setAdditives(prev => {
+        console.log("Adding to additives:", newMaterial.name);
+        return [...prev, newMaterial];
+      });
     }
-  }, [activeMaterialIds, setBasicMaterials, setAggregates, setAdditives]);
+    console.log(`${newMaterial.name} added successfully.`);
+  }, [activeMaterialIds, setBasicMaterials, setAggregates, setAdditives]); // activeMaterialIds is a dependency here
 
   // Remove material from active lists
   const removeItem = useCallback((idToRemove: string, type: Material['type']) => {
@@ -49,6 +62,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       const itemToRemove = prevList.find(item => item.id === idToRemove);
       if (itemToRemove) {
         setDeletedCustomMaterials(deletedPrev => [...deletedPrev, itemToRemove]);
+        console.log(`${itemToRemove.name} moved to deleted materials.`);
       }
       return prevList.filter(item => item.id !== idToRemove);
     };
@@ -64,12 +78,17 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   // Restore custom material (now also handles default materials removed from active list)
   const restoreCustomItem = useCallback((idToRestore: string) => {
-    console.log("Attempting to restore item:", idToRestore);
+    console.log("restoreCustomItem called for:", idToRestore);
     let restoredMaterial: Material | undefined;
-    setDeletedCustomMaterials(prev => {
-      restoredMaterial = prev.find(item => item.id === idToRestore);
-      console.log("Found material in deleted list:", restoredMaterial);
-      return prev.filter(item => item.id !== idToRestore);
+
+    setDeletedCustomMaterials(prevDeleted => {
+      restoredMaterial = prevDeleted.find(item => item.id === idToRestore);
+      if (restoredMaterial) {
+        console.log("Found material in deleted list for restore:", restoredMaterial.name);
+        return prevDeleted.filter(item => item.id !== idToRestore);
+      }
+      console.log("Material not found in deleted list for restore:", idToRestore);
+      return prevDeleted;
     });
 
     if (restoredMaterial) {
@@ -80,33 +99,15 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         proportion: '0.00%',
         calculatedCost: 0
       };
-      console.log("Material to re-add:", materialToReAdd);
-
-      // Directly add to the correct list based on its type
-      if (materialToReAdd.type === 'materiaisBasicos') {
-        setBasicMaterials(prev => {
-          console.log("Adding to basicMaterials:", materialToReAdd.name);
-          return [...prev, materialToReAdd];
-        });
-      } else if (materialToReAdd.type === 'agregados') {
-        setAggregates(prev => {
-          console.log("Adding to aggregates:", materialToReAdd.name);
-          return [...prev, materialToReAdd];
-        });
-      } else if (materialToReAdd.type === 'aditivos') {
-        setAdditives(prev => {
-          console.log("Adding to additives:", materialToReAdd.name);
-          return [...prev, materialToReAdd];
-        });
-      }
-    } else {
-      console.log("Material not found in deleted list:", idToRestore);
+      console.log("Calling handleAddMaterial from restoreCustomItem for:", materialToReAdd.name);
+      handleAddMaterial(materialToReAdd); // Use handleAddMaterial to re-add
     }
-  }, [setDeletedCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setDeletedCustomMaterials, handleAddMaterial]); // handleAddMaterial is a dependency
 
   // Permanently delete custom material
   const permanentlyDeleteCustomItem = useCallback((idToRemove: string) => {
     setDeletedCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
+    console.log(`${idToRemove} permanently deleted.`);
   }, [setDeletedCustomMaterials]);
 
   // Removed hideDefaultMaterial and restoreDefaultMaterial as MaterialWall is removed
@@ -149,8 +150,10 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       } else if (editingMaterial.type === 'aditivos') {
         setAdditives(updateMaterialList);
       }
+      console.log(`${updatedMaterial.name} updated in active list.`);
     } else if (editingMaterialSource === 'deletedCustom') {
       setDeletedCustomMaterials(prev => prev.map(item => (item.id === updatedMaterial.id ? updatedMaterial : item)));
+      console.log(`${updatedMaterial.name} updated in deleted custom list.`);
     } else if (editingMaterialSource === 'default') {
       // This is a default material from the wall, not currently active.
       // We create a NEW custom material from the edited default.
@@ -161,6 +164,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         isDefault: false, // It's now a custom version
       };
       handleAddMaterial(newCustomMaterial); // Add this new custom material to the active trace
+      console.log(`Default material ${editingMaterial.name} edited and added as new custom material ${newCustomMaterial.name}.`);
     }
   }, [setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials, handleAddMaterial]);
 
