@@ -10,7 +10,7 @@ import { Redo, FileText, Plus, X, Save, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MaterialWall from "@/components/MaterialWall";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { defaultFunctions } from "@/data/defaultFunctions"; // Import default functions
+import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
 import { Material, SavedTrace } from "@/types/materials";
 
 // Helper function to get initial materials from the default list
@@ -49,7 +49,7 @@ const CalculatorPage: React.FC = () => {
   const [totalTraceCost, setTotalTraceCost] = useState<number>(0); // New state for total cost
 
   // State for available functions and adding new ones
-  const [availableFunctions, setAvailableFunctions] = useState<string[]>(defaultFunctions);
+  const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap)); // Initialize with keys from functionIconMap
   const [isAddFunctionModalOpen, setIsAddFunctionModalOpen] = useState<boolean>(false);
   const [newFunctionInput, setNewFunctionInput] = useState<string>("");
 
@@ -510,6 +510,22 @@ const CalculatorPage: React.FC = () => {
     alert("Traço salvo excluído com sucesso!");
   }, [savedTraces]);
 
+  // Helper to render function icon/color
+  const renderFunctionDisplay = (functionDescription?: string) => {
+    if (!functionDescription) return 'N/A';
+    const functionData = functionIconMap[functionDescription];
+    if (functionData) {
+      const IconComponent = functionData.icon;
+      return (
+        <span className="flex items-center">
+          <IconComponent size={14} className={cn("mr-1", functionData.colorClass)} />
+          <span className="truncate" title={functionDescription}>{functionDescription}</span>
+        </span>
+      );
+    }
+    return <span className="truncate" title={functionDescription}>{functionDescription}</span>;
+  };
+
   // PDF Generation
   const generatePDF = () => {
     const printWindow = window.open('', '_blank');
@@ -519,18 +535,29 @@ const CalculatorPage: React.FC = () => {
     }
 
     const getMaterialsHTML = (materials: Material[], includeCalVirgem: boolean = false) => {
-      let html = materials.map(item => `
-        <tr>
-          <td>${item.name}</td>
-          <td>${item.traceQuantity.toFixed(2)}</td>
-          <td>${item.traceUnit}</td>
-          <td>${item.proportion}</td>
-          <td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td>
-          <td>${item.functionDescription || 'N/A'}</td>
-        </tr>
-      `).join('');
+      let html = materials.map(item => {
+        const functionData = item.functionDescription ? functionIconMap[item.functionDescription] : null;
+        const colorStyle = functionData ? `background-color: ${functionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : ''; // Simplified color mapping for PDF
+        const functionDisplay = item.functionDescription ? 
+          `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${colorStyle} margin-right: 5px; vertical-align: middle;"></span>${item.functionDescription}` : 'N/A';
+
+        return `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.traceQuantity.toFixed(2)}</td>
+            <td>${item.traceUnit}</td>
+            <td>${item.proportion}</td>
+            <td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td>
+            <td>${functionDisplay}</td>
+          </tr>
+        `;
+      }).join('');
 
       if (includeCalVirgem) {
+        const calVirgemFunctionData = functionIconMap['Plasticidade']; // Assuming Plasticidade for Cal Virgem
+        const calVirgemColorStyle = calVirgemFunctionData ? `background-color: ${calVirgemFunctionData.colorClass.replace('text-', '').replace('-600', '#6B7280').replace('-700', '#4B5563').replace('-800', '#374151')};` : '';
+        const calVirgemFunctionDisplay = `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; ${calVirgemColorStyle} margin-right: 5px; vertical-align: middle;"></span>Plasticidade`;
+
         html += `
           <tr>
             <td>Cal Virgem</td>
@@ -538,7 +565,7 @@ const CalculatorPage: React.FC = () => {
             <td>kg</td>
             <td>${calVirgemProportionDisplay}</td>
             <td>R$ ${calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</td>
-            <td>Plasticidade</td>
+            <td>${calVirgemFunctionDisplay}</td>
           </tr>
         `;
       }
@@ -568,7 +595,7 @@ const CalculatorPage: React.FC = () => {
                   text-align: center;
                   margin-bottom: 20px;
                   padding-bottom: 10px;
-                  border-bottom: 2px solid hsl(var(--primary));
+                  border-bottom: 2px solid #6967F4; /* Using primary color directly */
                   display: flex;
                   align-items: center;
                   justify-content: center;
@@ -590,7 +617,7 @@ const CalculatorPage: React.FC = () => {
                   text-align: left;
               }
               .header-text h1 {
-                  color: hsl(var(--primary));
+                  color: #6967F4; /* Using primary color directly */
                   margin-bottom: 5px;
               }
               .info {
@@ -605,7 +632,7 @@ const CalculatorPage: React.FC = () => {
                   margin-bottom: 20px;
               }
               .section h2 {
-                  color: hsl(var(--primary));
+                  color: #6967F4; /* Using primary color directly */
                   border-bottom: 1px solid #ddd;
                   padding-bottom: 5px;
                   margin-bottom: 10px;
@@ -621,21 +648,21 @@ const CalculatorPage: React.FC = () => {
                   text-align: left;
               }
               th {
-                  background-color: hsl(var(--primary) / 0.05); /* Light primary background */
+                  background-color: rgba(105, 103, 244, 0.05); /* Light primary background */
                   font-weight: bold;
               }
               tr:nth-child(even) {
                   background-color: #f9f9f9;
               }
               .summary {
-                  background-color: hsl(var(--primary) / 0.05);
+                  background-color: rgba(105, 103, 244, 0.05);
                   padding: 15px;
                   border-radius: 5px;
                   margin-top: 20px;
                   text-align: center;
               }
               .summary h3 {
-                  color: hsl(var(--primary));
+                  color: #6967F4; /* Using primary color directly */
                   margin-top: 0;
               }
               .summary p {
@@ -762,6 +789,27 @@ const CalculatorPage: React.FC = () => {
     printWindow.print();
   };
 
+  // Create a Material object for Cal Virgem to pass to openEditMaterialModal
+  const calVirgemMaterial: Material = useMemo(() => {
+    const defaultCalVirgem = allDefaultMaterials.find(m => m.id === 'calvirgem');
+    return {
+      id: 'calvirgem',
+      name: 'Cal Virgem',
+      traceQuantity: calVirgemKg, // Use calculated kg for display in modal
+      traceUnit: 'kg',
+      baseQuantity: defaultCalVirgem?.baseQuantity || 20,
+      baseUnit: defaultCalVirgem?.baseUnit || 'kg',
+      fullPrice: defaultCalVirgem?.fullPrice || 10.00,
+      calculatedCost: calVirgemCalculatedCost,
+      type: 'materiaisBasicos',
+      isDefault: true,
+      proportion: calVirgemProportionDisplay,
+      description: defaultCalVirgem?.description || 'Utilizada para melhorar a plasticidade e reduzir a retração.',
+      functionDescription: defaultCalVirgem?.functionDescription || 'Plasticidade',
+    };
+  }, [calVirgemKg, calVirgemCalculatedCost, calVirgemProportionDisplay]);
+
+
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
       <div className="container mx-auto px-4 py-8 max-w-5xl">
@@ -826,186 +874,199 @@ const CalculatorPage: React.FC = () => {
               />
             </div>
           </div>
+        </div> {/* End Project Info Card */}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Coluna da esquerda - Inputs */}
-            <div>
-              <div className="mb-6">
-                <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
-                  <span>Materiais Básicos</span>
-                  <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => setIsCustomMaterialModalOpen(true)}>
-                    <Plus className="h-3 w-3 mr-1" /> Adicionar Personalizado
-                  </Button>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8"> {/* Main content grid */}
+          {/* Coluna da esquerda - Inputs e Materiais */}
+          <div className="flex flex-col gap-6">
+            <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+              <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
+                <span>Materiais Básicos</span>
+                <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => setIsCustomMaterialModalOpen(true)}>
+                  <Plus className="h-3 w-3 mr-1" /> Adicionar Personalizado
+                </Button>
+              </div>
 
-                <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[100px] pl-2">Material</div>
-                  <div className="w-[60px] text-center">Quant.</div>
-                  <div className="ml-2 w-10">Unid.</div>
-                  <div className="ml-2 w-[60px] text-center">Proporção</div>
-                  <div className="ml-2 w-[70px] text-center">Custo</div>
-                  <div className="ml-2 w-[80px] text-center">Função</div>
+              <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
+                <div className="w-[100px] pl-2">Material</div>
+                <div className="w-[60px] text-center">Quant.</div>
+                <div className="ml-2 w-10">Unid.</div>
+                <div className="ml-2 w-[60px] text-center">Proporção</div>
+                <div className="ml-2 w-[70px] text-center">Custo</div>
+                <div className="ml-2 w-[80px] text-center">Função</div>
+                <div className="w-10"></div> {/* Espaço para os ícones */}
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center py-1">
+                  <Label className="w-[100px] text-sm text-muted-foreground pl-2">Massa Base Total:</Label>
+                  <Input type="number" value={massaBaseTotal.toFixed(2)} readOnly className="w-[60px] p-1 border border-input rounded-md text-right bg-muted cursor-not-allowed text-foreground" />
+                  <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
+                  <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
+                  <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right"></span>
+                  <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right"></span>
                   <div className="w-10"></div> {/* Espaço para os ícones */}
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center py-1">
-                    <Label className="w-[100px] text-sm text-muted-foreground pl-2">Massa Base Total:</Label>
-                    <Input type="number" value={massaBaseTotal.toFixed(2)} readOnly className="w-[60px] p-1 border border-input rounded-md text-right bg-muted cursor-not-allowed text-foreground" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right"></span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right"></span>
-                    <div className="w-10"></div> {/* Espaço para os ícones */}
-                  </div>
-
-                  {basicMaterials.map(item => (
-                    <div key={item.id} className="flex items-center py-1">
-                      <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
-                      <Input
-                        type="number"
-                        id={item.id}
-                        value={item.traceQuantity}
-                        min="0"
-                        step="0.1"
-                        onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[60px] p-1 border border-input rounded-md text-right"
-                      />
-                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right truncate" title={item.functionDescription}>{item.functionDescription || 'N/A'}</span>
-                      <div className="flex items-center ml-2 w-10">
-                        <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
-                        <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
-                      </div>
+                {basicMaterials.map(item => (
+                  <div key={item.id} className="flex items-center py-1">
+                    <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                    <Input
+                      type="number"
+                      id={item.id}
+                      value={item.traceQuantity}
+                      min="0"
+                      step="0.1"
+                      onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
+                      className="w-[60px] p-1 border border-input rounded-md text-right"
+                    />
+                    <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                      {renderFunctionDisplay(item.functionDescription)}
                     </div>
-                  ))}
-                  {/* Cal Virgem input is special as its value is calculated */}
-                  <div className="flex items-center py-1">
-                    <Label htmlFor="propCalVirgem" className="w-[100px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
-                    <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[60px] p-1 border border-input rounded-md text-right" />
-                    <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">Plasticidade</span>
+                    <div className="flex items-center ml-2 w-10">
+                      <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
+                      <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                    </div>
+                  </div>
+                ))}
+                {/* Cal Virgem input is special as its value is calculated */}
+                <div className="flex items-center py-1">
+                  <Label htmlFor="propCalVirgem" className="w-[100px] text-sm text-muted-foreground pl-2">Cal Virgem:</Label>
+                  <Input type="number" id="propCalVirgem" value={calVirgemProp} min="0" step="0.01" onChange={(e) => setCalVirgemProp(parseFloat(e.target.value) || 0)} className="w-[60px] p-1 border border-input rounded-md text-right" />
+                  <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
+                  <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
+                  <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
+                  <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                    {renderFunctionDisplay(calVirgemMaterial.functionDescription)}
+                  </div>
+                  <div className="flex items-center ml-2 w-10">
+                    <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(calVirgemMaterial)} />
                     <X 
-                      className={cn("ml-2 h-4 w-4 text-destructive cursor-pointer", calVirgemProp === 0 ? "opacity-30 cursor-not-allowed" : "hover:text-destructive/80")} 
+                      className={cn("h-4 w-4 text-destructive cursor-pointer", calVirgemProp === 0 ? "opacity-30 cursor-not-allowed" : "hover:text-destructive/80")} 
                       onClick={() => setCalVirgemProp(0)} 
                       disabled={calVirgemProp === 0}
                     />
                   </div>
                 </div>
               </div>
+            </div> {/* End Basic Materials Card */}
 
-              <div className="mb-6">
+            <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+              <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
+                <span>Agregados</span>
+              </div>
+
+              <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
+                <div className="w-[100px] pl-2">Material</div>
+                <div className="w-[60px] text-center">Quant.</div>
+                <div className="ml-2 w-10">Unid.</div>
+                <div className="ml-2 w-[60px] text-center">% Forma</div>
+                <div className="ml-2 w-[70px] text-center">Custo</div>
+                <div className="ml-2 w-[80px] text-center">Função</div>
+                <div className="w-10"></div> {/* Espaço para os ícones */}
+              </div>
+
+              <div className="space-y-1">
+                {aggregates.map(item => (
+                  <div key={item.id} className="flex items-center py-1">
+                    <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                    <Input
+                      type="number"
+                      id={item.id}
+                      value={item.traceQuantity}
+                      min="0"
+                      step="0.1"
+                      onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
+                      className="w-[60px] p-1 border border-input rounded-md text-right"
+                    />
+                    <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                      {renderFunctionDisplay(item.functionDescription)}
+                    </div>
+                    <div className="flex items-center ml-2 w-10">
+                      <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
+                      <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div> {/* End Aggregates Card */}
+
+            <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+              <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
+                <span>Aditivos</span>
+              </div>
+
+              <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
+                <div className="w-[100px] pl-2">Material</div>
+                <div className="w-[60px] text-center">Quant.</div>
+                <div className="ml-2 w-10">Unid.</div>
+                <div className="ml-2 w-[60px] text-center">Proporção</div>
+                <div className="ml-2 w-[70px] text-center">Custo</div>
+                <div className="ml-2 w-[80px] text-center">Função</div>
+                <div className="w-10"></div> {/* Espaço para os ícones */}
+              </div>
+
+              <div className="space-y-1">
+                {additives.map(item => (
+                  <div key={item.id} className="flex items-center py-1">
+                    <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
+                    <Input
+                      type="number"
+                      id={item.id}
+                      value={item.traceQuantity}
+                      min="0"
+                      step="0.1"
+                      onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
+                      className="w-[60px] p-1 border border-input rounded-md text-right"
+                    />
+                    <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
+                    <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                      {renderFunctionDisplay(item.functionDescription)}
+                    </div>
+                    <div className="flex items-center ml-2 w-10">
+                      <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
+                      <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div> {/* End Additives Card */}
+
+            {/* Section for Deleted Custom Materials */}
+            {deletedCustomMaterials.length > 0 && (
+              <div className="bg-card rounded-lg shadow-md p-6 border border-border">
                 <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
-                  <span>Agregados</span>
+                  <span>Materiais Personalizados Excluídos</span>
                 </div>
-
-                <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[100px] pl-2">Material</div>
-                  <div className="w-[60px] text-center">Quant.</div>
-                  <div className="ml-2 w-10">Unid.</div>
-                  <div className="ml-2 w-[60px] text-center">% Forma</div>
-                  <div className="ml-2 w-[70px] text-center">Custo</div>
-                  <div className="ml-2 w-[80px] text-center">Função</div>
-                  <div className="w-10"></div> {/* Espaço para os ícones */}
-                </div>
-
                 <div className="space-y-1">
-                  {aggregates.map(item => (
-                    <div key={item.id} className="flex items-center py-1">
-                      <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
-                      <Input
-                        type="number"
-                        id={item.id}
-                        value={item.traceQuantity}
-                        min="0"
-                        step="0.1"
-                        onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[60px] p-1 border border-input rounded-md text-right"
-                      />
-                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right truncate" title={item.functionDescription}>{item.functionDescription || 'N/A'}</span>
-                      <div className="flex items-center ml-2 w-10">
-                        <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
-                        <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
+                  {deletedCustomMaterials.map(item => (
+                    <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
+                      <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
+                      <div className="flex space-x-2">
+                        <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreCustomItem(item.id)}>
+                          <Redo className="h-3 w-3 mr-1" /> Restaurar
+                        </Button>
+                        <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteCustomItem(item.id)}>
+                          <X className="h-3 w-3 mr-1" /> Excluir
+                        </Button>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
+            )}
+          </div> {/* End Left Column */}
 
-              <div className="mb-6">
-                <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
-                  <span>Aditivos</span> {/* Título atualizado */}
-                </div>
-
-                <div className="flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
-                  <div className="w-[100px] pl-2">Material</div>
-                  <div className="w-[60px] text-center">Quant.</div>
-                  <div className="ml-2 w-10">Unid.</div>
-                  <div className="ml-2 w-[60px] text-center">Proporção</div>
-                  <div className="ml-2 w-[70px] text-center">Custo</div>
-                  <div className="ml-2 w-[80px] text-center">Função</div>
-                  <div className="w-10"></div> {/* Espaço para os ícones */}
-                </div>
-
-                <div className="space-y-1">
-                  {additives.map(item => (
-                    <div key={item.id} className="flex items-center py-1">
-                      <Label htmlFor={item.id} className="w-[100px] text-sm text-muted-foreground pl-2">{item.name}:</Label>
-                      <Input
-                        type="number"
-                        id={item.id}
-                        value={item.traceQuantity}
-                        min="0"
-                        step="0.1"
-                        onChange={(e) => handleMaterialValueChange(item.type, item.id, parseFloat(e.target.value) || 0)}
-                        className="w-[60px] p-1 border border-input rounded-md text-right"
-                      />
-                      <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right truncate" title={item.functionDescription}>{item.functionDescription || 'N/A'}</span>
-                      <div className="flex items-center ml-2 w-10">
-                        <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
-                        <X className="h-4 w-4 text-destructive cursor-pointer hover:text-destructive/80" onClick={() => removeItem(item.id, item.type)} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Section for Deleted Custom Materials */}
-              {deletedCustomMaterials.length > 0 && (
-                <div className="mb-6">
-                  <div className="font-semibold text-primary mb-3 pb-1 border-b border-border flex justify-between items-center">
-                    <span>Materiais Personalizados Excluídos</span>
-                  </div>
-                  <div className="space-y-1">
-                    {deletedCustomMaterials.map(item => (
-                      <div key={item.id} className="flex items-center py-1 justify-between bg-gray-50 rounded-md pr-2">
-                        <Label className="w-[180px] text-sm text-muted-foreground pl-2 line-through">{item.name}</Label>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => restoreCustomItem(item.id)}>
-                            <Redo className="h-3 w-3 mr-1" /> Restaurar
-                          </Button>
-                          <Button variant="destructive" className="px-3 py-1 text-xs" onClick={() => permanentlyDeleteCustomItem(item.id)}>
-                            <X className="h-3 w-3 mr-1" /> Excluir
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Coluna da direita - Resultados */}
+          {/* Coluna da direita - Resultados e Traços Salvos */}
+          <div className="flex flex-col gap-6">
             <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
               <h3 className="font-semibold text-primary mb-3 pb-1 border-b border-border">Resultados do Cálculo</h3>
 
@@ -1019,7 +1080,9 @@ const CalculatorPage: React.FC = () => {
                       <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right truncate" title={item.functionDescription}>{item.functionDescription || 'N/A'}</span>
+                      <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                        {renderFunctionDisplay(item.functionDescription)}
+                      </div>
                     </div>
                   ))}
                   <div className="flex items-center py-1">
@@ -1028,7 +1091,9 @@ const CalculatorPage: React.FC = () => {
                     <span className="text-sm text-muted-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemProportionDisplay}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right">Plasticidade</span>
+                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                      {renderFunctionDisplay(calVirgemMaterial.functionDescription)}
+                    </div>
                   </div>
                   <div className="flex items-center py-1 font-medium">
                     <Label className="w-[100px] text-sm text-foreground pl-2">Massa Base Total:</Label>
@@ -1051,14 +1116,16 @@ const CalculatorPage: React.FC = () => {
                       <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right truncate" title={item.functionDescription}>{item.functionDescription || 'N/A'}</span>
+                      <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                        {renderFunctionDisplay(item.functionDescription)}
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
 
               <div className="mb-4">
-                <h4 className="font-medium text-primary mb-2">Aditivos</h4> {/* Título atualizado */}
+                <h4 className="font-medium text-primary mb-2">Aditivos</h4>
                 <div className="space-y-1">
                   {additives.map(item => (
                     <div key={`result-${item.id}`} className="flex items-center py-1">
@@ -1067,7 +1134,9 @@ const CalculatorPage: React.FC = () => {
                       <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right truncate" title={item.functionDescription}>{item.functionDescription || 'N/A'}</span>
+                      <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
+                        {renderFunctionDisplay(item.functionDescription)}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1084,46 +1153,46 @@ const CalculatorPage: React.FC = () => {
                   <p className="text-lg font-bold text-center">R$ {totalTraceCost.toFixed(2).replace(".", ",")}</p>
                 </div>
               </div>
+            </div> {/* End Results Card */}
 
-              {/* Nova seção para Traços Salvos */}
-              <div className="mt-6 p-3 bg-card rounded-lg border border-border">
-                <h4 className="font-medium text-primary mb-2">Traços Salvos</h4>
-                {savedTraces.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center">Nenhum traço salvo ainda.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2 justify-center">
-                    {savedTraces.map((trace) => (
-                      <div key={trace.id} className="relative group">
-                        <Button
-                          variant="secondary"
-                          className="flex items-center gap-1 pr-2 py-1 h-auto text-sm"
-                          onClick={() => loadTrace(trace)}
-                        >
-                          {trace.projectName}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                          onClick={() => deleteSavedTrace(trace.id)}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+            {/* Nova seção para Traços Salvos */}
+            <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+              <h4 className="font-semibold text-primary mb-2">Traços Salvos</h4>
+              {savedTraces.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center">Nenhum traço salvo ainda.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {savedTraces.map((trace) => (
+                    <div key={trace.id} className="relative group">
+                      <Button
+                        variant="secondary"
+                        className="flex items-center gap-1 pr-2 py-1 h-auto text-sm"
+                        onClick={() => loadTrace(trace)}
+                      >
+                        {trace.projectName}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                        onClick={() => deleteSavedTrace(trace.id)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div> {/* End Saved Traces Card */}
+          </div> {/* End Right Column */}
+        </div> {/* End Main Content Grid */}
 
         {/* Material Wall Section */}
         <MaterialWall
           availableMaterials={allDefaultMaterials}
-          deletedCustomMaterials={deletedCustomMaterials} // Passando materiais personalizados excluídos
+          deletedCustomMaterials={deletedCustomMaterials}
           onAddMaterial={handleAddMaterial}
-          onEditMaterial={openEditMaterialModal} // Passando a função de edição
+          onEditMaterial={openEditMaterialModal}
           activeMaterialIds={activeMaterialIds}
         />
 
@@ -1251,7 +1320,7 @@ const CalculatorPage: React.FC = () => {
                 <SelectContent>
                   <SelectItem value="materiaisBasicos">Materiais Básicos</SelectItem>
                   <SelectItem value="agregados">Agregados</SelectItem>
-                  <SelectItem value="aditivos">Aditivos</SelectItem> {/* Título atualizado */}
+                  <SelectItem value="aditivos">Aditivos</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1370,7 +1439,7 @@ const CalculatorPage: React.FC = () => {
                 id="editMaterialFullPrice"
                 type="number"
                 value={editMaterialFullPrice}
-                onChange={(e) => setEditMaterialFullPrice(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setNewCustomItemFullPrice(parseFloat(e.target.value) || 0)}
                 min="0"
                 step="0.01"
                 className="col-span-3"
@@ -1385,7 +1454,7 @@ const CalculatorPage: React.FC = () => {
                 <SelectContent>
                   <SelectItem value="materiaisBasicos">Materiais Básicos</SelectItem>
                   <SelectItem value="agregados">Agregados</SelectItem>
-                  <SelectItem value="aditivos">Aditivos</SelectItem> {/* Título atualizado */}
+                  <SelectItem value="aditivos">Aditivos</SelectItem>
                 </SelectContent>
               </Select>
             </div>
