@@ -39,7 +39,6 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       await saveCustomMaterialToSupabase(updatedMaterial);
       toast.success(`Material "${restoredMaterial.name}" restaurado!`);
       
-      // Add back to active list if it's not already there
       const addToList = (prevList: Material[]) => {
         if (!prevList.some(item => item.id === updatedMaterial.id)) {
           return [...prevList, { ...updatedMaterial, traceQuantity: updatedMaterial.baseQuantity, traceUnit: updatedMaterial.baseUnit, proportion: '0.00%', calculatedCost: 0 }];
@@ -54,43 +53,29 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       } else if (updatedMaterial.type === 'aditivos') {
         setAdditives(prev => addToList(prev));
       }
-
     }
   }, [userId, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
   const handleAddMaterial = useCallback(async (materialToAdd: Material) => {
-    console.log("[handleAddMaterial] Tentando adicionar material:", materialToAdd.name, "ID:", materialToAdd.id);
-    console.log("[handleAddMaterial] É material padrão?", materialToAdd.isDefault, "Usuário logado?", !!userId);
-
-    // Allow adding default materials even if not logged in
     if (!materialToAdd.isDefault && !userId) {
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
     }
-
     if (activeMaterialIds.has(materialToAdd.id)) {
       toast.info(`${materialToAdd.name} já está na sua lista ativa.`);
-      console.log("[handleAddMaterial] Material já ativo, não adicionado novamente.");
       return;
     }
-
-    // If trying to add a soft-deleted material, restore it first
     const existingCustomMaterial = allUserCustomMaterials.find(m => m.id === materialToAdd.id);
     if (existingCustomMaterial && existingCustomMaterial.is_deleted) {
-      console.log("[handleAddMaterial] Material soft-deletado encontrado, restaurando...");
       await restoreCustomItem(materialToAdd.id);
       return;
     }
-
     let materialToActivate: Material = { ...materialToAdd };
-
-    // If it's a new custom material (not default and not already in allUserCustomMaterials)
     if (!materialToAdd.isDefault && !existingCustomMaterial) {
-      console.log("[handleAddMaterial] Adicionando novo material personalizado (não padrão e não existente).");
       const newCustom: CustomMaterial = {
         ...materialToAdd,
         id: materialToAdd.id,
-        user_id: userId!, // userId is guaranteed to exist here due to the check above
+        user_id: userId!,
         isDefault: false,
         is_deleted: false,
         created_at: new Date().toISOString(),
@@ -100,80 +85,51 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       await saveCustomMaterialToSupabase(newCustom);
       materialToActivate = newCustom;
       toast.success(`Material "${materialToActivate.name}" adicionado!`);
-    } else if (materialToAdd.isDefault && existingCustomMaterial && !existingCustomMaterial.is_deleted) {
-      console.log("[handleAddMaterial] Material padrão já existente como personalizado ativo. Usando versão padrão.");
-      materialToActivate = materialToAdd; // Use the original default
-    } else if (materialToAdd.isDefault && !existingCustomMaterial) {
-      console.log("[handleAddMaterial] Adicionando material padrão (não personalizado).");
-      materialToActivate = materialToAdd;
     }
-
-
     const addToList = (prevList: Material[]) => {
       if (!prevList.some(item => item.id === materialToActivate.id)) {
-        console.log(`[handleAddMaterial] Adicionando ${materialToActivate.name} à lista ativa de ${materialToActivate.type}.`);
         return [...prevList, { ...materialToActivate, traceQuantity: materialToActivate.baseQuantity, traceUnit: materialToActivate.baseUnit, proportion: '0.00%', calculatedCost: 0 }];
       }
       return prevList;
     };
-
-    if (materialToActivate.type === 'materiaisBasicos') {
-      setBasicMaterials(prev => addToList(prev));
-    } else if (materialToActivate.type === 'agregados') {
-      setAggregates(prev => addToList(prev));
-    } else if (materialToActivate.type === 'aditivos') {
-      setAdditives(prev => addToList(prev));
-    }
+    if (materialToActivate.type === 'materiaisBasicos') setBasicMaterials(prev => addToList(prev));
+    else if (materialToActivate.type === 'agregados') setAggregates(prev => addToList(prev));
+    else if (materialToActivate.type === 'aditivos') setAdditives(prev => addToList(prev));
     toast.success(`"${materialToActivate.name}" adicionado à lista ativa.`);
-    console.log("[handleAddMaterial] Material adicionado/processado com sucesso.");
   }, [userId, activeMaterialIds, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives, restoreCustomItem]);
 
-  const removeItem = useCallback(async (idToRemove: string, type: Material['type']) => {
-    console.log("[removeItem] 🚀 Iniciando remoção para ID:", idToRemove, "Tipo:", type);
-    const itemToRemove = [...basicMaterials, ...aggregates, ...additives].find(item => item.id === idToRemove);
-    if (!itemToRemove) {
-      console.warn(`[removeItem] ⚠️ Item com ID ${idToRemove} não encontrado em ${type}.`);
-      return;
-    }
+  const removeItemFromActiveList = useCallback((idToRemove: string, type: Material['type']) => {
+    console.log(`[removeItemFromActiveList] Removendo ${idToRemove} da lista ativa.`);
+    if (type === 'materiaisBasicos') setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
+    else if (type === 'agregados') setAggregates(prev => prev.filter(item => item.id !== idToRemove));
+    else if (type === 'aditivos') setAdditives(prev => prev.filter(item => item.id !== idToRemove));
+    toast.info("Material removido da lista ativa.");
+  }, [setBasicMaterials, setAggregates, setAdditives]);
 
+  const softDeleteAndRemoveActiveItem = useCallback(async (idToRemove: string, type: Material['type']) => {
+    const itemToRemove = [...basicMaterials, ...aggregates, ...additives].find(item => item.id === idToRemove);
+    if (!itemToRemove) return;
     if (!itemToRemove.isDefault && !userId) {
       toast.error("Você precisa estar logado para remover materiais personalizados.");
       return;
     }
-
     if (!itemToRemove.isDefault) {
-      console.log("[removeItem] 🗑️ Soft deletando material personalizado:", itemToRemove.name);
-      const updatedMaterial = {
-        ...(itemToRemove as CustomMaterial),
-        is_deleted: true,
-        updated_at: new Date().toISOString()
-      };
+      const updatedMaterial = { ...(itemToRemove as CustomMaterial), is_deleted: true, updated_at: new Date().toISOString() };
       setAllUserCustomMaterials(prev => prev.map(m => m.id === idToRemove ? updatedMaterial : m));
       await saveCustomMaterialToSupabase(updatedMaterial);
       toast.info(`Material "${itemToRemove.name}" desativado.`);
     } else {
-      console.log("[removeItem] ❌ Removendo material padrão da lista ativa:", itemToRemove.name);
       toast.info(`Material "${itemToRemove.name}" removido da lista ativa.`);
     }
-
-    if (type === 'materiaisBasicos') {
-      setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
-    } else if (type === 'agregados') {
-      setAggregates(prev => prev.filter(item => item.id !== idToRemove));
-    } else if (type === 'aditivos') {
-      setAdditives(prev => prev.filter(item => item.id !== idToRemove));
-    }
-    console.log("[removeItem] ✅ Remoção concluída para ID:", idToRemove);
-  }, [userId, basicMaterials, aggregates, additives, setBasicMaterials, setAggregates, setAdditives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase]);
+    removeItemFromActiveList(idToRemove, type);
+  }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials, setAllUserCustomMaterials, saveCustomMaterialToSupabase, removeItemFromActiveList]);
 
   const permanentlyDeleteCustomItem = useCallback(async (idToRemove: string) => {
     if (!userId) {
       toast.error("Você precisa estar logado para excluir materiais permanentemente.");
       return;
     }
-    if (!window.confirm("Tem certeza que deseja excluir este material PERMANENTEMENTE? Esta ação é irreversível.")) {
-      return;
-    }
+    if (!window.confirm("Tem certeza que deseja excluir este material PERMANENTEMENTE? Esta ação é irreversível.")) return;
     setAllUserCustomMaterials(prev => prev.filter(item => item.id !== idToRemove));
     setBasicMaterials(prev => prev.filter(item => item.id !== idToRemove));
     setAggregates(prev => prev.filter(item => item.id !== idToRemove));
@@ -184,14 +140,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
     const updateList = (prevList: Material[]) => prevList.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item);
-
-    if (type === 'materiaisBasicos') {
-      setBasicMaterials(updateList);
-    } else if (type === 'agregados') {
-      setAggregates(updateList);
-    } else if (type === 'aditivos') {
-      setAdditives(updateList);
-    }
+    if (type === 'materiaisBasicos') setBasicMaterials(updateList);
+    else if (type === 'agregados') setAggregates(updateList);
+    else if (type === 'aditivos') setAdditives(updateList);
   }, [setBasicMaterials, setAggregates, setAdditives]);
 
   const saveEditedMaterial = useCallback(async (
@@ -204,60 +155,40 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       return;
     }
     if (!editingMaterial) return;
-
     const originalId = editingMaterial.id;
     let materialToSave: CustomMaterial;
-
     if (editingMaterial.isDefault) {
       const newId = generateId(updatedFields.name || editingMaterial.name);
       materialToSave = {
-        ...editingMaterial,
-        ...updatedFields,
-        id: newId,
-        user_id: userId!,
-        isDefault: false,
-        is_deleted: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        ...editingMaterial, ...updatedFields, id: newId, user_id: userId!, isDefault: false, is_deleted: false,
+        created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
       };
       setAllUserCustomMaterials(prev => [...prev, materialToSave]);
       toast.success(`Material padrão "${editingMaterial.name}" editado e salvo como novo material personalizado.`);
     } else {
       materialToSave = {
-        ...(editingMaterial as CustomMaterial),
-        ...updatedFields,
-        user_id: userId!,
-        isDefault: false,
-        is_deleted: false,
+        ...(editingMaterial as CustomMaterial), ...updatedFields, user_id: userId!, isDefault: false, is_deleted: false,
         updated_at: new Date().toISOString(),
       };
       setAllUserCustomMaterials(prev => prev.map(m => m.id === originalId ? materialToSave : m));
       toast.success(`Material "${materialToSave.name}" atualizado.`);
     }
-
-    if (userId) {
-      await saveCustomMaterialToSupabase(materialToSave);
-    } else if (!materialToSave.isDefault) {
-      toast.error("Você precisa estar logado para salvar materiais personalizados no banco de dados.");
-    }
-
+    if (userId) await saveCustomMaterialToSupabase(materialToSave);
+    else if (!materialToSave.isDefault) toast.error("Você precisa estar logado para salvar materiais personalizados no banco de dados.");
     const updateCategoryList = (prevList: Material[], targetType: Material['type']) => {
       let newList = prevList.filter(item => item.id !== originalId && item.id !== materialToSave.id);
-      if (materialToSave.type === targetType && !materialToSave.is_deleted) {
-        newList.push(materialToSave);
-      }
+      if (materialToSave.type === targetType && !materialToSave.is_deleted) newList.push(materialToSave);
       return newList;
     };
-
     setBasicMaterials(prev => updateCategoryList(prev, 'materiaisBasicos'));
     setAggregates(prev => updateCategoryList(prev, 'agregados'));
     setAdditives(prev => updateCategoryList(prev, 'aditivos'));
-
   }, [userId, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, saveCustomMaterialToSupabase, generateId]);
 
   return {
     handleAddMaterial,
-    removeItem,
+    removeItemFromActiveList,
+    softDeleteAndRemoveActiveItem,
     restoreCustomItem,
     permanentlyDeleteCustomItem,
     handleMaterialValueChange,
