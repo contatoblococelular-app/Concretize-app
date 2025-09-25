@@ -511,19 +511,18 @@ const CalculatorPage: React.FC = () => {
   }, [savedTraces]);
 
   // Helper to render function icon/color
-  const renderFunctionDisplay = (functionDescription?: string) => {
-    if (!functionDescription) return 'N/A';
+  const renderFunctionIcon = (functionDescription?: string) => {
+    if (!functionDescription) return <span className="w-4 h-4 inline-block"></span>; // Empty space for N/A
     const functionData = functionIconMap[functionDescription];
     if (functionData) {
       const IconComponent = functionData.icon;
       return (
-        <span className="flex items-center">
-          <IconComponent size={14} className={cn("mr-1", functionData.colorClass)} />
-          <span className="truncate" title={functionDescription}>{functionDescription}</span>
+        <span className="flex items-center justify-center" title={functionDescription}>
+          <IconComponent size={16} className={cn(functionData.colorClass)} />
         </span>
       );
     }
-    return <span className="truncate" title={functionDescription}>{functionDescription}</span>;
+    return <span className="w-4 h-4 inline-block"></span>; // Fallback for unknown function
   };
 
   // PDF Generation
@@ -893,7 +892,7 @@ const CalculatorPage: React.FC = () => {
                 <div className="ml-2 w-10">Unid.</div>
                 <div className="ml-2 w-[60px] text-center">Proporção</div>
                 <div className="ml-2 w-[70px] text-center">Custo</div>
-                <div className="ml-2 w-[80px] text-center">Função</div>
+                <div className="ml-2 w-10 text-center">Função</div> {/* Ajustado para apenas ícone */}
                 <div className="w-10"></div> {/* Espaço para os ícones */}
               </div>
 
@@ -904,7 +903,7 @@ const CalculatorPage: React.FC = () => {
                   <span className="ml-2 text-sm text-muted-foreground w-10">kg</span>
                   <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">100%</span>
                   <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right"></span>
-                  <span className="ml-2 text-sm text-muted-foreground w-[80px] text-right"></span>
+                  <span className="ml-2 text-sm text-muted-foreground w-10 text-center"></span> {/* Espaço vazio para função */}
                   <div className="w-10"></div> {/* Espaço para os ícones */}
                 </div>
 
@@ -923,8 +922,8 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                      {renderFunctionDisplay(item.functionDescription)}
+                    <div className="ml-2 w-10 text-center">
+                      {renderFunctionIcon(item.functionDescription)}
                     </div>
                     <div className="flex items-center ml-2 w-10">
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
@@ -939,8 +938,8 @@ const CalculatorPage: React.FC = () => {
                   <span className="ml-2 text-sm text-muted-foreground w-10">%</span>
                   <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemKg.toFixed(2)} kg</span>
                   <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-                  <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                    {renderFunctionDisplay(calVirgemMaterial.functionDescription)}
+                  <div className="ml-2 w-10 text-center">
+                    {renderFunctionIcon(calVirgemMaterial.functionDescription)}
                   </div>
                   <div className="flex items-center ml-2 w-10">
                     <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(calVirgemMaterial)} />
@@ -965,7 +964,7 @@ const CalculatorPage: React.FC = () => {
                 <div className="ml-2 w-10">Unid.</div>
                 <div className="ml-2 w-[60px] text-center">% Forma</div>
                 <div className="ml-2 w-[70px] text-center">Custo</div>
-                <div className="ml-2 w-[80px] text-center">Função</div>
+                <div className="ml-2 w-10 text-center">Função</div> {/* Ajustado para apenas ícone */}
                 <div className="w-10"></div> {/* Espaço para os ícones */}
               </div>
 
@@ -985,8 +984,8 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                      {renderFunctionDisplay(item.functionDescription)}
+                    <div className="ml-2 w-10 text-center">
+                      {renderFunctionIcon(item.functionDescription)}
                     </div>
                     <div className="flex items-center ml-2 w-10">
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
@@ -1008,7 +1007,7 @@ const CalculatorPage: React.FC = () => {
                 <div className="ml-2 w-10">Unid.</div>
                 <div className="ml-2 w-[60px] text-center">Proporção</div>
                 <div className="ml-2 w-[70px] text-center">Custo</div>
-                <div className="ml-2 w-[80px] text-center">Função</div>
+                <div className="ml-2 w-10 text-center">Função</div> {/* Ajustado para apenas ícone */}
                 <div className="w-10"></div> {/* Espaço para os ícones */}
               </div>
 
@@ -1028,8 +1027,8 @@ const CalculatorPage: React.FC = () => {
                     <span className="ml-2 text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                      {renderFunctionDisplay(item.functionDescription)}
+                    <div className="ml-2 w-10 text-center">
+                      {renderFunctionIcon(item.functionDescription)}
                     </div>
                     <div className="flex items-center ml-2 w-10">
                       <Pencil className="h-4 w-4 text-muted-foreground cursor-pointer hover:text-primary mr-1" onClick={() => openEditMaterialModal(item)} />
@@ -1080,8 +1079,8 @@ const CalculatorPage: React.FC = () => {
                       <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                        {renderFunctionDisplay(item.functionDescription)}
+                      <div className="ml-2 w-10 text-center">
+                        {renderFunctionIcon(item.functionDescription)}
                       </div>
                     </div>
                   ))}
@@ -1091,8 +1090,8 @@ const CalculatorPage: React.FC = () => {
                     <span className="text-sm text-muted-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{calVirgemProportionDisplay}</span>
                     <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {calVirgemCalculatedCost.toFixed(2).replace(".", ",")}</span>
-                    <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                      {renderFunctionDisplay(calVirgemMaterial.functionDescription)}
+                    <div className="ml-2 w-10 text-center">
+                      {renderFunctionIcon(calVirgemMaterial.functionDescription)}
                     </div>
                   </div>
                   <div className="flex items-center py-1 font-medium">
@@ -1101,7 +1100,7 @@ const CalculatorPage: React.FC = () => {
                     <span className="text-sm text-foreground w-10">kg</span>
                     <span className="ml-2 text-sm text-foreground w-[60px] text-right">100%</span>
                     <span className="ml-2 text-sm text-foreground w-[70px] text-right"></span>
-                    <span className="ml-2 text-sm text-foreground w-[80px] text-right"></span>
+                    <span className="ml-2 text-sm text-foreground w-10 text-center"></span>
                   </div>
                 </div>
               </div>
@@ -1116,8 +1115,8 @@ const CalculatorPage: React.FC = () => {
                       <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                        {renderFunctionDisplay(item.functionDescription)}
+                      <div className="ml-2 w-10 text-center">
+                        {renderFunctionIcon(item.functionDescription)}
                       </div>
                     </div>
                   ))}
@@ -1134,8 +1133,8 @@ const CalculatorPage: React.FC = () => {
                       <span className="text-sm text-muted-foreground w-10">{item.traceUnit}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[60px] text-right">{item.proportion}</span>
                       <span className="ml-2 text-sm text-muted-foreground w-[70px] text-right">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-                      <div className="ml-2 w-[80px] text-right text-sm text-muted-foreground flex items-center justify-end">
-                        {renderFunctionDisplay(item.functionDescription)}
+                      <div className="ml-2 w-10 text-center">
+                        {renderFunctionIcon(item.functionDescription)}
                       </div>
                     </div>
                   ))}
@@ -1195,6 +1194,24 @@ const CalculatorPage: React.FC = () => {
           onEditMaterial={openEditMaterialModal}
           activeMaterialIds={activeMaterialIds}
         />
+
+        {/* Legend Section */}
+        <div className="bg-card rounded-lg shadow-md p-6 mt-8 border border-border">
+          <h3 className="text-xl font-semibold text-primary mb-4">Legenda de Funções</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {availableFunctions.map(func => {
+              const functionData = functionIconMap[func];
+              if (!functionData) return null; // Skip if no icon data
+              const IconComponent = functionData.icon;
+              return (
+                <div key={func} className="flex items-center text-sm text-muted-foreground">
+                  <IconComponent size={16} className={cn("mr-2", functionData.colorClass)} />
+                  {func}
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
@@ -1439,7 +1456,7 @@ const CalculatorPage: React.FC = () => {
                 id="editMaterialFullPrice"
                 type="number"
                 value={editMaterialFullPrice}
-                onChange={(e) => setNewCustomItemFullPrice(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setEditMaterialFullPrice(parseFloat(e.target.value) || 0)}
                 min="0"
                 step="0.01"
                 className="col-span-3"
