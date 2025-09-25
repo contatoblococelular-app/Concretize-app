@@ -449,7 +449,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
               </div>
             </div>
           </div>
-          <DialogFooter className="flex w-full items-center justify-between pt-4">
+          <DialogFooter className="flex w-full flex-wrap items-center justify-between gap-y-2 pt-4">
             <div>
               {editingMaterial && !editingMaterial.isDefault && (
                 <Button variant="destructive" onClick={handlePermanentDelete}>
@@ -457,7 +457,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
                 </Button>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setIsEditMaterialModalOpen(false)}>
                 Cancelar
               </Button>
