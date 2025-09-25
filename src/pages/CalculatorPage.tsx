@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -11,6 +11,7 @@ import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/calculator/MaterialWall";
+import ResultsRadarChart from "@/components/calculator/ResultsRadarChart"; // Importando o novo componente
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 
@@ -58,6 +59,28 @@ const CalculatorPage: React.FC = () => {
     clearAllSavedTraces,
     generatePDF,
   } = traceManagement;
+
+  const radarChartData = useMemo(() => {
+    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+    const functionCounts: { [key: string]: number } = {};
+
+    allMaterials.forEach(material => {
+      if (material.functionDescriptions) {
+        material.functionDescriptions.forEach(func => {
+          if (functionCounts[func]) {
+            functionCounts[func]++;
+          } else {
+            functionCounts[func] = 1;
+          }
+        });
+      }
+    });
+
+    return Object.entries(functionCounts).map(([subject, score]) => ({
+      subject,
+      score,
+    }));
+  }, [basicMaterials, aggregates, additives]);
 
   if (dataLoading) {
     return (
@@ -164,6 +187,11 @@ const CalculatorPage: React.FC = () => {
             totalTraceCost={totalTraceCost}
             onGeneratePDF={generatePDF}
           />
+        </div>
+
+        {/* Seção do Gráfico de Radar */}
+        <div className="mt-8">
+          <ResultsRadarChart data={radarChartData} />
         </div>
 
         <FunctionLegend availableFunctions={availableFunctions} />
