@@ -69,6 +69,16 @@ const convertToBaseUnitValue = (quantity: number, unit: string): number => {
   return quantity; // Return as is if unit is unknown
 };
 
+// Helper to convert any unit to KG, assuming 1kg/L for liquids
+const convertToKg = (quantity: number, unit: string): number => {
+  const lowerUnit = unit.toLowerCase();
+  if (lowerUnit === 'kg') return quantity;
+  if (lowerUnit === 'g') return quantity / 1000;
+  if (lowerUnit === 'l') return quantity; // Assuming density of 1 kg/L
+  if (lowerUnit === 'ml') return quantity / 1000; // Assuming density of 1 kg/L
+  return quantity; // Fallback for unknown units
+};
+
 
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
@@ -209,23 +219,37 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     currentFormSize: number
   ) => {
     const formSizeVal = currentFormSize;
-    const cimentoVal = currentBasicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
-    let currentMassaBase = currentBasicMaterials.reduce((sum, item) => sum + item.traceQuantity, 0);
+
+    // Correctly calculate cimento mass in kg
+    const cimentoItem = currentBasicMaterials.find(item => item.id === 'cimento');
+    const cimentoValInKg = cimentoItem ? convertToKg(cimentoItem.traceQuantity, cimentoItem.traceUnit) : 0;
+
+    // Correctly calculate massa base total in kg
+    const currentMassaBase = currentBasicMaterials.reduce((sum, item) => {
+      return sum + convertToKg(item.traceQuantity, item.traceUnit);
+    }, 0);
+
     let currentTotalCost = 0;
 
     const calculateProperties = (materials: Material[], isAdditiveOrAggregate: boolean) => {
       return materials.map(item => {
         let propText = '0.00%';
+        const itemMassInKg = convertToKg(item.traceQuantity, item.traceUnit);
+
         if (isAdditiveOrAggregate) {
-          if (item.traceUnit === 'L') propText = formSizeVal !== 0 ? `${(item.traceQuantity / formSizeVal * 100).toFixed(2)}%` : '0.00%';
-          else if (item.traceUnit === 'g') propText = cimentoVal !== 0 ? `${(item.traceQuantity / cimentoVal).toFixed(2)} g/kg` : '0.00 g/kg';
-          else if (item.traceUnit === 'ml') propText = cimentoVal !== 0 ? `${(item.traceQuantity / cimentoVal).toFixed(2)} ml/kg` : '0.00 ml/kg';
-          else propText = currentMassaBase !== 0 ? `${(item.traceQuantity / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
-        } else {
-          propText = currentMassaBase !== 0 ? `${(item.traceQuantity / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
+          if (item.traceUnit === 'L') {
+            propText = formSizeVal !== 0 ? `${(item.traceQuantity / formSizeVal * 100).toFixed(2)}%` : '0.00%';
+          } else if (item.traceUnit === 'g') {
+            propText = cimentoValInKg !== 0 ? `${(item.traceQuantity / cimentoValInKg).toFixed(2)} g/kg` : '0.00 g/kg';
+          } else if (item.traceUnit === 'ml') {
+            propText = cimentoValInKg !== 0 ? `${(item.traceQuantity / cimentoValInKg).toFixed(2)} ml/kg` : '0.00 ml/kg';
+          } else { // 'kg'
+            propText = currentMassaBase !== 0 ? `${(itemMassInKg / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
+          }
+        } else { // Basic materials
+          propText = currentMassaBase !== 0 ? `${(itemMassInKg / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
         }
         
-        // Corrected cost calculation with unit conversion
         const traceValueInBaseUnits = convertToBaseUnitValue(item.traceQuantity, item.traceUnit);
         const baseValueInBaseUnits = convertToBaseUnitValue(item.baseQuantity, item.baseUnit);
         
@@ -239,10 +263,15 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     const updatedAggregates = calculateProperties(currentAggregates, true);
     const updatedAdditives = calculateProperties(currentAdditives, true);
 
-    const cimentoForRatio = updatedBasicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
-    const areiaForRatio = updatedBasicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
-    const gessoForRatio = updatedBasicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
-    const filitoForRatio = updatedBasicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
+    const getMaterialMassInKg = (materials: Material[], id: string) => {
+        const material = materials.find(item => item.id === id);
+        return material ? convertToKg(material.traceQuantity, material.traceUnit) : 0;
+    };
+
+    const cimentoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'cimento');
+    const areiaForRatio = getMaterialMassInKg(updatedBasicMaterials, 'areia');
+    const gessoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'gesso');
+    const filitoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'filito');
 
     return {
       updatedBasicMaterials,
