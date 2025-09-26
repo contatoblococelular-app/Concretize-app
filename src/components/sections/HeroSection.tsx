@@ -46,7 +46,7 @@ const HeroSection: React.FC = () => {
             Explorar Produtos
           </AppButton>
           <AppButton
-            variant="light" // Usando a nova variante 'light'
+            variant="light"
             onClick={() => smoothScroll("features")}
           >
             Conheça as Vantagens
@@ -55,3 +55,6 @@ const HeroSection: React.FC = () => {
       </div>
     </section>
   );
+};
+
+export default HeroSection;
