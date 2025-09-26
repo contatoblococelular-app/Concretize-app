@@ -22,15 +22,15 @@ const ProductsSection: React.FC = () => {
       ></div>
       <div className="container relative z-10">
         <div className="mb-16 text-center md:mb-10">
-          <h2 className="relative mb-4 inline-block text-4xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-3xl">
+          <h2 className="relative mb-4 inline-block text-3xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-4xl">
             Nossos Produtos Exclusivos
           </h2>
-          <p className="mx-auto mt-5 max-w-3xl text-lg text-muted-foreground md:text-base">
+          <p className="mx-auto mt-5 max-w-3xl text-base text-muted-foreground md:text-lg">
             Curso completo e ferramentas digitais especializadas para sua
             produção
           </p>
         </div>
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Calculadora de Dosagem Digital - AGORA É O PRIMEIRO E GRATUITO */}
           <ProductCard
             icon={Calculator}

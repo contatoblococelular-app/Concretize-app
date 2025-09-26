@@ -19,7 +19,7 @@ const HeroSection: React.FC = () => {
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-[url('https://images.unsplash.com/photo-1587293855524-86fc6e4f3e0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1950&q=80')] bg-cover bg-center py-44 text-center text-white md:py-32"
+      className="relative overflow-hidden bg-[url('https://images.unsplash.com/photo-1587293855524-86fc6e4f3e0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1950&q=80')] bg-cover bg-center py-28 text-center text-white md:py-32"
     >
       {/* Overlay para o gradiente */}
       <div className="absolute inset-0 z-0 bg-gradient-to-br from-primary to-primary-dark opacity-90"></div>
@@ -33,15 +33,15 @@ const HeroSection: React.FC = () => {
       <div className="floating absolute left-[5%] top-[40%] h-16 w-16 rounded-full bg-white/10 animate-float animation-delay-2s"></div>
 
       <div className="container relative z-10 animate-[fadeInUp_1s_ease-out]">
-        <h1 className="mb-5 text-5xl font-bold text-white drop-shadow-lg md:text-4xl">
+        <h1 className="mb-5 text-4xl font-bold text-white drop-shadow-lg md:text-5xl">
           Domine a Arte do Concreto Celular
         </h1>
-        <p className="mx-auto mb-10 max-w-3xl text-xl opacity-90 md:text-lg">
+        <p className="mx-auto mb-10 max-w-3xl text-lg opacity-90 md:text-xl">
           Aprenda técnicas avançadas e utilize ferramentas digitais
           especializadas para produzir blocos de concreto celular de alta
           qualidade
         </p>
-        <div className="flex flex-col items-center justify-center gap-4 md:flex-row">
+        <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
           <AppButton variant="light" onClick={() => smoothScroll("products")}>
             Explorar Produtos
           </AppButton>
@@ -55,6 +55,3 @@ const HeroSection: React.FC = () => {
       </div>
     </section>
   );
-};
-
-export default HeroSection;

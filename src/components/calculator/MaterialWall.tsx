@@ -113,11 +113,11 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   };
 
   return (
-    <Card className="bg-card rounded-lg shadow-md p-4 border border-border">
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-lg font-semibold text-primary">Todos os Materiais Disponíveis</CardTitle>
-        <Button variant="outline" className="px-3 py-1 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
-          <SquarePlus className="h-3 w-3 mr-1" /> Adicionar Novo Material
+    <Card className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
+      <CardHeader className="flex flex-col sm:flex-row items-center justify-between pb-3 gap-2">
+        <CardTitle className="text-lg font-semibold text-primary text-center sm:text-left">Todos os Materiais Disponíveis</CardTitle>
+        <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
+          <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo
         </Button>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">

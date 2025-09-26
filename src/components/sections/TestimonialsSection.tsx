@@ -7,15 +7,15 @@ const TestimonialsSection: React.FC = () => {
       <div className="absolute left-0 top-0 z-0 h-36 w-full bg-background"></div>
       <div className="container relative z-10">
         <div className="mb-16 text-center md:mb-10">
-          <h2 className="relative mb-4 inline-block text-4xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-3xl">
+          <h2 className="relative mb-4 inline-block text-3xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-4xl">
             O Que Nossos Alunos Dizem
           </h2>
-          <p className="mx-auto mt-5 max-w-3xl text-lg text-muted-foreground md:text-base">
+          <p className="mx-auto mt-5 max-w-3xl text-base text-muted-foreground md:text-lg">
             Depoimentos reais de quem já transformou sua produção com nosso
             método
           </p>
         </div>
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
           <TestimonialCard
             text="O curso mudou completamente meu negócio! Aprendi a produzir blocos de alta qualidade e reduzi meus custos em 40%. Recomendo para todos da construção civil."
             authorName="José Carlos"

@@ -26,14 +26,14 @@ const CTASection: React.FC = () => {
         style={{ backgroundImage: ctaBgSvg, backgroundSize: "300px 300px" }}
       ></div>
       <div className="container relative z-10">
-        <h2 className="mb-5 text-4xl font-bold md:text-3xl">
+        <h2 className="mb-5 text-3xl font-bold md:text-4xl">
           Pronto para Revolucionar sua Produção?
         </h2>
-        <p className="mx-auto mb-10 max-w-3xl text-xl opacity-90 md:text-lg">
+        <p className="mx-auto mb-10 max-w-3xl text-lg opacity-90 md:text-xl">
           Adquira agora nosso curso completo e as ferramentas digitais
           especializadas
         </p>
-        <div className="flex flex-col items-center justify-center gap-4 md:flex-row"> {/* Adicionado flexbox para alinhar botões */}
+        <div className="flex flex-col items-center justify-center gap-4 sm:flex-row"> {/* Adicionado flexbox para alinhar botões */}
           <AppButton onClick={() => smoothScroll("products")}>
             Garanta seu Acesso
           </AppButton>
@@ -44,6 +44,3 @@ const CTASection: React.FC = () => {
       </div>
     </section>
   );
-};
-
-export default CTASection;

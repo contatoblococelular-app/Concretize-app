@@ -30,24 +30,24 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
 }) => {
   return (
     <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
-      <div className="flex flex-col sm:flex-row justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-primary mb-4 sm:mb-0">Informações do Projeto</h2>
-        <div className="flex space-x-2">
-          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+        <h2 className="text-xl font-semibold text-primary text-center sm:text-left">Informações do Projeto</h2>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm h-9">
             <Redo className="mr-1 h-4 w-4" /> Resetar
           </Button>
-          <AppButton onClick={saveTrace} className="flex items-center text-sm">
+          <AppButton onClick={saveTrace} className="flex items-center text-sm h-9">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
           <Link to="/material-manager"> {/* Adicionando o botão para a nova página */}
-            <Button variant="outline" className="flex items-center text-sm">
+            <Button variant="outline" className="flex items-center text-sm h-9">
               <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
           <Label htmlFor="nomeDoProjeto" className="block text-sm font-medium text-foreground mb-1">Nome do Projeto</Label>
           <Input

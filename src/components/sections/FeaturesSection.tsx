@@ -21,15 +21,15 @@ const FeaturesSection: React.FC = () => {
       ></div>
       <div className="container relative z-10">
         <div className="mb-16 text-center md:mb-10">
-          <h2 className="relative mb-4 inline-block text-4xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-3xl">
+          <h2 className="relative mb-4 inline-block text-3xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-4xl">
             Por Que Escolher Nosso Método?
           </h2>
-          <p className="mx-auto mt-5 max-w-3xl text-lg text-muted-foreground md:text-base">
+          <p className="mx-auto mt-5 max-w-3xl text-base text-muted-foreground md:text-lg">
             Descubra as vantagens exclusivas do concreto celular e nossa
             metodologia de ensino
           </p>
         </div>
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3">
           <FeatureCard
             icon={Leaf}
             title="Sustentável"
