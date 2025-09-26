@@ -61,7 +61,8 @@ const CalculatorPage: React.FC = () => {
     deleteSavedTrace,
     clearAllSavedTraces,
     generatePDF,
-    setTraceAsDefault, // Importando a nova função
+    setTraceAsDefault,
+    saveCurrentTraceAsDefault, // Importando a nova função
   } = traceManagement;
 
   const radarChartData = useMemo(() => {
@@ -136,6 +137,7 @@ const CalculatorPage: React.FC = () => {
           massaBaseTotal={massaBaseTotal}
           resetForm={resetForm}
           saveTrace={saveTrace}
+          onSaveAsDefault={saveCurrentTraceAsDefault} // Conectando a nova função
         />
 
         {/* Seção de Traços Salvos */}
@@ -145,7 +147,7 @@ const CalculatorPage: React.FC = () => {
             onLoadTrace={loadTrace}
             onDeleteSavedTrace={deleteSavedTrace}
             onClearAllSavedTraces={clearAllSavedTraces}
-            onSetAsDefault={setTraceAsDefault} // Conectando a nova função
+            onSetAsDefault={setTraceAsDefault}
           />
         </div>
 
