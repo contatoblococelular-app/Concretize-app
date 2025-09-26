@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useCalculatorState } from "./useCalculatorState";
-import { Material, SavedTrace } from "@/types/materials";
+import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     calculateTrace, // Need to call this before PDF generation
     saveTraceToSupabase, // Importar função de salvar traço do useCalculatorState
     deleteTraceFromSupabase, // Importar função de deletar traço do useCalculatorState
+    fetchUserData, // Importar para recarregar dados
   } = calculatorState;
 
   // Reset Function
@@ -125,6 +126,44 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }
     }
   }, [userId, setSavedTraces]);
+
+  const setTraceAsDefault = useCallback(async (trace: SavedTrace) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para definir padrões.");
+      return;
+    }
+    if (!window.confirm(`Deseja usar as quantidades do traço "${trace.project_name}" como os novos padrões para estes materiais?`)) {
+      return;
+    }
+
+    const loadingToast = toast.loading("Atualizando seus padrões...");
+
+    const allMaterialsFromTrace = [
+      ...trace.basic_materials,
+      ...trace.aggregates,
+      ...trace.additives,
+    ];
+
+    const materialsToUpsert = allMaterialsFromTrace.map(material => ({
+      ...material,
+      user_id: userId,
+      isDefault: false, // It's now a user-defined default
+      is_deleted: false,
+      updated_at: new Date().toISOString(),
+    }));
+
+    const { error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id, user_id' });
+
+    toast.dismiss(loadingToast);
+
+    if (error) {
+      console.error("Erro ao definir traço como padrão:", error.message);
+      toast.error("Falha ao atualizar os padrões.");
+    } else {
+      toast.success("Suas quantidades padrão foram atualizadas com sucesso!");
+      await fetchUserData(); // Recarrega todos os dados para refletir as mudanças
+    }
+  }, [userId, fetchUserData]);
 
   // PDF Generation (remains mostly the same, but ensures data is up-to-date)
   const generatePDF = useCallback((chartImageDataUrl?: string) => {
@@ -412,5 +451,6 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     deleteSavedTrace,
     clearAllSavedTraces,
     generatePDF,
+    setTraceAsDefault, // Exportar a nova função
   };
 };

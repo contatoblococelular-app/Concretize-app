@@ -61,6 +61,7 @@ const CalculatorPage: React.FC = () => {
     deleteSavedTrace,
     clearAllSavedTraces,
     generatePDF,
+    setTraceAsDefault, // Importando a nova função
   } = traceManagement;
 
   const radarChartData = useMemo(() => {
@@ -144,6 +145,7 @@ const CalculatorPage: React.FC = () => {
             onLoadTrace={loadTrace}
             onDeleteSavedTrace={deleteSavedTrace}
             onClearAllSavedTraces={clearAllSavedTraces}
+            onSetAsDefault={setTraceAsDefault} // Conectando a nova função
           />
         </div>
 

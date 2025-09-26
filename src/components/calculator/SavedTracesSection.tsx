@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { X, Trash2 } from "lucide-react";
+import { X, Trash2, Star } from "lucide-react";
 import { SavedTrace } from "@/types/materials";
 
 interface SavedTracesSectionProps {
@@ -8,6 +8,7 @@ interface SavedTracesSectionProps {
   onLoadTrace: (trace: SavedTrace) => void;
   onDeleteSavedTrace: (id: string) => void;
   onClearAllSavedTraces: () => void;
+  onSetAsDefault: (trace: SavedTrace) => void; // Nova prop
 }
 
 const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
@@ -15,6 +16,7 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
   onLoadTrace,
   onDeleteSavedTrace,
   onClearAllSavedTraces,
+  onSetAsDefault, // Nova prop
 }) => {
   const currentSavedTraces = savedTraces || [];
 
@@ -41,10 +43,10 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {currentSavedTraces.map((trace) => (
-            <div key={trace.id} className="relative group">
+            <div key={trace.id} className="relative group flex items-center gap-1">
               <Button
                 variant="secondary"
-                className="flex items-center gap-1 pr-2 py-1 h-auto text-sm w-full justify-between"
+                className="flex-grow flex items-center gap-1 pr-2 py-1 h-auto text-sm w-full justify-between"
                 onClick={() => {
                   console.log("[SavedTracesSection] 📥 Loading trace:", trace.project_name, "ID:", trace.id);
                   onLoadTrace(trace);
@@ -53,17 +55,29 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
                 <span className="truncate">{trace.project_name}</span>
                 <span className="text-xs text-muted-foreground ml-2">{trace.project_date}</span>
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-white hover:bg-destructive/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                onClick={() => {
-                  console.log("[SavedTracesSection] 🗑️ Deleting trace:", trace.project_name, "ID:", trace.id);
-                  onDeleteSavedTrace(trace.id);
-                }}
-              >
-                <X className="h-3 w-3" />
-              </Button>
+              <div className="flex-shrink-0 flex opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 rounded-full bg-amber-400/80 text-white hover:bg-amber-500"
+                  title="Definir quantidades como padrão"
+                  onClick={() => onSetAsDefault(trace)}
+                >
+                  <Star className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 rounded-full bg-destructive/80 text-white hover:bg-destructive"
+                  title="Excluir traço"
+                  onClick={() => {
+                    console.log("[SavedTracesSection] 🗑️ Deleting trace:", trace.project_name, "ID:", trace.id);
+                    onDeleteSavedTrace(trace.id);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
