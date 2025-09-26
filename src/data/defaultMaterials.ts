@@ -183,7 +183,7 @@ export const allDefaultMaterials: Material[] = [
     type: 'aditivos',
     isDefault: true,
     proportion: '0.00 g/kg',
-    description: 'Co-polímero para alta flexão, tração e durabilidade. Dosagem: 1 colher de café (1,5g) ou 0,2% do total da massa.',
+    description: 'Para alta flexão, tração e durabilidade. Dosagem: 1 colher de café (1,5g) ou 0,2% do total da massa.',
     functionDescriptions: ['Flexibilidade'],
     purchaseLinks: ['http://aditex.com.br']
   },
@@ -199,7 +199,7 @@ export const allDefaultMaterials: Material[] = [
     type: 'aditivos',
     isDefault: true,
     proportion: '0.00 g/kg',
-    description: 'Co-polímero multiuso que promove o aumento de aderência. Dosagem: 1 colher de café (1,5g) ou 0,2% do total da massa.',
+    description: 'Multiuso que promove o aumento de aderência. Dosagem: 1 colher de café (1,5g) ou 0,2% do total da massa.',
     functionDescriptions: ['Aderência', 'Flexibilidade'],
     purchaseLinks: ['+55 11 3797-3400']
   },

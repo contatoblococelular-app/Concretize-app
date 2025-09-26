@@ -59,6 +59,17 @@ interface CalculatorContextType {
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
+// Helper function to convert units to a base value (g for mass, ml for volume)
+const convertToBaseUnitValue = (quantity: number, unit: string): number => {
+  const lowerUnit = unit.toLowerCase();
+  if (lowerUnit === 'kg') return quantity * 1000;
+  if (lowerUnit === 'g') return quantity;
+  if (lowerUnit === 'l') return quantity * 1000;
+  if (lowerUnit === 'ml') return quantity;
+  return quantity; // Return as is if unit is unknown
+};
+
+
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id;
@@ -213,7 +224,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         } else {
           propText = currentMassaBase !== 0 ? `${(item.traceQuantity / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
         }
-        const cost = item.baseQuantity > 0 ? (item.traceQuantity / item.baseQuantity) * item.fullPrice : 0;
+        
+        // Corrected cost calculation with unit conversion
+        const traceValueInBaseUnits = convertToBaseUnitValue(item.traceQuantity, item.traceUnit);
+        const baseValueInBaseUnits = convertToBaseUnitValue(item.baseQuantity, item.baseUnit);
+        
+        const cost = baseValueInBaseUnits > 0 ? (traceValueInBaseUnits / baseValueInBaseUnits) * item.fullPrice : 0;
         currentTotalCost += cost;
         return { ...item, proportion: propText, calculatedCost: cost };
       });
