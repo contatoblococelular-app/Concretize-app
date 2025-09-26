@@ -2,9 +2,8 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, Circle, XCircle, SquarePlus, Trash2 } from "lucide-react";
+import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 
 interface MaterialWallProps {
@@ -49,24 +48,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     };
   }, [allUserCustomMaterials]);
 
-  const renderFunctionIcons = (functionDescriptions?: string[]) => {
-    if (!functionDescriptions || functionDescriptions.length === 0) return <span className="w-4 h-4 inline-block"></span>;
-    return (
-      <div className="flex flex-wrap gap-1 justify-center">
-        {functionDescriptions.map((func, index) => {
-          const functionData = functionIconMap[func];
-          const IconComponent = functionData ? functionData.icon : Circle;
-          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500';
-          return (
-            <span key={index} className="flex items-center justify-center" title={func}>
-              <IconComponent size={16} className={cn(iconColorClass)} />
-            </span>
-          );
-        })}
-      </div>
-    );
-  };
-
   const renderMaterialButton = (material: Material) => {
     const isAddedToCalculator = activeMaterialIds.has(material.id);
     return (
@@ -80,10 +61,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
           )}
           onClick={() => onToggleMaterial(material)}
         >
-          <div className="flex items-center gap-2">
-            {renderFunctionIcons(material.functionDescriptions)}
-            <span className="truncate">{material.name}</span>
-          </div>
+          <span className="truncate">{material.name}</span>
           {isAddedToCalculator ? <XCircle className="h-4 w-4" /> : <PlusSquare className="h-4 w-4" />}
         </Button>
         <div className="absolute -top-2 -right-2 h-6 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
