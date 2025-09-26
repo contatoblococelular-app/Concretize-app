@@ -210,6 +210,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       return;
     }
     calculateTrace(basicMaterials, aggregates, additives, formSize);
+
     const getMaterialsHTML = (materials: Material[]) => {
       return materials.map(item => {
         const functionDisplayHtml = (item.functionDescriptions || [])
@@ -221,10 +222,11 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
                 'purple-600': '#9333ea', 'gray-600': '#4b5563', 'orange-600': '#ea580c',
                 'green-600': '#16a34a', 'blue-600': '#2563eb', 'lime-600': '#65a30d',
                 'cyan-600': '#06b6d4', 'red-600': '#dc2626', 'yellow-600': '#eab308',
-                'indigo-600': '#4f46e5', 'brown-600': '#8b4513', 'teal-600': '#0d9488',
+                'indigo-600': '#4f46e5', 'amber-700': '#b45309', 'teal-600': '#0d9488',
                 'red-700': '#b91c1c', 'amber-600': '#d97706', 'red-800': '#991b1b',
                 'blue-800': '#1e40af', 'sky-600': '#0284c7', 'fuchsia-600': '#c026d3',
-                'emerald-600': '#059669', 'blue-500': '#3b82f6',
+                'emerald-600': '#059669', 'blue-500': '#3b82f6', 'orange-800': '#9a3412',
+                'stone-500': '#78716c', 'sky-500': '#0ea5e9', 'pink-500': '#ec4899',
               };
               hexColor = colorMap[functionData.colorClass.replace('text-', '')] || hexColor;
             }
@@ -233,12 +235,105 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
         return `<tr><td>${functionDisplayHtml}</td><td>${item.name}</td><td>${item.traceQuantity.toFixed(2)}</td><td>${item.traceUnit}</td><td>${item.proportion}</td><td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td></tr>`;
       }).join('');
     };
+
+    const getLegendHTML = () => {
+      const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+      const usedFunctions = [...new Set(allMaterials.flatMap(m => m.functionDescriptions || []))];
+      usedFunctions.sort();
+
+      return usedFunctions.map(func => {
+        const functionData = functionIconMap[func];
+        let hexColor = '#6B7280';
+        if (functionData) {
+          const colorMap: { [key: string]: string } = {
+            'purple-600': '#9333ea', 'gray-600': '#4b5563', 'orange-600': '#ea580c',
+            'green-600': '#16a34a', 'blue-600': '#2563eb', 'lime-600': '#65a30d',
+            'cyan-600': '#06b6d4', 'red-600': '#dc2626', 'yellow-600': '#eab308',
+            'indigo-600': '#4f46e5', 'amber-700': '#b45309', 'teal-600': '#0d9488',
+            'red-700': '#b91c1c', 'amber-600': '#d97706', 'red-800': '#991b1b',
+            'blue-800': '#1e40af', 'sky-600': '#0284c7', 'fuchsia-600': '#c026d3',
+            'emerald-600': '#059669', 'blue-500': '#3b82f6', 'orange-800': '#9a3412',
+            'stone-500': '#78716c', 'sky-500': '#0ea5e9', 'pink-500': '#ec4899',
+          };
+          hexColor = colorMap[functionData.colorClass.replace('text-', '')] || hexColor;
+        }
+        return `<div class="legend-item"><span class="legend-icon" style="background-color: ${hexColor};"></span>${func}</div>`;
+      }).join('');
+    };
+
     const chartHtml = chartImageDataUrl ? `<div class="section"><h2>Perfil Funcional do Traço</h2><div style="text-align: center; margin-top: 20px;"><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 5px;" /></div></div>` : '';
-    const printContent = `...`; // Conteúdo do PDF omitido para brevidade
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Relatório de Traço - ${projectName}</title>
+        <style>
+          @media print {
+            @page { size: A4; margin: 20mm; }
+          }
+          body { font-family: Arial, sans-serif; margin: 0; color: #333; font-size: 10pt; }
+          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 10px; margin-bottom: 20px; }
+          .header h1 { color: #6A67F3; margin: 0; font-size: 18pt; }
+          .header p { margin: 5px 0 0; }
+          .section { margin-bottom: 25px; page-break-inside: avoid; }
+          .section h2 { font-size: 14pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 5px; margin-bottom: 15px; }
+          .section h3 { font-size: 12pt; margin-top: 20px; margin-bottom: 10px; }
+          table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+          th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+          th { background-color: #f2f2f2; font-weight: bold; }
+          .summary-table { width: auto; margin: 20px auto; border: none; }
+          .summary-table td { border: none; padding: 5px 10px; font-size: 11pt; }
+          .total { font-weight: bold; font-size: 1.2em; }
+          .legend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+          .legend-item { display: flex; align-items: center; }
+          .legend-icon { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; flex-shrink: 0; }
+          footer { text-align: center; font-size: 8pt; color: #777; position: fixed; bottom: 10mm; width: 100%; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>Relatório de Traço de Concreto</h1>
+          <p>Concretize - Soluções Construtivas</p>
+        </div>
+
+        <div class="section">
+          <h2>Informações do Projeto</h2>
+          <table>
+            <tr><th>Nome do Projeto</th><td>${projectName || 'Não especificado'}</td></tr>
+            <tr><th>Data</th><td>${new Date(projectDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
+            <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
+            <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
+          </table>
+        </div>
+
+        <div class="section">
+          <h2>Resultados do Cálculo</h2>
+          ${basicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th>Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(basicMaterials)}</tbody></table>` : ''}
+          ${aggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th>Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(aggregates)}</tbody></table>` : ''}
+          ${additives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th>Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(additives)}</tbody></table>` : ''}
+          <table class="summary-table">
+            <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
+            <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
+          </table>
+        </div>
+
+        ${chartHtml}
+
+        <div class="section">
+          <h2>Legenda de Funções</h2>
+          <div class="legend-grid">${getLegendHTML()}</div>
+        </div>
+        
+        <footer>© 2025 Archverso.3d - Soluções - 35 9 91362207</footer>
+      </body>
+      </html>
+    `;
+
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.focus();
-    printWindow.print();
+    setTimeout(() => { printWindow.print(); }, 500); // Timeout to ensure content loads
   }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
   return {
