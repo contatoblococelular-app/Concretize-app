@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -14,6 +14,8 @@ import MaterialWall from "@/components/calculator/MaterialWall";
 import ResultsRadarChart from "@/components/calculator/ResultsRadarChart"; // Importando o novo componente
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
+import html2canvas from "html2canvas";
+import { toast } from "sonner";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -21,6 +23,7 @@ const CalculatorPage: React.FC = () => {
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
   const traceManagement = useTraceManagement(calculatorState);
+  const chartRef = useRef<HTMLDivElement>(null);
 
   const {
     projectName, setProjectName,
@@ -42,7 +45,7 @@ const CalculatorPage: React.FC = () => {
 
   const {
     toggleMaterialInActiveList,
-    softDeleteCustomItem,
+    permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -81,6 +84,25 @@ const CalculatorPage: React.FC = () => {
       score,
     }));
   }, [basicMaterials, aggregates, additives]);
+
+  const handleGeneratePDF = async () => {
+    if (!chartRef.current) {
+      generatePDF();
+      return;
+    }
+
+    try {
+      const canvas = await html2canvas(chartRef.current, {
+        backgroundColor: null, // Use transparent background for better blending
+      });
+      const chartImageDataUrl = canvas.toDataURL('image/png');
+      generatePDF(chartImageDataUrl);
+    } catch (error) {
+      console.error("Error generating chart image:", error);
+      toast.error("Erro ao gerar a imagem do gráfico. O PDF será gerado sem ele.");
+      generatePDF(); // Generate PDF without chart on error
+    }
+  };
 
   if (dataLoading) {
     return (
@@ -131,7 +153,7 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={softDeleteCustomItem}
+            onDeleteCustomMaterial={permanentlyDeleteItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
           />
@@ -185,13 +207,13 @@ const CalculatorPage: React.FC = () => {
             resumoPropGesso={resumoPropGesso}
             resumoPropFilito={resumoPropFilito}
             totalTraceCost={totalTraceCost}
-            onGeneratePDF={generatePDF}
+            onGeneratePDF={handleGeneratePDF}
           />
         </div>
 
         {/* Seção do Gráfico de Radar */}
         <div className="mt-8">
-          <ResultsRadarChart data={radarChartData} />
+          <ResultsRadarChart data={radarChartData} ref={chartRef} />
         </div>
 
         <FunctionLegend availableFunctions={availableFunctions} />

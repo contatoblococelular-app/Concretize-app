@@ -127,7 +127,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
   }, [userId, setSavedTraces]);
 
   // PDF Generation (remains mostly the same, but ensures data is up-to-date)
-  const generatePDF = useCallback(() => {
+  const generatePDF = useCallback((chartImageDataUrl?: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       alert('Por favor, permita pop-ups para gerar o PDF.');
@@ -135,7 +135,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     }
 
     // Ensure calculations are up-to-date before generating PDF
-    calculateTrace();
+    calculateTrace(basicMaterials, aggregates, additives, formSize);
 
     const getMaterialsHTML = (materials: Material[]) => {
       return materials.map(item => {
@@ -174,6 +174,17 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
         `;
       }).join('');
     };
+
+    const chartHtml = chartImageDataUrl
+      ? `
+        <div class="section">
+            <h2>Perfil Funcional do Traço</h2>
+            <div style="text-align: center; margin-top: 20px;">
+                <img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 5px;" />
+            </div>
+        </div>
+      `
+      : '';
 
     const printContent = `
       <!DOCTYPE html>
@@ -377,6 +388,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
               <h3 style="margin-top: 15px;">Custo Total do Traço</h3>
               <p>R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</p>
           </div>
+          
+          ${chartHtml}
 
           <div class="footer">
               <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>

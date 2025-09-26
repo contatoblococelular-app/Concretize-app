@@ -19,10 +19,10 @@ interface ResultsRadarChartProps {
   data: RadarChartData[];
 }
 
-const ResultsRadarChart: React.FC<ResultsRadarChartProps> = ({ data }) => {
+const ResultsRadarChart = React.forwardRef<HTMLDivElement, ResultsRadarChartProps>(({ data }, ref) => {
   if (!data || data.length < 3) {
     return (
-      <Card>
+      <Card ref={ref}>
         <CardHeader>
           <CardTitle>Perfil Funcional do Traço</CardTitle>
           <CardDescription>
@@ -37,7 +37,7 @@ const ResultsRadarChart: React.FC<ResultsRadarChartProps> = ({ data }) => {
   }
 
   return (
-    <Card>
+    <Card ref={ref}>
       <CardHeader>
         <CardTitle>Perfil Funcional do Traço</CardTitle>
         <CardDescription>
@@ -69,6 +69,6 @@ const ResultsRadarChart: React.FC<ResultsRadarChartProps> = ({ data }) => {
       </CardContent>
     </Card>
   );
-};
+});
 
 export default ResultsRadarChart;
