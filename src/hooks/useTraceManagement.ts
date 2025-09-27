@@ -237,35 +237,116 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }).join('');
     };
 
-    const chartHtml = chartImageDataUrl ? `<div class="section"><h2>Perfil Funcional do Traço</h2><div style="text-align: center; margin-top: 20px;"><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 5px;" /></div></div>` : '';
+    const chartHtml = chartImageDataUrl ? `<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" class="chart-image" /></div>` : '<div class="radar-chart-box"><p>Gráfico não disponível.</p></div>';
 
     const printContent = `
       <!DOCTYPE html>
       <html>
       <head>
         <title>Relatório de Traço - ${projectName}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
         <style>
           @media print {
             @page { size: A4; margin: 15mm; }
           }
-          body { font-family: Arial, sans-serif; margin: 0; color: #333; font-size: 9pt; }
+          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 9pt; line-height: 1.4; }
           .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 8px; margin-bottom: 15px; }
-          .header h1 { color: #6A67F3; margin: 0; font-size: 16pt; }
-          .header p { margin: 4px 0 0; font-size: 8pt; }
+          .header h1 { color: #6A67F3; margin: 0; font-size: 18pt; font-weight: 700; }
+          .header p { margin: 4px 0 0; font-size: 9pt; color: #555; }
+
+          .rpg-sheet-container {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            background-color: #fdfdfd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+          }
+
+          .project-chart-row {
+            display: flex;
+            flex-wrap: wrap; /* Allows stacking on very small screens, though PDF is fixed width */
+            gap: 20px;
+            margin-bottom: 20px;
+          }
+          .project-info-box, .radar-chart-box {
+            flex: 1;
+            min-width: 250px; /* Ensure they don't get too small */
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 12px;
+            background-color: #fff;
+            page-break-inside: avoid;
+          }
+          .project-info-box h2, .radar-chart-box h2 {
+            font-size: 11pt;
+            color: #6A67F3;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-weight: 600;
+          }
+          .project-info-box table {
+            width: 100%;
+            border-collapse: collapse;
+          }
+          .project-info-box th, .project-info-box td {
+            border: none;
+            padding: 3px 0;
+            font-size: 9pt;
+          }
+          .project-info-box th {
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            width: 120px; /* Fixed width for labels */
+          }
+          .project-info-box td {
+            text-align: right;
+            color: #333;
+          }
+
+          .radar-chart-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          }
+          .chart-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+          }
+
           .section { margin-bottom: 20px; page-break-inside: avoid; }
-          .section h2 { font-size: 12pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-bottom: 10px; }
-          .section h3 { font-size: 10pt; margin-top: 15px; margin-bottom: 8px; }
-          table { width: 100%; border-collapse: collapse; font-size: 8pt; }
-          th, td { border: 1px solid #ddd; padding: 4px; text-align: left; }
-          th { background-color: #f2f2f2; font-weight: bold; }
-          td.icon-cell { width: 60px; }
-          .summary-table { width: auto; margin: 15px auto; border: none; }
-          .summary-table td { border: none; padding: 4px 8px; font-size: 10pt; }
-          .total { font-weight: bold; font-size: 1.1em; }
-          .legend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; }
-          .legend-item { display: flex; align-items: center; font-size: 8pt; }
+          .section h2 { font-size: 12pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-bottom: 10px; font-weight: 600; }
+          .section h3 { font-size: 10pt; margin-top: 15px; margin-bottom: 8px; color: #444; font-weight: 600; }
+          table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 10px; }
+          th, td { border: 1px solid #eee; padding: 5px; text-align: left; }
+          th { background-color: #f8f8f8; font-weight: 600; color: #444; }
+          td.icon-cell { width: 50px; text-align: center; } /* Adjusted width */
+          td { color: #333; }
+
+          .summary-table { width: 100%; margin: 15px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; }
+          .summary-table td { border: none; padding: 8px 12px; font-size: 10pt; }
+          .summary-table tr:first-child td { border-bottom: 1px solid #eee; }
+          .summary-table strong { color: #555; }
+          .total { font-weight: 700; font-size: 1.2em; color: #6A67F3; }
+
+          .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* Responsive grid for legend */
+            gap: 8px 15px;
+            margin-top: 10px;
+          }
+          .legend-item { display: flex; align-items: center; font-size: 8.5pt; color: #555; }
           .legend-item svg { margin-right: 5px; flex-shrink: 0; }
-          footer { text-align: center; font-size: 8pt; color: #777; position: fixed; bottom: 10mm; width: 100%; }
+
+          footer { text-align: center; font-size: 8pt; color: #777; margin-top: 30px; }
         </style>
       </head>
       <body>
@@ -274,33 +355,36 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           <p>Concretize - Soluções Construtivas</p>
         </div>
 
-        <div class="section">
-          <h2>Informações do Projeto</h2>
-          <table>
-            <tr><th>Nome do Projeto</th><td>${projectName || 'Não especificado'}</td></tr>
-            <tr><th>Data</th><td>${new Date(projectDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
-            <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
-            <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
-          </table>
-        </div>
+        <div class="rpg-sheet-container">
+          <div class="project-chart-row">
+            <div class="project-info-box">
+              <h2>Informações do Projeto</h2>
+              <table>
+                <tr><th>Nome do Projeto</th><td>${projectName || 'Não especificado'}</td></tr>
+                <tr><th>Data</th><td>${new Date(projectDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
+                <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
+                <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
+              </table>
+            </div>
+            ${chartHtml}
+          </div>
 
-        <div class="section">
-          <h2>Resultados do Cálculo</h2>
-          ${basicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(basicMaterials)}</tbody></table>` : ''}
-          ${aggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(aggregates)}</tbody></table>` : ''}
-          ${additives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(additives)}</tbody></table>` : ''}
-          <table class="summary-table">
-            <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
-            <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
-          </table>
-        </div>
+          <div class="section">
+            <h2>Resultados do Cálculo</h2>
+            ${basicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(basicMaterials)}</tbody></table>` : ''}
+            ${aggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(aggregates)}</tbody></table>` : ''}
+            ${additives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(additives)}</tbody></table>` : ''}
+            <table class="summary-table">
+              <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
+              <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
+            </table>
+          </div>
 
-        ${chartHtml}
-
-        <div class="section">
-          <h2>Legenda de Funções</h2>
-          <div class="legend-grid">${getLegendHTML()}</div>
-        </div>
+          <div class="section">
+            <h2>Legenda de Funções</h2>
+            <div class="legend-grid">${getLegendHTML()}</div>
+          </div>
+        </div> <!-- End rpg-sheet-container -->
         
         <footer>
           <p>www.concretizebloco.com.br</p>
