@@ -88,7 +88,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             email: session.user.email!,
           };
           setUser(currentUser);
-          await fetchProfile(session.user.id); // fetchProfile handles its own errors and sets profile
+          try {
+            await fetchProfile(session.user.id); // fetchProfile handles its own errors and sets profile
+          } catch (profileError) {
+            console.error("Error fetching profile during initialization:", profileError);
+            setProfile(null); // Profile fetch failed, but user session is valid. Proceed without profile.
+          }
         } else {
           console.log("[AuthContext] No active session found.");
           setUser(null);
@@ -109,22 +114,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     authListener = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("[AuthContext] Auth state changed:", event, session);
-      if (session?.user) {
-        const currentUser: User = {
-          id: session.user.id,
-          email: session.user.email!,
-        };
-        setUser(currentUser);
-        const fetchedProfile = await fetchProfile(session.user.id);
-        if (event === 'SIGNED_IN') {
-          toast.success(`Bem-vindo(a), ${fetchedProfile?.username || session.user.email}!`);
+      setLoading(true); // Set loading to true at the start of any auth state change event
+      try {
+        if (session?.user) {
+          const currentUser: User = {
+            id: session.user.id,
+            email: session.user.email!,
+          };
+          setUser(currentUser);
+          const fetchedProfile = await fetchProfile(session.user.id);
+          if (event === 'SIGNED_IN') {
+            toast.success(`Bem-vindo(a), ${fetchedProfile?.username || session.user.email}!`);
+          }
+        } else {
+          setUser(null);
+          setProfile(null);
+          if (event === 'SIGNED_OUT') {
+            toast.info("Você foi desconectado(a).");
+          }
         }
-      } else {
-        setUser(null);
-        setProfile(null);
-        if (event === 'SIGNED_OUT') {
-          toast.info("Você foi desconectado(a).");
-        }
+      } catch (error) {
+        console.error("[AuthContext] Error during onAuthStateChange processing:", error);
+        toast.error("Erro ao processar mudança de estado de autenticação.");
+      } finally {
+        setLoading(false); // Always set loading to false at the end of the auth state change event
       }
     }).data.subscription;
 
@@ -133,7 +146,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         authListener.unsubscribe();
       }
     };
-  }, [fetchProfile]); // fetchProfile is a dependency because it's called inside useEffect
+  }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
