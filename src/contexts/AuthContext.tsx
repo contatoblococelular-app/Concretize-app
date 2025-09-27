@@ -72,7 +72,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const initializeAuth = async () => {
       console.log("[AuthContext] Initializing authentication...");
-      setLoading(true); // Ensure loading is true at the start of initialization
+      // setLoading(true) is already the initial state, no need to set again here.
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
         console.log("[AuthContext] getSession result:", { session, error });
@@ -101,7 +101,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser(null);
         setProfile(null);
       } finally {
-        console.log("[AuthContext] Authentication initialization finished, setting loading to false.");
+        console.log("[AuthContext] Initial authentication check finished, setting loading to false.");
         setLoading(false); // Always set loading to false after initial check
         isInitialLoadRef.current = false; // Mark initial load as complete
       }
@@ -147,7 +147,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
-    setLoading(true); // Set loading for the duration of the sign-in request
     console.log("[AuthContext] Attempting sign in...");
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -156,16 +155,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         toast.error(`Erro ao fazer login: ${error.message}`);
         throw error;
       }
-      console.log("[AuthContext] Sign in successful (session change will update state).");
+      console.log("[AuthContext] Sign in request sent. onAuthStateChange listener will update state.");
     } catch (error) {
       // Handled by toast above
-    } finally {
-      setLoading(false); // Ensure loading is false after sign-in attempt
     }
   };
 
   const signUp = async (email: string, password: string, username: string) => {
-    setLoading(true); // Set loading for the duration of the sign-up request
     console.log("[AuthContext] Attempting sign up...");
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -193,13 +189,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     } catch (error) {
       // Handled by toast above
-    } finally {
-      setLoading(false); // Ensure loading is false after sign-up attempt
     }
   };
 
   const signOut = async () => {
-    setLoading(true); // Set loading for the duration of the sign-out request
     console.log("[AuthContext] Attempting sign out...");
     try {
       const { error } = await supabase.auth.signOut();
@@ -208,11 +201,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         toast.error("Erro ao fazer logout.");
         throw error;
       }
-      console.log("[AuthContext] Sign out successful (session change will update state).");
+      console.log("[AuthContext] Sign out request sent. onAuthStateChange listener will update state.");
     } catch (error) {
       // Handled by toast above
-    } finally {
-      setLoading(false); // Ensure loading is false after sign-out attempt
     }
   };
 
