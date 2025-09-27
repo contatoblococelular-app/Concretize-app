@@ -68,7 +68,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
             alt="Logo Concreto Celular Pro"
             className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
-          <div className="text-2xl font-bold text-foreground">Concretize</div>
+          <div className="text-2xl font-bold text-foreground">Concretize - Soluções Construtivas</div>
         </div>
 
         {isMobile ? (
