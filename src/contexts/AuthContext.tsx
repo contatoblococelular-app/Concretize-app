@@ -21,7 +21,7 @@ interface Profile {
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
-  loading: boolean; // This will now primarily reflect initial session loading
+  loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, username: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -72,6 +72,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const initializeAuth = async () => {
       console.log("[AuthContext] Initializing authentication...");
+      setLoading(true); // Ensure loading is true at the start of initialization
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
         console.log("[AuthContext] getSession result:", { session, error });
@@ -88,12 +89,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             email: session.user.email!,
           };
           setUser(currentUser);
-          try {
-            await fetchProfile(session.user.id);
-          } catch (profileError) {
-            console.error("[AuthContext] Error fetching profile during initial load:", profileError);
-            // Profile fetch failed, but user session is valid. Proceed without profile.
-          }
+          await fetchProfile(session.user.id); // fetchProfile handles its own errors and sets profile
         } else {
           console.log("[AuthContext] No active session found.");
           setUser(null);
@@ -105,7 +101,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser(null);
         setProfile(null);
       } finally {
-        console.log("[AuthContext] Initial authentication check finished, setting loading to false.");
+        console.log("[AuthContext] Authentication initialization finished, setting loading to false.");
         setLoading(false); // Always set loading to false after initial check
         isInitialLoadRef.current = false; // Mark initial load as complete
       }
@@ -116,7 +112,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Listen for auth state changes
     authListener = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("[AuthContext] Auth state changed:", event, session);
-      // Only update user/profile, do not touch global 'loading' after initial load
+      setLoading(true); // Set loading to true at the start of any auth state change event
       try {
         if (session?.user) {
           const currentUser: User = {
@@ -138,6 +134,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       } catch (error) {
         console.error("[AuthContext] Error during onAuthStateChange processing:", error);
         toast.error("Erro ao processar mudança de estado de autenticação.");
+      } finally {
+        setLoading(false); // Always set loading to false at the end of the auth state change event
       }
     }).data.subscription;
 
@@ -149,7 +147,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
-    // No global loading here, rely on onAuthStateChange to update user state
+    setLoading(true); // Set loading for the duration of the sign-in request
     console.log("[AuthContext] Attempting sign in...");
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -161,11 +159,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.log("[AuthContext] Sign in successful (session change will update state).");
     } catch (error) {
       // Handled by toast above
+    } finally {
+      setLoading(false); // Ensure loading is false after sign-in attempt
     }
   };
 
   const signUp = async (email: string, password: string, username: string) => {
-    // No global loading here, rely on onAuthStateChange to update user state
+    setLoading(true); // Set loading for the duration of the sign-up request
     console.log("[AuthContext] Attempting sign up...");
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -193,11 +193,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     } catch (error) {
       // Handled by toast above
+    } finally {
+      setLoading(false); // Ensure loading is false after sign-up attempt
     }
   };
 
   const signOut = async () => {
-    // No global loading here, rely on onAuthStateChange to update user state
+    setLoading(true); // Set loading for the duration of the sign-out request
     console.log("[AuthContext] Attempting sign out...");
     try {
       const { error } = await supabase.auth.signOut();
@@ -209,6 +211,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.log("[AuthContext] Sign out successful (session change will update state).");
     } catch (error) {
       // Handled by toast above
+    } finally {
+      setLoading(false); // Ensure loading is false after sign-out attempt
     }
   };
 
