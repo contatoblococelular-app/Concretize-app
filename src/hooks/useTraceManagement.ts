@@ -277,7 +277,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             page-break-inside: avoid; /* Keep this row together */
           }
           .project-info-box {
-            width: calc(60% - 4px); /* 60% minus half the gap */
+            width: calc(40% - 4px); /* Adjusted width to 40% */
             flex-shrink: 0; /* Prevent shrinking */
             border: 1px solid #eee;
             border-radius: 6px;
@@ -286,7 +286,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             page-break-inside: avoid;
           }
           .radar-chart-box {
-            width: calc(40% - 4px); /* 40% minus half the gap */
+            width: calc(60% - 4px); /* Adjusted width to 60% */
             flex-shrink: 0; /* Prevent shrinking */
             height: 80mm; /* Fixed height for the chart container */
             display: flex;
