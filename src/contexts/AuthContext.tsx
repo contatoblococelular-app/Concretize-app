@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { User as SupabaseUser, Session } from "@supabase/supabase-js";
@@ -33,6 +33,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState<boolean>(true); // Start as true
+  const isInitialLoadRef = useRef(true); // To track if it's the very first load
 
   const fetchProfile = useCallback(async (userId: string) => {
     console.log("[AuthContext] fetchProfile: Attempting to fetch profile for userId:", userId);
@@ -67,10 +68,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log(`[AuthContext] onAuthStateChange: Event=${event}, Session=${session ? 'present' : 'null'}`);
-      setLoading(true); // Always set loading to true at the start of any auth state change event
+    let authListener: any = null;
 
+    const handleSessionState = async (session: Session | null, event?: string) => {
+      console.log(`[AuthContext] handleSessionState: Event=${event || 'initial'}, Session=${session ? 'present' : 'null'}`);
       try {
         if (session?.user) {
           const currentUser: User = {
@@ -80,8 +81,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setUser(currentUser);
           const fetchedProfile = await fetchProfile(session.user.id);
 
-          // Only show welcome toast on actual sign-in, not initial load
-          if (event === 'SIGNED_IN') {
+          // Only show welcome toast if it's a new sign-in event and not the initial load
+          if (event === 'SIGNED_IN' && !isInitialLoadRef.current) {
             toast.success(`Bem-vindo(a), ${fetchedProfile?.username || session.user.email}!`);
           }
         } else {
@@ -92,17 +93,55 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           }
         }
       } catch (error) {
-        console.error("[AuthContext] onAuthStateChange: Error during processing:", error);
-        toast.error("Erro ao processar mudança de estado de autenticação.");
+        console.error("[AuthContext] handleSessionState: Error during processing:", error);
+        toast.error("Erro ao processar sessão de autenticação.");
       } finally {
-        console.log("[AuthContext] onAuthStateChange: Setting loading to false.");
-        setLoading(false); // Ensure loading is always set to false
+        // Ensure loading is always set to false after processing any session state
+        console.log("[AuthContext] handleSessionState: Setting loading to false.");
+        setLoading(false);
       }
-    });
+    };
 
-    // Cleanup function for the listener
+    // 1. Initial session check on component mount
+    const checkInitialSession = async () => {
+      console.log("[AuthContext] checkInitialSession: Starting initial session check.");
+      setLoading(true); // Ensure loading is true for the initial check
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        console.log("[AuthContext] checkInitialSession: getSession result:", { session, error });
+
+        if (error) {
+          console.error("[AuthContext] checkInitialSession: Error getting initial session:", error.message);
+          toast.error("Erro ao carregar sessão inicial.");
+          setUser(null);
+          setProfile(null);
+        } else {
+          await handleSessionState(session, 'INITIAL_LOAD'); // Process initial session
+        }
+      } catch (overallError) {
+        console.error("[AuthContext] checkInitialSession: Unexpected error during initialization:", overallError);
+        toast.error("Erro inesperado ao inicializar autenticação.");
+        setUser(null);
+        setProfile(null);
+      } finally {
+        console.log("[AuthContext] checkInitialSession: Initial check finished.");
+        isInitialLoadRef.current = false; // Mark initial load as complete
+      }
+    };
+
+    checkInitialSession();
+
+    // 2. Set up listener for subsequent auth state changes
+    authListener = supabase.auth.onAuthStateChange((event, session) => {
+      // For subsequent events, we also want to ensure loading is handled
+      setLoading(true); // Set loading true for any auth state change
+      handleSessionState(session, event);
+    }).data.subscription;
+
     return () => {
-      authListener.unsubscribe();
+      if (authListener) {
+        authListener.unsubscribe();
+      }
     };
   }, [fetchProfile]); // fetchProfile is a dependency
 
@@ -148,7 +187,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.log("[AuthContext] signUp: Sign up initiated, but no user data returned (e.g., email verification required).");
         toast.info("Verifique seu e-mail para confirmar a criação da conta.");
       }
-      // The onAuthStateChange listener will handle state updates if user is immediately signed in
     } catch (error) {
       // Error already handled by toast above
     }
