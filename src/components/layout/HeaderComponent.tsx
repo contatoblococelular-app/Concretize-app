@@ -54,10 +54,13 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   return (
     <header
       className={cn(
-        "fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm",
+        "relative fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm",
         scrolled && "shadow-lg",
       )}
     >
+      <div className="absolute top-1 right-3 text-xs text-muted-foreground/50 select-none">
+        v.0.1
+      </div>
       <div className="container flex items-center justify-between py-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center">
           <img
