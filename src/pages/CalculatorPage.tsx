@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
+import { AspectRatio } from "@/components/ui/aspect-ratio"; // Importar AspectRatio
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -222,9 +223,11 @@ const CalculatorPage: React.FC = () => {
           </div>
 
           {/* Seção do Gráfico de Radar */}
-          <div className="h-[400px] bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
+          <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
             {radarChartData.length > 0 ? (
-              <ResultsRadarChart data={radarChartData} ref={chartRef} />
+              <AspectRatio ratio={1 / 1} className="w-full">
+                <ResultsRadarChart data={radarChartData} ref={chartRef} />
+              </AspectRatio>
             ) : (
               <div className="text-muted-foreground text-center p-4">
                 Adicione materiais com funções para visualizar o perfil funcional do traço.
