@@ -12,6 +12,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
+    observations, setObservations, // NEW: Destructure observations
     basicMaterials, setBasicMaterials,
     aggregates, setAggregates,
     additives, setAdditives,
@@ -34,12 +35,13 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
+    setObservations(""); // NEW: Reset observations
     setBasicMaterials([]);
     setAggregates([]);
     setAdditives([]);
     toast.info("Formulário resetado.");
     console.log("[useTraceManagement] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
 
   const saveTrace = useCallback(async () => {
     if (!userId) {
@@ -68,6 +70,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       basic_materials: basicMaterials,
       aggregates: aggregates,
       additives: additives,
+      observations: observations.trim(), // NEW: Include observations
     };
 
     const savedTrace = await saveTraceToSupabase(traceData);
@@ -82,17 +85,18 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }
       resetForm();
     }
-  }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm, saveTraceToSupabase]);
+  }, [userId, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm, saveTraceToSupabase]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
+    setObservations(trace.observations || ""); // NEW: Load observations
     setBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 })));
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
 
   const deleteSavedTrace = useCallback(async (idToDelete: string) => {
     if (!userId) {
@@ -323,6 +327,26 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             text-align: right;
             color: #333;
           }
+          .project-info-box .observations-row {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-top: 5px;
+          }
+          .project-info-box .observations-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 2px;
+            font-size: 8pt;
+          }
+          .project-info-box .observations-text {
+            text-align: left;
+            color: #333;
+            font-size: 8pt;
+            width: 100%;
+            white-space: pre-wrap; /* Preserve whitespace and wrap text */
+          }
+
 
           .chart-image {
             max-width: 100%;
@@ -332,6 +356,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             margin-top: 4px; /* Reduced margin */
             border: 1px solid #ddd;
             border-radius: 5px;
+            object-fit: contain; /* Ensure image scales without cropping */
           }
 
           .section { margin-bottom: 12px; page-break-inside: avoid; } /* Reduced margin */
@@ -377,6 +402,12 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
                 <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
                 <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
               </table>
+              ${observations.trim() ? `
+                <div class="observations-row">
+                  <span class="observations-label">Observações:</span>
+                  <span class="observations-text">${observations.trim()}</span>
+                </div>
+              ` : ''}
             </div>
             ${chartHtml}
           </div>
@@ -410,7 +441,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     printWindow.document.close();
     printWindow.focus();
     setTimeout(() => { printWindow.print(); }, 500); // Timeout to ensure content loads
-  }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
+  }, [calculateTrace, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
   return {
     resetForm,

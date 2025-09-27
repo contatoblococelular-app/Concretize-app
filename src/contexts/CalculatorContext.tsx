@@ -14,6 +14,8 @@ interface CalculatorContextType {
   setProjectDate: (date: string) => void;
   formSize: number;
   setFormSize: (size: number) => void;
+  observations: string; // NEW: Added observations
+  setObservations: (obs: string) => void; // NEW: Added setObservations
   basicMaterials: Material[];
   setBasicMaterials: React.Dispatch<React.SetStateAction<Material[]>>;
   aggregates: Material[];
@@ -88,6 +90,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   const [projectName, setProjectName] = useState<string>("");
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
+  const [observations, setObservations] = useState<string>(""); // NEW: Added observations state
 
   // Material States (these will only hold ACTIVE materials)
   const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
@@ -151,6 +154,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
+    setObservations(""); // NEW: Reset observations
     setAvailableFunctions(Object.keys(functionIconMap));
     setDataLoading(false);
   }, [userId]);
@@ -293,6 +297,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
+    observations, setObservations, // NEW: Added to context value
     basicMaterials: calculationResults.updatedBasicMaterials,
     setBasicMaterials,
     aggregates: calculationResults.updatedAggregates,
@@ -318,8 +323,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     fetchUserData,
     resetMaterialLibrary,
   }), [
-    projectName, projectDate, formSize, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
-    setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
+    projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
+    setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
     calculationResults,
     calculateTracePure, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary
   ]);
