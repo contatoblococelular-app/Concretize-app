@@ -1,11 +1,11 @@
 import React from "react";
-import { ShoppingCart, LogOut, UserCircle } from "lucide-react"; // Importando LogOut e UserCircle
+import { ShoppingCart, LogOut, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileNav from "./MobileNav";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext"; // Importando useAuth
-import { Button } from "@/components/ui/button"; // Importando Button para o logout
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 
 interface HeaderProps {
   cartCount: number;
@@ -16,7 +16,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   const [scrolled, setScrolled] = React.useState(false);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const { user, profile, signOut, loading } = useAuth(); // Usando useAuth
+  const { user, profile, signOut, loading } = useAuth();
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -35,7 +35,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
     const target = document.getElementById(id);
     if (target) {
       window.scrollTo({
-        top: target.offsetTop - 80, // Adjust for fixed header height
+        top: target.offsetTop - 80,
         behavior: "smooth",
       });
     }
@@ -48,7 +48,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
 
   const handleLogout = async () => {
     await signOut();
-    navigate("/login"); // Redireciona para a página de login após o logout
+    navigate("/login");
   };
 
   return (
@@ -68,7 +68,10 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
             alt="Logo Concreto Celular Pro"
             className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
-          <div className="text-2xl font-bold text-foreground">Concretize - Soluções Construtivas</div>
+          <div className="flex flex-col"> {/* Alterado para flex-col */}
+            <div className="text-2xl font-bold text-foreground">Concretize</div>
+            <div className="text-sm font-light text-muted-foreground">Soluções Construtivas</div> {/* Texto menor e mais fino */}
+          </div>
         </div>
 
         {isMobile ? (
