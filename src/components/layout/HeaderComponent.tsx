@@ -59,7 +59,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
       )}
     >
       <div className="absolute top-1 right-3 text-xs text-muted-foreground/50 select-none">
-        v.0.2
+        v.0.3
       </div>
       <div className="container flex items-center justify-between py-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center">
