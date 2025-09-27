@@ -82,10 +82,11 @@ const CalculatorPage: React.FC = () => {
       }
     });
 
+    const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
       A: score,
-      fullMark: Math.max(Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) + 1 : 1, 3),
+      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
     }));
   }, [basicMaterials, aggregates, additives]);
 
@@ -221,8 +222,14 @@ const CalculatorPage: React.FC = () => {
           </div>
 
           {/* Seção do Gráfico de Radar */}
-          <div className="h-[400px]">
-            <ResultsRadarChart data={radarChartData} ref={chartRef} />
+          <div className="h-[400px] bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
+            {radarChartData.length > 0 ? (
+              <ResultsRadarChart data={radarChartData} ref={chartRef} />
+            ) : (
+              <div className="text-muted-foreground text-center p-4">
+                Adicione materiais com funções para visualizar o perfil funcional do traço.
+              </div>
+            )}
           </div>
         </div>
 
