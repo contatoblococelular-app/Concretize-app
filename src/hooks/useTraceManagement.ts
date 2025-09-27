@@ -247,44 +247,57 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
         <style>
           @media print {
-            @page { size: A4; margin: 15mm; }
+            @page { size: A4; margin: 10mm; } /* Reduced margin */
           }
-          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 9pt; line-height: 1.4; }
-          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 8px; margin-bottom: 15px; }
-          .header h1 { color: #6A67F3; margin: 0; font-size: 18pt; font-weight: 700; }
-          .header p { margin: 4px 0 0; font-size: 9pt; color: #555; }
+          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 8.5pt; line-height: 1.3; } /* Reduced font size and line height */
+          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 6px; margin-bottom: 12px; } /* Reduced padding/margin */
+          .header h1 { color: #6A67F3; margin: 0; font-size: 16pt; font-weight: 700; } /* Reduced font size */
+          .header p { margin: 3px 0 0; font-size: 8.5pt; color: #555; } /* Reduced font size */
 
           .rpg-sheet-container {
             border: 1px solid #ccc;
             border-radius: 8px;
-            padding: 15px;
+            padding: 10px; /* Reduced padding */
             background-color: #fdfdfd;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
+            margin-bottom: 15px; /* Reduced margin */
           }
 
           .project-chart-row {
             display: flex;
-            flex-wrap: wrap; /* Allows stacking on very small screens, though PDF is fixed width */
-            gap: 20px;
-            margin-bottom: 20px;
+            gap: 10px; /* Reduced gap */
+            margin-bottom: 15px; /* Reduced margin */
+            page-break-inside: avoid; /* Keep this row together */
           }
-          .project-info-box, .radar-chart-box {
-            flex: 1;
-            min-width: 250px; /* Ensure they don't get too small */
+          .project-info-box {
+            width: 60%; /* Give more space to info */
+            flex-shrink: 0; /* Prevent shrinking */
             border: 1px solid #eee;
             border-radius: 6px;
-            padding: 12px;
+            padding: 8px; /* Reduced padding */
+            background-color: #fff;
+            page-break-inside: avoid;
+          }
+          .radar-chart-box {
+            width: 40%; /* Less space for chart */
+            flex-shrink: 0; /* Prevent shrinking */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 8px; /* Reduced padding */
             background-color: #fff;
             page-break-inside: avoid;
           }
           .project-info-box h2, .radar-chart-box h2 {
-            font-size: 11pt;
+            font-size: 10.5pt; /* Reduced font size */
             color: #6A67F3;
             border-bottom: 1px solid #eee;
-            padding-bottom: 5px;
+            padding-bottom: 4px; /* Reduced padding */
             margin-top: 0;
-            margin-bottom: 10px;
+            margin-bottom: 8px; /* Reduced margin */
             font-weight: 600;
           }
           .project-info-box table {
@@ -293,60 +306,54 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           }
           .project-info-box th, .project-info-box td {
             border: none;
-            padding: 3px 0;
-            font-size: 9pt;
+            padding: 2px 0; /* Reduced padding */
+            font-size: 8.5pt; /* Reduced font size */
           }
           .project-info-box th {
             text-align: left;
             font-weight: 600;
             color: #555;
-            width: 120px; /* Fixed width for labels */
+            width: 100px; /* Fixed width for labels */
           }
           .project-info-box td {
             text-align: right;
             color: #333;
           }
 
-          .radar-chart-box {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-          }
           .chart-image {
             max-width: 100%;
             height: auto;
             display: block;
-            margin-top: 10px;
+            margin-top: 5px; /* Reduced margin */
             border: 1px solid #ddd;
             border-radius: 5px;
           }
 
-          .section { margin-bottom: 20px; page-break-inside: avoid; }
-          .section h2 { font-size: 12pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-bottom: 10px; font-weight: 600; }
-          .section h3 { font-size: 10pt; margin-top: 15px; margin-bottom: 8px; color: #444; font-weight: 600; }
-          table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 10px; }
-          th, td { border: 1px solid #eee; padding: 5px; text-align: left; }
+          .section { margin-bottom: 15px; page-break-inside: avoid; } /* Reduced margin */
+          .section h2 { font-size: 11pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 3px; margin-bottom: 8px; font-weight: 600; } /* Reduced font size and padding/margin */
+          .section h3 { font-size: 9.5pt; margin-top: 12px; margin-bottom: 6px; color: #444; font-weight: 600; } /* Reduced font size and margin */
+          table { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 8px; } /* Reduced font size and margin */
+          th, td { border: 1px solid #eee; padding: 4px; text-align: left; } /* Reduced padding */
           th { background-color: #f8f8f8; font-weight: 600; color: #444; }
-          td.icon-cell { width: 50px; text-align: center; } /* Adjusted width */
+          td.icon-cell { width: 30px; text-align: center; } /* Adjusted width */
           td { color: #333; }
 
-          .summary-table { width: 100%; margin: 15px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; }
-          .summary-table td { border: none; padding: 8px 12px; font-size: 10pt; }
+          .summary-table { width: 100%; margin: 12px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; page-break-inside: avoid; } /* Reduced margin */
+          .summary-table td { border: none; padding: 6px 10px; font-size: 9pt; } /* Reduced padding and font size */
           .summary-table tr:first-child td { border-bottom: 1px solid #eee; }
           .summary-table strong { color: #555; }
-          .total { font-weight: 700; font-size: 1.2em; color: #6A67F3; }
+          .total { font-weight: 700; font-size: 1.1em; color: #6A67F3; } /* Slightly reduced font size */
 
           .legend-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* Responsive grid for legend */
-            gap: 8px 15px;
-            margin-top: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Adjusted minmax */
+            gap: 6px 10px; /* Reduced gap */
+            margin-top: 8px; /* Reduced margin */
           }
-          .legend-item { display: flex; align-items: center; font-size: 8.5pt; color: #555; }
-          .legend-item svg { margin-right: 5px; flex-shrink: 0; }
+          .legend-item { display: flex; align-items: center; font-size: 8pt; color: #555; } /* Reduced font size */
+          .legend-item svg { margin-right: 4px; flex-shrink: 0; } /* Reduced margin */
 
-          footer { text-align: center; font-size: 8pt; color: #777; margin-top: 30px; }
+          footer { text-align: center; font-size: 7.5pt; color: #777; margin-top: 20px; } /* Reduced font size and margin */
         </style>
       </head>
       <body>
