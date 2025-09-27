@@ -1,6 +1,5 @@
 import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
-import { GraduationCap, Calculator, Video, FlaskConical } from "lucide-react"; // Removendo FileText
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
 
@@ -23,52 +22,55 @@ const ProductsSection: React.FC = () => {
       <div className="container relative z-10">
         <div className="mb-16 text-center md:mb-10">
           <h2 className="relative mb-4 inline-block text-3xl font-bold text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-sm after:bg-primary md:text-4xl">
-            Nossos Produtos Exclusivos
+            Nossos Planos
           </h2>
           <p className="mx-auto mt-5 max-w-3xl text-base text-muted-foreground md:text-lg">
-            Curso completo e ferramentas digitais especializadas para sua
-            produção
+            Escolha o plano ideal para suas necessidades e comece a produzir com mais eficiência.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Calculadora de Dosagem Digital - AGORA É O PRIMEIRO E GRATUITO */}
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3">
           <ProductCard
-            icon={Calculator}
-            title="Calculadora de Dosagem Digital"
-            description="Ferramenta exclusiva para calcular a dosagem perfeita dos materiais para diferentes resistências"
-            price={0.0} // Gratuito
-            badge="Grátis" // Adicionando badge de Grátis
-            onViewDetails={() => navigate("/calculator")} // Redireciona para a nova página
-            bgColorClass="bg-blue-600" // Cor de fundo personalizada
-            // onAddToCart removido, pois é gratuito
+            title="Plano Gratuito"
+            description="Comece a otimizar seus traços hoje mesmo com nossa ferramenta essencial."
+            price="Grátis"
+            priceDetails="Para sempre"
+            features={[
+              "Calculadora de Dosagem",
+              "Biblioteca de Materiais Padrão",
+              "Salvar até 3 traços",
+              "Exportar para PDF",
+            ]}
+            buttonText="Acessar Calculadora"
+            onButtonClick={() => navigate("/calculator")}
           />
           <ProductCard
-            icon={GraduationCap}
-            title="Curso Completo de Concreto Celular"
-            description="Aprenda todo o processo de fabricação, desde a seleção de materiais até a produção em escala industrial"
-            price={0.0} // Alterado para 0.0
-            badge="Em Breve" // Alterado para Em Breve
-            onViewDetails={() => console.log("Curso em breve")} // Ação para 'Em Breve'
-            bgColorClass="bg-green-600" // Cor de fundo personalizada
-          />
-          {/* E-book de Receitas Avançadas REMOVIDO */}
-          <ProductCard
-            icon={Video}
-            title="Biblioteca de Vídeos Técnicos"
-            description="Acesso a vídeos detalhados mostrando cada etapa do processo produtivo"
-            price={0.0} // Alterado para 0.0
-            badge="Em Breve" // Adicionado badge Em Breve
-            onViewDetails={() => console.log("Biblioteca de vídeos em breve")} // Ação para 'Em Breve'
-            bgColorClass="bg-orange-600" // Cor de fundo personalizada
+            title="Plano Profissional"
+            description="Desbloqueie todo o potencial da nossa plataforma com o curso completo e ferramentas avançadas."
+            price="R$ 497"
+            priceDetails="Pagamento único"
+            features={[
+              "Tudo do plano Gratuito",
+              "Curso Completo em vídeo",
+              "Materiais personalizados ilimitados",
+              "Salvar traços ilimitados",
+            ]}
+            isPopular={true}
+            buttonText="Comprar Agora"
+            onButtonClick={() => addToCart('plano-pro', 'Plano Profissional', 497)}
           />
           <ProductCard
-            icon={FlaskConical} // Novo ícone para Aditivos
-            title="Aditivos Especiais"
-            description="Aditivos especiais para otimizar a performance e durabilidade do seu concreto celular."
-            price={0.0} // Preço 0.0 para 'Em Breve'
-            badge="Em Breve"
-            onViewDetails={() => console.log("Aditivos em breve")}
-            bgColorClass="bg-cyan-600" // Cor de fundo personalizada
+            title="Comunidade Exclusiva"
+            description="Acesso a um acervo de videos e ideias de formas, design, otimizações de trabalho entre outros."
+            price="R$ 29"
+            priceDetails="/mês"
+            features={[
+              "Grupo de estudos no WhatsApp",
+              "Lives com especialistas",
+              "Networking com produtores",
+              "Acesso a vídeos exclusivos",
+            ]}
+            buttonText="Assinar Agora"
+            onButtonClick={() => addToCart('comunidade', 'Comunidade Exclusiva', 29)}
           />
         </div>
       </div>
