@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { User as SupabaseUser, Session } from "@supabase/supabase-js";
@@ -34,64 +34,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  useEffect(() => {
-    const fetchSessionAndProfile = async () => {
-      setLoading(true);
-      try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-
-        if (sessionError) {
-          console.error("Error getting session:", sessionError.message);
-          throw sessionError;
-        }
-
-        if (session?.user) {
-          const currentUser: User = {
-            id: session.user.id,
-            email: session.user.email!,
-          };
-          setUser(currentUser);
-          await fetchProfile(session.user.id);
-        } else {
-          setUser(null);
-          setProfile(null);
-        }
-      } catch (error: any) {
-        console.error("Error in fetchSessionAndProfile:", error.message);
-        toast.error("Erro ao carregar sessão de usuário.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("Auth state changed:", event, session);
-      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-        if (session?.user) {
-          const currentUser: User = {
-            id: session.user.id,
-            email: session.user.email!,
-          };
-          setUser(currentUser);
-          await fetchProfile(session.user.id);
-          toast.success(`Bem-vindo(a), ${profile?.username || session.user.email}!`);
-        }
-      } else if (event === 'SIGNED_OUT') {
-        setUser(null);
-        setProfile(null);
-        toast.info("Você foi desconectado(a).");
-      }
-      setLoading(false);
-    });
-
-    fetchSessionAndProfile();
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -107,17 +50,48 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (data) {
         setProfile(data);
         setUser(prevUser => prevUser ? { ...prevUser, username: data.username } : null);
+        return data; // Return profile data for immediate use
       } else {
         setProfile(null);
-        // If no profile, it might be a new user who just signed up but trigger hasn't run or failed.
-        // We can create a basic profile here if needed, or rely on the trigger.
         console.warn("No profile found for user:", userId);
+        return null;
       }
     } catch (error: any) {
       console.error("Error in fetchProfile:", error.message);
       toast.error("Erro ao carregar perfil do usuário.");
+      return null;
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("Auth state changed:", event, session);
+      if (session?.user) {
+        const currentUser: User = {
+          id: session.user.id,
+          email: session.user.email!,
+        };
+        setUser(currentUser);
+        const fetchedProfile = await fetchProfile(session.user.id);
+
+        if (event === 'SIGNED_IN') {
+          toast.success(`Bem-vindo(a), ${fetchedProfile?.username || session.user.email}!`);
+        }
+      } else {
+        setUser(null);
+        setProfile(null);
+        if (event === 'SIGNED_OUT') {
+          toast.info("Você foi desconectado(a).");
+        }
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
