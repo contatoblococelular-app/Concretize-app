@@ -160,10 +160,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   }, [userId]);
 
   useEffect(() => {
-    if (!authLoading) {
+    // Fetch user data only when the user object changes (login/logout)
+    // and not just when authLoading changes, to prevent unnecessary fetches.
+    if (user !== undefined) { // Check if user is explicitly null or an object, not just undefined during initial authLoading
       fetchUserData();
     }
-  }, [authLoading, fetchUserData]);
+  }, [user, fetchUserData]); // Depend on 'user' object
 
   const resetMaterialLibrary = useCallback(async () => {
     if (!userId) {
