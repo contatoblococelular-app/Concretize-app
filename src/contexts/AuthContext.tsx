@@ -64,46 +64,54 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   useEffect(() => {
-    let authListener: any = null; // Declare outside to be accessible in cleanup
+    let authListener: any = null;
 
-    const loadUserAndProfile = async (session: Session | null) => {
-      if (session?.user) {
-        const currentUser: User = {
-          id: session.user.id,
-          email: session.user.email!,
-        };
-        setUser(currentUser);
-        await fetchProfile(session.user.id);
-      } else {
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+
+        if (error) {
+          console.error("Error getting initial session:", error.message);
+          toast.error("Erro ao carregar sessão inicial.");
+          setUser(null);
+          setProfile(null);
+        } else if (session?.user) {
+          const currentUser: User = {
+            id: session.user.id,
+            email: session.user.email!,
+          };
+          setUser(currentUser);
+          try {
+            await fetchProfile(session.user.id);
+          } catch (profileError) {
+            console.error("Error fetching profile during initialization:", profileError);
+            setProfile(null); // Profile fetch failed, but user session is valid. Proceed without profile.
+          }
+        } else {
+          setUser(null);
+          setProfile(null);
+        }
+      } catch (overallError) {
+        console.error("Unexpected error during auth initialization:", overallError);
+        toast.error("Erro inesperado ao inicializar autenticação.");
         setUser(null);
         setProfile(null);
+      } finally {
+        setLoading(false); // Always set loading to false at the end of initialization
       }
-      setLoading(false); // Only set false after initial load
     };
 
-    // Fetch initial session and profile on mount
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (error) {
-        console.error("Error getting initial session:", error.message);
-        toast.error("Erro ao carregar sessão inicial.");
-        setLoading(false); // Ensure loading is false even on error
-        return;
-      }
-      loadUserAndProfile(session);
-    });
+    initializeAuth();
 
-    // Set up listener for subsequent auth state changes
     authListener = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("Auth state changed:", event, session);
-      // For subsequent changes (e.g., sign in/out), we just update user/profile.
-      // The `loading` state for these actions is managed by signIn/signOut functions.
       if (session?.user) {
         const currentUser: User = {
           id: session.user.id,
           email: session.user.email!,
         };
         setUser(currentUser);
-        const fetchedProfile = await fetchProfile(session.user.id); // Always fetch latest profile
+        const fetchedProfile = await fetchProfile(session.user.id);
         if (event === 'SIGNED_IN') {
           toast.success(`Bem-vindo(a), ${fetchedProfile?.username || session.user.email}!`);
         }
@@ -114,14 +122,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           toast.info("Você foi desconectado(a).");
         }
       }
-    }).data.subscription; // Get the subscription object
+    }).data.subscription;
 
     return () => {
       if (authListener) {
         authListener.unsubscribe();
       }
     };
-  }, [fetchProfile]); // fetchProfile is a dependency
+  }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
@@ -132,7 +140,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         toast.error(`Erro ao fazer login: ${error.message}`);
         throw error;
       }
-      // State will be updated by onAuthStateChange listener
     } catch (error) {
       // Handled by toast above
     } finally {
@@ -160,7 +167,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       if (data.user) {
-        // Profile creation is handled by the trigger `handle_new_user`
         toast.success("Conta criada com sucesso! Por favor, verifique seu e-mail para confirmar.");
       }
     } catch (error) {
@@ -179,7 +185,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         toast.error("Erro ao fazer logout.");
         throw error;
       }
-      // State will be updated by onAuthStateChange listener
     } catch (error) {
       // Handled by toast above
     } finally {
