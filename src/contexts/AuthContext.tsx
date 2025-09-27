@@ -50,7 +50,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (data) {
         setProfile(data);
         setUser(prevUser => prevUser ? { ...prevUser, username: data.username } : null);
-        return data; // Return profile data for immediate use
+        return data;
       } else {
         setProfile(null);
         console.warn("No profile found for user:", userId);
@@ -64,17 +64,46 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("Auth state changed:", event, session);
+    let authListener: any = null; // Declare outside to be accessible in cleanup
+
+    const loadUserAndProfile = async (session: Session | null) => {
       if (session?.user) {
         const currentUser: User = {
           id: session.user.id,
           email: session.user.email!,
         };
         setUser(currentUser);
-        const fetchedProfile = await fetchProfile(session.user.id);
+        await fetchProfile(session.user.id);
+      } else {
+        setUser(null);
+        setProfile(null);
+      }
+      setLoading(false); // Only set false after initial load
+    };
 
+    // Fetch initial session and profile on mount
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.error("Error getting initial session:", error.message);
+        toast.error("Erro ao carregar sessão inicial.");
+        setLoading(false); // Ensure loading is false even on error
+        return;
+      }
+      loadUserAndProfile(session);
+    });
+
+    // Set up listener for subsequent auth state changes
+    authListener = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("Auth state changed:", event, session);
+      // For subsequent changes (e.g., sign in/out), we just update user/profile.
+      // The `loading` state for these actions is managed by signIn/signOut functions.
+      if (session?.user) {
+        const currentUser: User = {
+          id: session.user.id,
+          email: session.user.email!,
+        };
+        setUser(currentUser);
+        const fetchedProfile = await fetchProfile(session.user.id); // Always fetch latest profile
         if (event === 'SIGNED_IN') {
           toast.success(`Bem-vindo(a), ${fetchedProfile?.username || session.user.email}!`);
         }
@@ -85,13 +114,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           toast.info("Você foi desconectado(a).");
         }
       }
-      setLoading(false);
-    });
+    }).data.subscription; // Get the subscription object
 
     return () => {
-      authListener.subscription.unsubscribe();
+      if (authListener) {
+        authListener.unsubscribe();
+      }
     };
-  }, [fetchProfile]);
+  }, [fetchProfile]); // fetchProfile is a dependency
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
