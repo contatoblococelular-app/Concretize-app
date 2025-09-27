@@ -11,7 +11,7 @@ import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/calculator/MaterialWall";
-import ResultsRadarChart from "@/components/calculator/ResultsRadarChart"; // Importando o novo componente
+import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
@@ -29,6 +29,7 @@ const CalculatorPage: React.FC = () => {
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
+    observations, setObservations,
     basicMaterials,
     aggregates,
     additives,
@@ -62,7 +63,7 @@ const CalculatorPage: React.FC = () => {
     clearAllSavedTraces,
     generatePDF,
     setTraceAsDefault,
-    saveCurrentTraceAsDefault, // Importando a nova função
+    saveCurrentTraceAsDefault,
   } = traceManagement;
 
   const radarChartData = useMemo(() => {
@@ -83,8 +84,8 @@ const CalculatorPage: React.FC = () => {
 
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
-      A: score, // Renomeado para 'A' para corresponder à prop do RadarChart
-      fullMark: Math.max(Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) + 1 : 1, 3), // Garante um fullMark mínimo
+      A: score,
+      fullMark: Math.max(Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) + 1 : 1, 3),
     }));
   }, [basicMaterials, aggregates, additives]);
 
@@ -96,14 +97,14 @@ const CalculatorPage: React.FC = () => {
 
     try {
       const canvas = await html2canvas(chartRef.current, {
-        backgroundColor: null, // Use transparent background for better blending
+        backgroundColor: null,
       });
       const chartImageDataUrl = canvas.toDataURL('image/png');
       generatePDF(chartImageDataUrl);
     } catch (error) {
       console.error("Error generating chart image:", error);
       toast.error("Erro ao gerar a imagem do gráfico. O PDF será gerado sem ele.");
-      generatePDF(); // Generate PDF without chart on error
+      generatePDF();
     }
   };
 
@@ -135,10 +136,12 @@ const CalculatorPage: React.FC = () => {
           setProjectDate={setProjectDate}
           formSize={formSize}
           setFormSize={setFormSize}
+          observations={observations}
+          setObservations={setObservations}
           massaBaseTotal={massaBaseTotal}
           resetForm={resetForm}
           saveTrace={saveTrace}
-          onSaveAsDefault={saveCurrentTraceAsDefault} // Conectando a nova função
+          onSaveAsDefault={saveCurrentTraceAsDefault}
         />
 
         {/* Seção de Traços Salvos */}
@@ -202,23 +205,25 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Seção de resultados do cálculo e o botão PDF */}
-        <div className="mt-8">
-          <CalculationResultsSection
-            basicMaterials={basicMaterials}
-            aggregates={aggregates}
-            additives={additives}
-            resumoPropAreia={resumoPropAreia}
-            resumoPropGesso={resumoPropGesso}
-            resumoPropFilito={resumoPropFilito}
-            totalTraceCost={totalTraceCost}
-            onGeneratePDF={handleGeneratePDF}
-          />
-        </div>
+        {/* Seção de resultados do cálculo e o Gráfico de Radar lado a lado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+          <div>
+            <CalculationResultsSection
+              basicMaterials={basicMaterials}
+              aggregates={aggregates}
+              additives={additives}
+              resumoPropAreia={resumoPropAreia}
+              resumoPropGesso={resumoPropGesso}
+              resumoPropFilito={resumoPropFilito}
+              totalTraceCost={totalTraceCost}
+              onGeneratePDF={handleGeneratePDF}
+            />
+          </div>
 
-        {/* Seção do Gráfico de Radar */}
-        <div className="mt-8 h-[400px]"> {/* Adicionado h-[400px] aqui */}
-          <ResultsRadarChart data={radarChartData} ref={chartRef} />
+          {/* Seção do Gráfico de Radar */}
+          <div className="h-[400px]">
+            <ResultsRadarChart data={radarChartData} ref={chartRef} />
+          </div>
         </div>
 
         <FunctionLegend availableFunctions={availableFunctions} />
