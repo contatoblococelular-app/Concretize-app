@@ -59,7 +59,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
       )}
     >
       <div className="absolute top-1 right-3 text-xs text-muted-foreground/50 select-none">
-        v.0.1
+        v.0.2
       </div>
       <div className="container flex items-center justify-between py-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center">
@@ -68,9 +68,9 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
             alt="Logo Concreto Celular Pro"
             className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
-          <div className="flex flex-col"> {/* Alterado para flex-col */}
+          <div className="flex flex-col">
             <div className="text-2xl font-bold text-foreground">Concretize</div>
-            <div className="text-sm font-light text-muted-foreground">Soluções Construtivas</div> {/* Texto menor e mais fino */}
+            <div className="text-sm font-light text-muted-foreground">Soluções Construtivas</div>
           </div>
         </div>
 
