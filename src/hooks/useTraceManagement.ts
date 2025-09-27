@@ -292,7 +292,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             display: flex;
             flex-direction: column; /* Stack title and image */
             align-items: center;
-            justify-content: flex-start; /* Align items to start */
+            justify-content: center; /* Changed from flex-start to center */
             border: 1px solid #eee;
             border-radius: 6px;
             padding: 7px; /* Reduced padding */
@@ -307,6 +307,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             margin-top: 0;
             margin-bottom: 5px; /* Reduced margin */
             font-weight: 600;
+            text-align: center; /* Added text-align center for the title */
           }
           .project-info-box table {
             width: 100%;
