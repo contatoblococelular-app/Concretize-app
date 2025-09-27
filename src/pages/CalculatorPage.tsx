@@ -83,7 +83,8 @@ const CalculatorPage: React.FC = () => {
 
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
-      score,
+      A: score, // Renomeado para 'A' para corresponder à prop do RadarChart
+      fullMark: Math.max(Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) + 1 : 1, 3), // Garante um fullMark mínimo
     }));
   }, [basicMaterials, aggregates, additives]);
 
@@ -216,7 +217,7 @@ const CalculatorPage: React.FC = () => {
         </div>
 
         {/* Seção do Gráfico de Radar */}
-        <div className="mt-8">
+        <div className="mt-8 h-[400px]"> {/* Adicionado h-[400px] aqui */}
           <ResultsRadarChart data={radarChartData} ref={chartRef} />
         </div>
 
