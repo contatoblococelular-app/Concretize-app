@@ -249,55 +249,59 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           @media print {
             @page { size: A4; margin: 10mm; } /* Reduced margin */
           }
-          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 8.5pt; line-height: 1.3; } /* Reduced font size and line height */
-          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 6px; margin-bottom: 12px; } /* Reduced padding/margin */
-          .header h1 { color: #6A67F3; margin: 0; font-size: 16pt; font-weight: 700; } /* Reduced font size */
-          .header p { margin: 3px 0 0; font-size: 8.5pt; color: #555; } /* Reduced font size */
+          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 8pt; line-height: 1.2; } /* Reduced font size and line height */
+          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 5px; margin-bottom: 10px; } /* Reduced padding/margin */
+          .header h1 { color: #6A67F3; margin: 0; font-size: 15pt; font-weight: 700; } /* Reduced font size */
+          .header p { margin: 2px 0 0; font-size: 7.5pt; color: #555; } /* Reduced font size */
 
           .rpg-sheet-container {
+            width: 190mm; /* A4 width (210mm) - 2*10mm margin */
+            margin: 0 auto; /* Center the container */
             border: 1px solid #ccc;
             border-radius: 8px;
             padding: 10px; /* Reduced padding */
             background-color: #fdfdfd;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            margin-bottom: 15px; /* Reduced margin */
+            margin-bottom: 12px; /* Reduced margin */
           }
 
           .project-chart-row {
             display: flex;
-            gap: 10px; /* Reduced gap */
-            margin-bottom: 15px; /* Reduced margin */
+            flex-wrap: nowrap; /* Ensure they stay side-by-side */
+            gap: 8px; /* Reduced gap */
+            margin-bottom: 12px; /* Reduced margin */
             page-break-inside: avoid; /* Keep this row together */
           }
           .project-info-box {
-            width: 60%; /* Give more space to info */
+            width: calc(60% - 4px); /* 60% minus half the gap */
             flex-shrink: 0; /* Prevent shrinking */
             border: 1px solid #eee;
             border-radius: 6px;
-            padding: 8px; /* Reduced padding */
+            padding: 7px; /* Reduced padding */
             background-color: #fff;
             page-break-inside: avoid;
           }
           .radar-chart-box {
-            width: 40%; /* Less space for chart */
+            width: calc(40% - 4px); /* 40% minus half the gap */
             flex-shrink: 0; /* Prevent shrinking */
+            height: 80mm; /* Fixed height for the chart container */
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             border: 1px solid #eee;
             border-radius: 6px;
-            padding: 8px; /* Reduced padding */
+            padding: 7px; /* Reduced padding */
             background-color: #fff;
             page-break-inside: avoid;
           }
           .project-info-box h2, .radar-chart-box h2 {
-            font-size: 10.5pt; /* Reduced font size */
+            font-size: 9.5pt; /* Reduced font size */
             color: #6A67F3;
             border-bottom: 1px solid #eee;
-            padding-bottom: 4px; /* Reduced padding */
+            padding-bottom: 3px; /* Reduced padding */
             margin-top: 0;
-            margin-bottom: 8px; /* Reduced margin */
+            margin-bottom: 6px; /* Reduced margin */
             font-weight: 600;
           }
           .project-info-box table {
@@ -306,14 +310,14 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           }
           .project-info-box th, .project-info-box td {
             border: none;
-            padding: 2px 0; /* Reduced padding */
-            font-size: 8.5pt; /* Reduced font size */
+            padding: 1px 0; /* Reduced padding */
+            font-size: 8pt; /* Reduced font size */
           }
           .project-info-box th {
             text-align: left;
             font-weight: 600;
             color: #555;
-            width: 100px; /* Fixed width for labels */
+            width: 90px; /* Fixed width for labels */
           }
           .project-info-box td {
             text-align: right;
@@ -322,38 +326,39 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
           .chart-image {
             max-width: 100%;
+            max-height: calc(100% - 20px); /* Adjust based on h2 height and padding */
             height: auto;
             display: block;
-            margin-top: 5px; /* Reduced margin */
+            margin-top: 4px; /* Reduced margin */
             border: 1px solid #ddd;
             border-radius: 5px;
           }
 
-          .section { margin-bottom: 15px; page-break-inside: avoid; } /* Reduced margin */
-          .section h2 { font-size: 11pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 3px; margin-bottom: 8px; font-weight: 600; } /* Reduced font size and padding/margin */
-          .section h3 { font-size: 9.5pt; margin-top: 12px; margin-bottom: 6px; color: #444; font-weight: 600; } /* Reduced font size and margin */
-          table { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 8px; } /* Reduced font size and margin */
-          th, td { border: 1px solid #eee; padding: 4px; text-align: left; } /* Reduced padding */
+          .section { margin-bottom: 12px; page-break-inside: avoid; } /* Reduced margin */
+          .section h2 { font-size: 10.5pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin-bottom: 7px; font-weight: 600; } /* Reduced font size and padding/margin */
+          .section h3 { font-size: 9pt; margin-top: 10px; margin-bottom: 5px; color: #444; font-weight: 600; } /* Reduced font size and margin */
+          table { width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-bottom: 7px; } /* Reduced font size and margin */
+          th, td { border: 1px solid #eee; padding: 3px; text-align: left; } /* Reduced padding */
           th { background-color: #f8f8f8; font-weight: 600; color: #444; }
-          td.icon-cell { width: 30px; text-align: center; } /* Adjusted width */
+          td.icon-cell { width: 25px; text-align: center; } /* Adjusted width */
           td { color: #333; }
 
-          .summary-table { width: 100%; margin: 12px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; page-break-inside: avoid; } /* Reduced margin */
-          .summary-table td { border: none; padding: 6px 10px; font-size: 9pt; } /* Reduced padding and font size */
+          .summary-table { width: 100%; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; page-break-inside: avoid; } /* Reduced margin */
+          .summary-table td { border: none; padding: 5px 8px; font-size: 8.5pt; } /* Reduced padding and font size */
           .summary-table tr:first-child td { border-bottom: 1px solid #eee; }
           .summary-table strong { color: #555; }
-          .total { font-weight: 700; font-size: 1.1em; color: #6A67F3; } /* Slightly reduced font size */
+          .total { font-weight: 700; font-size: 1em; color: #6A67F3; } /* Slightly reduced font size */
 
           .legend-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Adjusted minmax */
-            gap: 6px 10px; /* Reduced gap */
-            margin-top: 8px; /* Reduced margin */
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); /* Adjusted minmax */
+            gap: 5px 8px; /* Reduced gap */
+            margin-top: 7px; /* Reduced margin */
           }
-          .legend-item { display: flex; align-items: center; font-size: 8pt; color: #555; } /* Reduced font size */
-          .legend-item svg { margin-right: 4px; flex-shrink: 0; } /* Reduced margin */
+          .legend-item { display: flex; align-items: center; font-size: 7.5pt; color: #555; } /* Reduced font size */
+          .legend-item svg { margin-right: 3px; flex-shrink: 0; } /* Reduced margin */
 
-          footer { text-align: center; font-size: 7.5pt; color: #777; margin-top: 20px; } /* Reduced font size and margin */
+          footer { text-align: center; font-size: 7pt; color: #777; margin-top: 15px; } /* Reduced font size and margin */
         </style>
       </head>
       <body>
