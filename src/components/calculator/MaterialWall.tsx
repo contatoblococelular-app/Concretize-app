@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2 } from "lucide-react";
+import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 
@@ -13,6 +13,7 @@ interface MaterialWallProps {
   onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
+  onDeselectAll: () => void; // Nova prop para desmarcar todos
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
@@ -22,6 +23,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onDeleteCustomMaterial,
   onOpenEditMaterialModal,
   onAddCustomMaterial,
+  onDeselectAll, // Receber a nova prop
 }) => {
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
@@ -105,9 +107,14 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     <Card className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
       <CardHeader className="flex flex-col sm:flex-row items-center justify-between pb-3 gap-2">
         <CardTitle className="text-lg font-semibold text-primary text-center sm:text-left">Todos os Materiais Disponíveis</CardTitle>
-        <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
-          <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" className="h-9 px-3 text-sm" onClick={onDeselectAll}>
+            <X className="h-3 w-3 mr-1" /> Desmarcar Todos
+          </Button>
+          <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
+            <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
         {/* Render Default Materials */}

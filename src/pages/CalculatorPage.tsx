@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useCallback } from "react"; // Importar useCallback
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -31,9 +31,9 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    basicMaterials,
-    aggregates,
-    additives,
+    basicMaterials, setBasicMaterials, // Adicionado setBasicMaterials
+    aggregates, setAggregates,     // Adicionado setAggregates
+    additives, setAdditives,       // Adicionado setAdditives
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -79,8 +79,7 @@ const CalculatorPage: React.FC = () => {
             functionCounts[func]++;
           } else {
             functionCounts[func] = 1;
-          }
-        });
+          });
       }
     });
 
@@ -110,6 +109,13 @@ const CalculatorPage: React.FC = () => {
       generatePDF();
     }
   };
+
+  const handleDeselectAllMaterials = useCallback(() => {
+    setBasicMaterials([]);
+    setAggregates([]);
+    setAdditives([]);
+    toast.info("Todos os materiais foram desmarcados da calculadora.");
+  }, [setBasicMaterials, setAggregates, setAdditives]);
 
   if (dataLoading) {
     return (
@@ -167,6 +173,7 @@ const CalculatorPage: React.FC = () => {
             onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Correct
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
+            onDeselectAll={handleDeselectAllMaterials} // Passar a nova função
           />
         </div>
 
