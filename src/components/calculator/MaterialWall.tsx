@@ -44,9 +44,18 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
 
     const allMaterials = Array.from(materialsMap.values());
 
+    const finalDefaultMaterials = allMaterials.filter(m => m.isDefault);
+    const finalCustomMaterials = allMaterials.filter(m => !m.isDefault);
+
+    console.log("[MaterialWall] allUserCustomMaterials (raw prop):", allUserCustomMaterials);
+    console.log("[MaterialWall] activeCustomMaterialIds:", Array.from(activeCustomMaterialIds));
+    console.log("[MaterialWall] deletedCustomMaterialIds:", Array.from(deletedCustomMaterialIds));
+    console.log("[MaterialWall] Computed defaultMaterials:", finalDefaultMaterials);
+    console.log("[MaterialWall] Computed customMaterials:", finalCustomMaterials);
+
     return {
-      defaultMaterials: allMaterials.filter(m => m.isDefault),
-      customMaterials: allMaterials.filter(m => !m.isDefault),
+      defaultMaterials: finalDefaultMaterials,
+      customMaterials: finalCustomMaterials,
     };
   }, [allUserCustomMaterials]);
 
