@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
@@ -97,7 +97,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
 
     // Omit 'id', 'created_at', 'updated_at' to let Supabase generate them
-    const newItem: Omit<CustomMaterial, 'id' | 'created_at' | 'updated_at'> = {
+    const newItem: Omit<MaterialPayload, 'id' | 'created_at' | 'updated_at'> = { // Use Omit<MaterialPayload, ...>
       user_id: userId,
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
@@ -107,17 +107,15 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseQuantity: newCustomItemBaseQuantity,
       baseUnit: newCustomItemBaseUnit,
       fullPrice: newCustomItemFullPrice,
-      calculatedCost: 0,
       type: newCustomItemType,
       isDefault: false,
-      proportion: '0.00%',
       is_deleted: false,
       purchaseLinks: newCustomItemPurchaseLinks,
     };
 
     console.log("[addCustomMaterial] Attempting to add new item:", newItem);
     // Save to Supabase. Supabase will generate the 'id', 'created_at', 'updated_at'
-    await saveCustomMaterialToSupabase(newItem as CustomMaterial);
+    await saveCustomMaterialToSupabase(newItem as MaterialPayload); // Cast to MaterialPayload for the function signature
     console.log("[addCustomMaterial] saveCustomMaterialToSupabase completed. Fetching user data...");
     // After saving, refetch all user data to ensure all lists are synchronized
     await fetchUserData();
@@ -209,7 +207,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
 
-    const updatedFields: Partial<Material> = {
+    const updatedFields: Partial<MaterialPayload> = { // Use Partial<MaterialPayload>
       name: editMaterialName.trim(),
       traceQuantity: editMaterialTraceQuantity,
       traceUnit: editMaterialTraceUnit,

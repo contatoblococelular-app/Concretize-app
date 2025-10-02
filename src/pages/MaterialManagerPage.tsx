@@ -1,17 +1,17 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, SquarePlus, RefreshCw, FileText, Upload } from "lucide-react"; // Adicionado FileText e Upload
+import { ArrowLeft, SquarePlus, RefreshCw, FileText, Upload } from "lucide-react";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialTable from "@/components/MaterialTable";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import MaterialModals from "@/components/calculator/MaterialModals";
 import { toast } from "sonner";
-import { isUUID } from "@/lib/utils"; // Importar isUUID
+import { isUUID } from "@/lib/utils";
 
 const MaterialManagerPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -19,7 +19,7 @@ const MaterialManagerPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
   const { dataLoading, availableFunctions, allUserCustomMaterials, resetMaterialLibrary, userId, batchUpsertCustomMaterialsToSupabase, fetchUserData } = calculatorState;
-  const { permanentlyDeleteItem } = materialActions; // This now expects (id, type)
+  const { permanentlyDeleteItem } = materialActions;
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 
   const combinedMaterials: (Material | CustomMaterial)[] = React.useMemo(() => {
@@ -46,7 +46,7 @@ const MaterialManagerPage: React.FC = () => {
 
     // Converte os valores do mapa para um array e ordena por nome
     return Array.from(materialsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [allUserCustomMaterials]); // A dependência em allUserCustomMaterials garante o recálculo quando os dados mudam
+  }, [allUserCustomMaterials]);
 
   const handleResetLibrary = () => {
     if (window.confirm("Tem certeza que deseja resetar sua biblioteca? Todas as suas personalizações (edições, adições e exclusões) serão perdidas e os materiais padrão serão restaurados.")) {
@@ -129,15 +129,16 @@ const MaterialManagerPage: React.FC = () => {
           return;
         }
 
-        const importedMaterials: CustomMaterial[] = [];
+        const importedMaterials: MaterialPayload[] = []; // Usar MaterialPayload
         for (let i = 1; i < lines.length; i++) {
           const values = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim().replace(/^"|"$/g, ''));
-          const materialData: Partial<CustomMaterial> = {};
+          const materialData: Partial<MaterialPayload> = {}; // Usar Partial<MaterialPayload>
           headers.forEach((header, index) => {
             const value = values[index];
             switch (header) {
               case 'id':
-                materialData.id = value || undefined;
+                // Se o ID do CSV for um UUID válido, use-o. Caso contrário, defina como undefined para Supabase gerar.
+                materialData.id = (value && isUUID(value)) ? value : undefined;
                 break;
               case 'name':
               case 'description':
@@ -146,7 +147,7 @@ const MaterialManagerPage: React.FC = () => {
                 materialData[header] = value;
                 break;
               case 'type':
-                materialData[header] = value as Material['type']; // Adicionado asserção de tipo
+                materialData[header] = value as Material['type'];
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':
@@ -156,6 +157,14 @@ const MaterialManagerPage: React.FC = () => {
               case 'baseQuantity':
               case 'fullPrice':
                 materialData[header] = parseFloat(value) || 0;
+                break;
+              case 'isDefault':
+              case 'is_deleted':
+                materialData[header] = value.toLowerCase() === 'true';
+                break;
+              case 'created_at':
+              case 'updated_at':
+                materialData[header] = value || undefined;
                 break;
             }
           });
@@ -172,8 +181,7 @@ const MaterialManagerPage: React.FC = () => {
           }
 
           importedMaterials.push({
-            // Se o ID do CSV for um UUID válido, use-o. Caso contrário, omita para que o Supabase gere um novo.
-            ...(materialData.id && isUUID(materialData.id) ? { id: materialData.id } : {}),
+            id: materialData.id, // Pode ser undefined, Supabase irá gerar
             user_id: userId,
             name: materialData.name,
             description: materialData.description || '',
@@ -184,13 +192,11 @@ const MaterialManagerPage: React.FC = () => {
             baseQuantity: materialData.baseQuantity,
             baseUnit: materialData.baseUnit || 'kg',
             fullPrice: materialData.fullPrice,
-            calculatedCost: 0,
             type: materialData.type as Material['type'],
-            isDefault: false,
-            proportion: '0.00%',
-            is_deleted: false,
-            created_at: new Date().toISOString(), // Supabase default will override if not provided
-            updated_at: new Date().toISOString(), // Supabase default will override if not provided
+            isDefault: materialData.isDefault ?? false,
+            is_deleted: materialData.is_deleted ?? false,
+            created_at: materialData.created_at,
+            updated_at: materialData.updated_at,
           });
         }
 

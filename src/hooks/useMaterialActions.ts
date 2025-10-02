@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
@@ -53,8 +53,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   const saveEditedMaterial = useCallback(async (
     editingMaterial: Material,
-    updatedFields: Partial<Material>,
-    editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null // Keep this parameter
+    updatedFields: Partial<MaterialPayload>, // Updated type to Partial<MaterialPayload>
+    editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null
   ) => {
     if (!userId) {
       toast.error("Você precisa estar logado para salvar materiais.");
@@ -62,15 +62,22 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
     if (!editingMaterial) return;
 
-    const finalMaterial: CustomMaterial = {
-      ...editingMaterial,
-      ...updatedFields,
-      id: editingMaterial.id, // Keep existing ID for updates
+    const finalMaterial: MaterialPayload = {
+      id: editingMaterial.id, // ID is always present for an existing material
       user_id: userId,
-      isDefault: false,
-      is_deleted: false,
-      created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      name: updatedFields.name ?? editingMaterial.name,
+      description: updatedFields.description ?? editingMaterial.description,
+      functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions,
+      purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks,
+      traceQuantity: updatedFields.traceQuantity ?? editingMaterial.traceQuantity,
+      traceUnit: updatedFields.traceUnit ?? editingMaterial.traceUnit,
+      baseQuantity: updatedFields.baseQuantity ?? editingMaterial.baseQuantity,
+      baseUnit: updatedFields.baseUnit ?? editingMaterial.baseUnit,
+      fullPrice: updatedFields.fullPrice ?? editingMaterial.fullPrice,
+      type: updatedFields.type ?? editingMaterial.type,
+      isDefault: false, // User-edited material is never default
+      is_deleted: false, // Editing implies it's active
+      // created_at and updated_at will be handled by Supabase upsert defaults if not provided
     };
 
     await saveCustomMaterialToSupabase(finalMaterial);
@@ -90,9 +97,22 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     const isDefaultMaterial = allDefaultMaterials.some(m => m.id === materialId);
 
     if (materialToUpdate) { // It's a custom material (or a default material that was customized)
-      const updatedMaterial: CustomMaterial = {
-        ...materialToUpdate,
+      const updatedMaterial: MaterialPayload = { // Use MaterialPayload
+        id: materialToUpdate.id,
+        user_id: userId,
+        name: materialToUpdate.name,
+        description: materialToUpdate.description,
+        functionDescriptions: materialToUpdate.functionDescriptions,
+        purchaseLinks: materialToUpdate.purchaseLinks,
+        traceQuantity: materialToUpdate.traceQuantity,
+        traceUnit: materialToUpdate.traceUnit,
+        baseQuantity: materialToUpdate.baseQuantity,
+        baseUnit: materialToUpdate.baseUnit,
+        fullPrice: materialToUpdate.fullPrice,
+        type: materialToUpdate.type,
+        isDefault: false, // It's now a user-managed "deleted" item
         is_deleted: true,
+        created_at: materialToUpdate.created_at,
         updated_at: new Date().toISOString(),
       };
       await saveCustomMaterialToSupabase(updatedMaterial);
@@ -100,9 +120,19 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     } else if (isDefaultMaterial) { // It's a default material not yet customized
       const defaultMat = allDefaultMaterials.find(m => m.id === materialId);
       if (defaultMat) {
-        const tombstone: CustomMaterial = {
-          ...defaultMat,
+        const tombstone: MaterialPayload = { // Use MaterialPayload
+          id: defaultMat.id,
           user_id: userId,
+          name: defaultMat.name,
+          description: defaultMat.description,
+          functionDescriptions: defaultMat.functionDescriptions,
+          purchaseLinks: defaultMat.purchaseLinks,
+          traceQuantity: defaultMat.traceQuantity,
+          traceUnit: defaultMat.traceUnit,
+          baseQuantity: defaultMat.baseQuantity,
+          baseUnit: defaultMat.baseUnit,
+          fullPrice: defaultMat.fullPrice,
+          type: defaultMat.type,
           isDefault: false, // It's now a user-managed "deleted" item
           is_deleted: true,
           created_at: new Date().toISOString(),

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
+import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import { functionIconMap } from "@/utils/functionIcons";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,13 +51,13 @@ interface CalculatorContextType {
   };
   dataLoading: boolean;
   userId: string | undefined;
-  saveCustomMaterialToSupabase: (material: CustomMaterial) => Promise<void>;
+  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>; // Updated signature
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
   saveTraceToSupabase: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<SavedTrace | null>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
   fetchUserData: () => Promise<void>; // Expose fetchUserData to allow manual refresh
   resetMaterialLibrary: () => Promise<void>; // New function
-  batchUpsertCustomMaterialsToSupabase: (materials: CustomMaterial[]) => Promise<void>; // NEW: Batch upsert
+  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>; // Updated signature
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
@@ -198,13 +198,13 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   }, [userId, fetchUserData]);
 
-  const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
+  const saveCustomMaterialToSupabase = useCallback(async (material: MaterialPayload) => { // Updated signature
     if (!userId) {
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
       return;
     }
     console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", material);
-    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' }).select(); // ADDED .select()
+    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
       console.error("Supabase save custom material error:", error.message);
@@ -213,7 +213,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   }, [userId]);
 
-  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: CustomMaterial[]) => {
+  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: MaterialPayload[]) => { // Updated signature
     if (!userId || materials.length === 0) return;
 
     const materialsWithUserId = materials.map(material => ({

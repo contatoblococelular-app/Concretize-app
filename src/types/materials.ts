@@ -22,6 +22,26 @@ export interface CustomMaterial extends Material {
   updated_at: string;
 }
 
+// Interface para os dados que são enviados/recebidos do Supabase (sem campos calculados)
+export interface MaterialPayload {
+  id?: string; // Opcional para novas inserções (Supabase gera), obrigatório para updates
+  user_id: string;
+  name: string;
+  description?: string;
+  functionDescriptions?: string[];
+  purchaseLinks?: string[];
+  traceQuantity: number;
+  traceUnit: string;
+  baseQuantity: number;
+  baseUnit: string;
+  fullPrice: number;
+  type: 'materiaisBasicos' | 'agregados' | 'aditivos';
+  isDefault: boolean;
+  is_deleted: boolean;
+  created_at?: string; // Opcional, Supabase lida com o default
+  updated_at?: string; // Opcional, Supabase lida com o default
+}
+
 export interface SavedTrace {
   id: string;
   user_id: string; // Adicionado para vincular ao usuário no Supabase
