@@ -79,7 +79,8 @@ const CalculatorPage: React.FC = () => {
             functionCounts[func]++;
           } else {
             functionCounts[func] = 1;
-          });
+          }
+        }); // <--- Chave de fechamento adicionada aqui
       }
     });
 
