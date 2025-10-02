@@ -240,12 +240,19 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       console.log("[batchUpsertCustomMaterialsToSupabase] Material after snake_case conversion:", transformedMaterial);
 
       // Explicitly check if toSnakeCaseKeys returned undefined (should not happen)
-      if (transformedMaterial === undefined) {
-        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned undefined for material:", materialWithUserId);
-        return {}; // Return an empty object as a fallback
+      if (!transformedMaterial || typeof transformedMaterial !== 'object') {
+        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null for material:", materialWithUserId, "Result:", transformedMaterial);
+        return {}; // Ensure an empty object is returned
       }
       return transformedMaterial;
-    }).filter(m => Object.keys(m).length > 0); // Filter out any empty objects
+    }).filter(m => {
+      // NEW: Explicit check for 'm' being an object before calling Object.keys
+      if (m === undefined || m === null || typeof m !== 'object') {
+        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: Filter received non-object element:", m);
+        return false; // Filter out invalid elements
+      }
+      return Object.keys(m).length > 0;
+    });
 
     console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2));
     const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
