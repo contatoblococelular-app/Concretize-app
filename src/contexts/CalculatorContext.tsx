@@ -55,7 +55,7 @@ interface CalculatorContextType {
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
   saveTraceToSupabase: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<SavedTrace | null>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
-  fetchUserData: () => Promise<void>;
+  fetchUserData: () => Promise<void>; // Expose fetchUserData to allow manual refresh
   resetMaterialLibrary: () => Promise<void>; // New function
 }
 
@@ -150,22 +150,20 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     // Filter active custom materials
     const activeCustomMaterials = userCustomMaterials.filter(m => !m.is_deleted);
 
-    // Combine default materials with active custom materials
-    const getCombinedMaterials = (type: Material['type']) => {
-      const defaults = allDefaultMaterials.filter(m => m.type === type);
-      const customs = activeCustomMaterials.filter(m => m.type === type);
-      
-      // Create a map to handle overrides (custom materials override defaults with same ID)
-      const combinedMap = new Map<string, Material>();
-      defaults.forEach(m => combinedMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
-      customs.forEach(m => combinedMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
-      
-      return Array.from(combinedMap.values());
-    };
+    // Combine default materials with active custom materials, with custom materials overriding defaults
+    const combinedMaterialsMap = new Map<string, Material>();
 
-    setBasicMaterials(getCombinedMaterials('materiaisBasicos'));
-    setAggregates(getCombinedMaterials('agregados'));
-    setAdditives(getCombinedMaterials('aditivos'));
+    // Add default materials first
+    allDefaultMaterials.forEach(m => combinedMaterialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
+
+    // Override with active custom materials
+    activeCustomMaterials.forEach(m => combinedMaterialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
+
+    // Filter by type for active lists
+    setBasicMaterials(Array.from(combinedMaterialsMap.values()).filter(m => m.type === 'materiaisBasicos'));
+    setAggregates(Array.from(combinedMaterialsMap.values()).filter(m => m.type === 'agregados'));
+    setAdditives(Array.from(combinedMaterialsMap.values()).filter(m => m.type === 'aditivos'));
+
     setSavedTraces(userSavedTraces);
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
