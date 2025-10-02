@@ -235,24 +235,33 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
         purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
       };
-      console.log("[batchUpsertCustomMaterialsToSupabase] Material before snake_case conversion:", materialWithUserId);
-      const transformedMaterial = toSnakeCaseKeys(materialWithUserId);
-      console.log("[batchUpsertCustomMaterialsToSupabase] Material after snake_case conversion:", transformedMaterial);
+      console.log("[batchUpsertCustomMaterialsToSupabase] Input to toSnakeCaseKeys (materialWithUserId):", materialWithUserId); // NEW LOG
+      
+      let transformedMaterial: Record<string, any> = {};
+      try {
+        transformedMaterial = toSnakeCaseKeys(materialWithUserId);
+      } catch (e) {
+        console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e, "for material:", materialWithUserId);
+        toast.error("Erro interno ao processar material para importação.");
+        return null; // Return null to be filtered out later
+      }
+      
+      console.log("[batchUpsertCustomMaterialsToSupabase] Output from toSnakeCaseKeys (transformedMaterial):", transformedMaterial); // NEW LOG
 
-      // Explicitly check if toSnakeCaseKeys returned undefined (should not happen)
-      if (!transformedMaterial || typeof transformedMaterial !== 'object') {
-        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null for material:", materialWithUserId, "Result:", transformedMaterial);
-        return {}; // Ensure an empty object is returned
+      // Ensure transformedMaterial is an object before returning
+      if (transformedMaterial === null || typeof transformedMaterial !== 'object' || Array.isArray(transformedMaterial)) {
+        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null:", transformedMaterial, "for material:", materialWithUserId);
+        return null; // Return null to be filtered out
       }
       return transformedMaterial;
     }).filter(m => {
-      console.log('[batchUpsertCustomMaterialsToSupabase] Filter item (m):', m); // NEW LOG
-      // NEW: Explicit check for 'm' being an object before calling Object.keys
-      if (m === undefined || m === null || typeof m !== 'object') {
-        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: Filter received non-object element:", m);
-        return false; // Filter out invalid elements
+      console.log('[batchUpsertCustomMaterialsToSupabase] Filter item (m) before final check:', m); // NEW LOG
+      // Ensure 'm' is a non-null, non-array object with keys
+      if (m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length > 0) {
+        return true;
       }
-      return Object.keys(m).length > 0;
+      console.warn("[batchUpsertCustomMaterialsToSupabase] Filtering out invalid material:", m);
+      return false;
     });
 
     console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2));
