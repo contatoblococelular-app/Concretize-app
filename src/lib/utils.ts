@@ -13,14 +13,21 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
   const newObj: Record<string, any> = {};
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      console.log(`[toSnakeCaseKeys] Processing key: "${key}", value:`, obj[key]); // Log para depuração
+      console.log(`[toSnakeCaseKeys] Processing key: "${key}", value:`, obj[key]);
       
-      // Ensure key is a string before calling string methods, though 'for...in' keys are typically strings.
-      if (typeof key !== 'string') {
-        console.warn("toSnakeCaseKeys: Encountered non-string key, skipping:", key);
-        continue; 
+      const stringKey = String(key); // Ensure it's a string
+      const replacedKey = stringKey.replace(/([A-Z])/g, "_$1");
+      console.log(`[toSnakeCaseKeys] Replaced key for "${stringKey}": "${replacedKey}" (Type: ${typeof replacedKey})`); // Added type log
+
+      let snakeKey: string;
+      if (typeof replacedKey === 'string') { // Defensive check
+        snakeKey = replacedKey.toLowerCase();
+      } else {
+        console.error(`[toSnakeCaseKeys] ERROR: replacedKey is not a string! Value:`, replacedKey);
+        // Fallback to original key lowercased if replacedKey is somehow not a string
+        snakeKey = stringKey.toLowerCase(); 
       }
-      const snakeKey = key.replace(/([A-Z])/g, "_$1").toLowerCase();
+      
       let value = obj[key];
 
       // Convert undefined values to null for database compatibility
