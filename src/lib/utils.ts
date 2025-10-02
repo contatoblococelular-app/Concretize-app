@@ -10,8 +10,9 @@ export const isUUID = (uuid: string) => {
 };
 
 export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<string, any> => {
-  if (obj === null || typeof obj !== 'object') {
-    console.error("[toSnakeCaseKeys] Input is not a valid object, returning empty object:", obj);
+  // Explicitly check for null, non-object, or array inputs
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) {
+    console.error("[toSnakeCaseKeys] Input is not a valid object (null, non-object, or array), returning empty object:", obj);
     return {}; 
   }
 
@@ -27,12 +28,7 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
       let snakeKey: string;
       try {
         const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
-        if (typeof transformedKey !== 'string') {
-          console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is not a string for key "${originalKey}"! Value:`, transformedKey);
-          snakeKey = originalKey.toLowerCase(); // Fallback
-        } else {
-          snakeKey = transformedKey.toLowerCase();
-        }
+        snakeKey = transformedKey.toLowerCase();
       } catch (keyError) {
         console.error(`[toSnakeCaseKeys] ERROR transforming key "${originalKey}":`, keyError);
         snakeKey = originalKey.toLowerCase(); // Fallback
@@ -66,6 +62,7 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
         }
       }
       // Note: No recursive processing for nested objects is implemented here.
+      // If a nested object needs snake_case, it would require a recursive call here.
 
       newObj[snakeKey] = processedValue;
       console.log(`[toSnakeCaseKeys] Final entry for "${originalKey}": "${snakeKey}" ->`, processedValue);

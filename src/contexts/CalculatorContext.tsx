@@ -235,18 +235,24 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
         purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
       };
-      console.log("[batchUpsertCustomMaterialsToSupabase] Material before snake_case conversion:", materialWithUserId); // Log para depuração
+      console.log("[batchUpsertCustomMaterialsToSupabase] Material before snake_case conversion:", materialWithUserId);
       const transformedMaterial = toSnakeCaseKeys(materialWithUserId);
-      console.log("[batchUpsertCustomMaterialsToSupabase] Material after snake_case conversion:", transformedMaterial); // NEW LOG
-      return transformedMaterial;
-    });
+      console.log("[batchUpsertCustomMaterialsToSupabase] Material after snake_case conversion:", transformedMaterial);
 
-    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2)); // Log para depuração
+      // Explicitly check if toSnakeCaseKeys returned undefined (should not happen)
+      if (transformedMaterial === undefined) {
+        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned undefined for material:", materialWithUserId);
+        return {}; // Return an empty object as a fallback
+      }
+      return transformedMaterial;
+    }).filter(m => Object.keys(m).length > 0); // Filter out any empty objects
+
+    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2));
     const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
-      throw new Error(error.message); // Wrap the error
+      throw new Error(error.message);
     } else {
       console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
     }
@@ -259,7 +265,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     if (error) {
       toast.error("Erro ao deletar material personalizado permanentemente.");
       console.error("Supabase delete custom material error:", error.message);
-      throw new Error(error.message); // Wrap the error
+      throw new Error(error.message);
     } else {
       console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
     }
@@ -276,7 +282,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     const { data, error } = await supabase.from('traces').upsert({ ...snakeCaseTrace, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar traço.");
-      console.error("Supabase save trace error:", error.message); // Add console.error for debugging
+      console.error("Supabase save trace error:", error.message);
       return null;
     }
     toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
@@ -294,7 +300,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     if (error) {
       toast.error("Erro ao deletar traço.");
       console.error("Supabase delete trace error:", error.message);
-      throw new Error(error.message); // Wrap the error
+      throw new Error(error.message);
     }
     else toast.success("Traço salvo excluído com sucesso!");
   }, [userId]);
