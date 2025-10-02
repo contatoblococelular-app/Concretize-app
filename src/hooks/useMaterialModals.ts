@@ -13,6 +13,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     basicMaterials, aggregates, additives,
     allUserCustomMaterials, setAllUserCustomMaterials,
     saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
+    fetchUserData, // Import fetchUserData
   } = calculatorState;
 
   const { handleAddMaterial, saveEditedMaterial, generateId } = materialActions;
@@ -89,9 +90,9 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
 
     // Check for existing material with the same name (case-insensitive) for the current user
-    const nameExists = allUserCustomMaterials.some(m => m.name.toLowerCase() === newCustomItemName.trim().toLowerCase() && m.user_id === userId);
+    const nameExists = allUserCustomMaterials.some(m => m.name.toLowerCase() === newCustomItemName.trim().toLowerCase() && m.user_id === userId && !m.is_deleted);
     if (nameExists) {
-      toast.error('Já existe um material com este nome. Por favor, escolha outro nome.');
+      toast.error('Já existe um material ativo com este nome. Por favor, escolha outro nome.');
       return;
     }
 
@@ -118,9 +119,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
     // Save to Supabase
     await saveCustomMaterialToSupabase(newItem);
-    // Update local state after successful Supabase save
-    setAllUserCustomMaterials(prev => [...prev, newItem]);
-    handleAddMaterial(newItem); // Add to active list in local state
+    // After saving, refetch all user data to ensure all lists are synchronized
+    await fetchUserData(); // This will update allUserCustomMaterials, basicMaterials, aggregates, additives
 
     setIsCustomMaterialModalOpen(false);
     toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
@@ -137,7 +137,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setNewCustomItemCurrentLink("");
     setCurrentNewFunctionSelection("");
 
-  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, handleAddMaterial, allUserCustomMaterials, setAllUserCustomMaterials, generateId, saveCustomMaterialToSupabase]);
+  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData]);
 
   const addFunctionToNewMaterial = useCallback(() => {
     if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
@@ -221,7 +221,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       type: editMaterialType,
     };
 
-    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource);
+    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource); // Pass editingMaterialSource
 
     setIsEditMaterialModalOpen(false);
     setEditingMaterial(null);
