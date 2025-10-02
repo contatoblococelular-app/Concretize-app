@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
+import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,13 +51,13 @@ interface CalculatorContextType {
   };
   dataLoading: boolean;
   userId: string | undefined;
-  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>; // Updated signature
+  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>;
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
   saveTraceToSupabase: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<SavedTrace | null>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
-  fetchUserData: () => Promise<void>; // Expose fetchUserData to allow manual refresh
-  resetMaterialLibrary: () => Promise<void>; // New function
-  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>; // Updated signature
+  fetchUserData: () => Promise<void>;
+  resetMaterialLibrary: () => Promise<void>;
+  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>;
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
@@ -198,14 +198,14 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   }, [userId, fetchUserData]);
 
-  const saveCustomMaterialToSupabase = useCallback(async (material: MaterialPayload) => { // Updated signature
+  const saveCustomMaterialToSupabase = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
       return;
     }
     console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", material);
-    // Removed onConflict: 'id'
-    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }).select();
+    // Re-added onConflict: 'id'
+    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
       console.error("Supabase save custom material error:", error.message);
@@ -215,7 +215,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   }, [userId]);
 
-  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: MaterialPayload[]) => { // Updated signature
+  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: MaterialPayload[]) => {
     if (!userId || materials.length === 0) return;
 
     const materialsWithUserId = materials.map(material => ({
@@ -226,8 +226,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }));
 
     console.log("[batchUpsertCustomMaterialsToSupabase] Batch upserting materials to Supabase:", materialsWithUserId);
-    // Removed onConflict: 'id'
-    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithUserId).select();
+    // Re-added onConflict: 'id'
+    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithUserId, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
@@ -256,7 +256,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
     // Use upsert for both new and existing traces
     console.log("[saveTraceToSupabase] Upserting trace to Supabase:", trace);
-    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }).select();
+    // Re-added onConflict: 'id'
+    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar traço.");
       console.error("Supabase save trace error:", error.message); // Add console.error for debugging
@@ -290,7 +291,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     const formSizeVal = currentFormSize;
 
     // Correctly calculate cimento mass in kg
-    const cimentoItem = currentBasicMaterials.find(item => item.id === 'cimento-cpii'); // Changed to cimento-cpii
+    const cimentoItem = currentBasicMaterials.find(item => item.id === 'cimento-cpii');
     const cimentoValInKg = cimentoItem ? convertToKg(cimentoItem.traceQuantity, cimentoItem.traceUnit) : 0;
 
     // Correctly calculate massa base total in kg
@@ -337,8 +338,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         return material ? convertToKg(material.traceQuantity, material.traceUnit) : 0;
     };
 
-    const cimentoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'cimento-cpii'); // Changed to cimento-cpii
-    const areiaForRatio = getMaterialMassInKg(updatedBasicMaterials, 'areia-fina'); // Changed to areia-fina
+    const cimentoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'cimento-cpii');
+    const areiaForRatio = getMaterialMassInKg(updatedBasicMaterials, 'areia-fina');
     const gessoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'gesso');
     const filitoForRatio = getMaterialMassInKg(updatedBasicMaterials, 'filito');
 
@@ -362,7 +363,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
-    observations, setObservations, // NEW: Added to context value
+    observations, setObservations,
     basicMaterials: calculationResults.updatedBasicMaterials,
     setBasicMaterials,
     aggregates: calculationResults.updatedAggregates,
@@ -387,7 +388,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteTraceFromSupabase,
     fetchUserData,
     resetMaterialLibrary,
-    batchUpsertCustomMaterialsToSupabase, // NEW: Added to context value
+    batchUpsertCustomMaterialsToSupabase,
   }), [
     projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
     setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
