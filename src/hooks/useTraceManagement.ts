@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { useCalculatorState } from "@/contexts/CalculatorContext"; // Caminho corrigido
 import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconSVGMap } from "@/utils/functionIconSVGs"; // Importando os SVGs
 import { allDefaultMaterials } from "@/data/defaultMaterials";

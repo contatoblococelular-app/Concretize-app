@@ -5,7 +5,6 @@ import AppButton from "@/components/AppButton";
 import { Trash2 } from "lucide-react";
 import MaterialForm from "../forms/MaterialForm";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 
 interface EditMaterialModalProps {
@@ -37,11 +36,11 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
     setIsAddFunctionModalOpen,
   } = modalState;
 
-  const { permanentlyDeleteCustomItem } = materialActions;
+  const { permanentlyDeleteItem } = materialActions; // Nome da função corrigido
 
   const handlePermanentDelete = () => {
     if (editingMaterial) {
-      permanentlyDeleteCustomItem(editingMaterial.id);
+      permanentlyDeleteItem(editingMaterial.id, editingMaterial.type); // Passando id e type
       setIsEditMaterialModalOpen(false);
     }
   };
@@ -59,13 +58,11 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
             description={editMaterialDescription}
             setDescription={setEditMaterialDescription}
             functionDescriptions={editMaterialFunctionDescriptions}
-            setFunctionDescriptions={setEditMaterialFunctionDescriptions}
             currentFunctionSelection={currentEditFunctionSelection}
             setCurrentFunctionSelection={setCurrentEditFunctionSelection}
             addFunction={addFunctionToEditMaterial}
             removeFunction={removeFunctionFromEditMaterial}
             purchaseLinks={editMaterialPurchaseLinks}
-            setPurchaseLinks={setEditMaterialPurchaseLinks}
             currentLink={editMaterialCurrentLink}
             setCurrentLink={setEditMaterialCurrentLink}
             addLink={addEditPurchaseLink}

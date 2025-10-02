@@ -171,7 +171,7 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onToggleMaterial={toggleMaterialInActiveList} // Corrected
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Correct
+            onDeleteCustomMaterial={(id, type) => softDeleteAndRemoveActiveItem(id, type)} // Passando id e type
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials} // Passar a nova função
