@@ -25,14 +25,17 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
 }) => {
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
+    const deletedCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => m.is_deleted).map(m => m.id));
+    const activeCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => !m.is_deleted).map(m => m.id));
 
-    // Adiciona todos os materiais padrão ao mapa primeiro.
+    // Adiciona materiais padrão, mas apenas se não tiverem sido soft-deletados ou ativamente personalizados pelo usuário
     allDefaultMaterials.forEach(material => {
-      materialsMap.set(material.id, material);
+      if (!deletedCustomMaterialIds.has(material.id) && !activeCustomMaterialIds.has(material.id)) {
+        materialsMap.set(material.id, material);
+      }
     });
 
-    // Em seguida, adiciona os materiais personalizados do usuário.
-    // Se um material personalizado tiver o mesmo ID de um padrão, ele o substituirá.
+    // Adiciona materiais personalizados ativos (estes irão sobrescrever quaisquer padrões se os IDs colidirem, e são explicitamente não padrão)
     allUserCustomMaterials
       .filter(m => !m.is_deleted)
       .forEach(customMaterial => {
@@ -41,7 +44,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
 
     const allMaterials = Array.from(materialsMap.values());
 
-    // Separa a lista única em materiais padrão e personalizados.
     return {
       defaultMaterials: allMaterials.filter(m => m.isDefault),
       customMaterials: allMaterials.filter(m => !m.isDefault),
