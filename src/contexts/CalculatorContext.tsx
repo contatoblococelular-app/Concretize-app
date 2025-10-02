@@ -5,6 +5,7 @@ import { functionIconMap } from "@/utils/functionIcons";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { toSnakeCaseKeys } from "@/lib/utils"; // Importando a nova função
 
 // Define the type for the context value
 interface CalculatorContextType {
@@ -204,7 +205,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return;
     }
     console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", material);
-    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' }).select();
+    const snakeCaseMaterial = toSnakeCaseKeys(material); // Convert to snake_case
+    const { data, error } = await supabase.from('custom_materials').upsert({ ...snakeCaseMaterial, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
       console.error("Supabase save custom material error:", error.message);
@@ -224,8 +226,9 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       updated_at: new Date().toISOString(),
     }));
 
-    console.log("[batchUpsertCustomMaterialsToSupabase] Batch upserting materials to Supabase:", materialsWithUserId);
-    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithUserId, { onConflict: 'id' }).select();
+    const materialsWithSnakeCaseKeys = materialsWithUserId.map(m => toSnakeCaseKeys(m)); // Convert to snake_case
+    console.log("[batchUpsertCustomMaterialsToSupabase] Batch upserting materials to Supabase:", materialsWithSnakeCaseKeys);
+    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithSnakeCaseKeys, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
@@ -255,7 +258,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
     // Use upsert for both new and existing traces
     console.log("[saveTraceToSupabase] Upserting trace to Supabase:", trace);
-    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }, { onConflict: 'id' }).select();
+    const snakeCaseTrace = toSnakeCaseKeys(trace); // Convert to snake_case
+    const { data, error } = await supabase.from('traces').upsert({ ...snakeCaseTrace, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar traço.");
       console.error("Supabase save trace error:", error.message); // Add console.error for debugging
