@@ -68,7 +68,6 @@ const MaterialManagerPage: React.FC = () => {
     const csvRows = combinedMaterials.map(material => {
       const row: (string | number | boolean | undefined)[] = [
         material.id,
-        material.name,
         material.description,
         material.functionDescriptions ? material.functionDescriptions.join('|') : '',
         material.purchaseLinks ? material.purchaseLinks.join('|') : '',
@@ -197,7 +196,7 @@ const MaterialManagerPage: React.FC = () => {
             is_deleted: materialData.is_deleted ?? false,
             created_at: materialData.created_at,
             updated_at: materialData.updated_at,
-          });
+          } as MaterialPayload); // Adicionado o cast explícito aqui
         }
 
         if (importedMaterials.length > 0) {
