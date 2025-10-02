@@ -57,6 +57,7 @@ interface CalculatorContextType {
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
   fetchUserData: () => Promise<void>; // Expose fetchUserData to allow manual refresh
   resetMaterialLibrary: () => Promise<void>; // New function
+  batchUpsertCustomMaterialsToSupabase: (materials: CustomMaterial[]) => Promise<void>; // NEW: Batch upsert
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
@@ -205,6 +206,24 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   }, [userId]);
 
+  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: CustomMaterial[]) => {
+    if (!userId || materials.length === 0) return;
+
+    const materialsWithUserId = materials.map(material => ({
+      ...material,
+      user_id: userId,
+      created_at: material.created_at || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }));
+
+    const { error } = await supabase.from('custom_materials').upsert(materialsWithUserId, { onConflict: 'id' });
+    if (error) {
+      toast.error("Erro ao salvar materiais personalizados em lote.");
+      console.error("Supabase batch upsert custom materials error:", error.message);
+      throw error; // Re-throw to be caught by the caller
+    }
+  }, [userId]);
+
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
     if (!userId) return;
     const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
@@ -349,11 +368,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteTraceFromSupabase,
     fetchUserData,
     resetMaterialLibrary,
+    batchUpsertCustomMaterialsToSupabase, // NEW: Added to context value
   }), [
     projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
     setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
     calculationResults,
-    calculateTracePure, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary
+    calculateTracePure, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary, batchUpsertCustomMaterialsToSupabase
   ]);
 
   return (
