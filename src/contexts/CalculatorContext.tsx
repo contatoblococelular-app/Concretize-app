@@ -236,7 +236,9 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
       };
       console.log("[batchUpsertCustomMaterialsToSupabase] Material before snake_case conversion:", materialWithUserId); // Log para depuração
-      return toSnakeCaseKeys(materialWithUserId);
+      const transformedMaterial = toSnakeCaseKeys(materialWithUserId);
+      console.log("[batchUpsertCustomMaterialsToSupabase] Material after snake_case conversion:", transformedMaterial); // NEW LOG
+      return transformedMaterial;
     });
 
     console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2)); // Log para depuração

@@ -10,48 +10,67 @@ export const isUUID = (uuid: string) => {
 };
 
 export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<string, any> => {
-  const newObj: Record<string, any> = {};
-  for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      console.log(`[toSnakeCaseKeys] Processing key: "${key}", value:`, obj[key]);
-      
-      const stringKey = String(key); // Ensure it's a string
-      const replacedKey = stringKey.replace(/([A-Z])/g, "_$1");
-      console.log(`[toSnakeCaseKeys] Replaced key for "${stringKey}": "${replacedKey}" (Type: ${typeof replacedKey})`); // Added type log
+  if (obj === null || typeof obj !== 'object') {
+    console.error("[toSnakeCaseKeys] Input is not a valid object, returning empty object:", obj);
+    return {}; 
+  }
 
+  const newObj: Record<string, any> = {};
+  for (const k in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, k)) {
+      const originalKey = String(k); // Ensure key is always a string
+      const originalValue = obj[k];
+
+      console.log(`[toSnakeCaseKeys] Processing key: "${originalKey}", value:`, originalValue, `(Type: ${typeof originalValue})`);
+
+      // Transform key to snake_case
       let snakeKey: string;
-      if (typeof replacedKey === 'string') { // Defensive check
-        snakeKey = replacedKey.toLowerCase();
-      } else {
-        console.error(`[toSnakeCaseKeys] ERROR: replacedKey is not a string! Value:`, replacedKey);
-        // Fallback to original key lowercased if replacedKey is somehow not a string
-        snakeKey = stringKey.toLowerCase(); 
+      try {
+        const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
+        if (typeof transformedKey !== 'string') {
+          console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is not a string for key "${originalKey}"! Value:`, transformedKey);
+          snakeKey = originalKey.toLowerCase(); // Fallback
+        } else {
+          snakeKey = transformedKey.toLowerCase();
+        }
+      } catch (keyError) {
+        console.error(`[toSnakeCaseKeys] ERROR transforming key "${originalKey}":`, keyError);
+        snakeKey = originalKey.toLowerCase(); // Fallback
       }
-      
-      let value = obj[key];
+
+      let processedValue = originalValue;
 
       // Convert undefined values to null for database compatibility
-      if (value === undefined) {
-        value = null;
+      if (processedValue === undefined) {
+        processedValue = null;
+        console.log(`[toSnakeCaseKeys] Converted undefined value for key "${originalKey}" to null.`);
       }
       // If value is an array, ensure all its elements are strings or null
-      if (Array.isArray(value)) {
-        value = value.map(item => {
+      else if (Array.isArray(processedValue)) {
+        const cleanedArray = processedValue.map(item => {
           if (item === null || item === undefined || item === '') {
             return null; // Convert null/undefined/empty string elements to null
           }
           if (typeof item !== 'string') {
-            console.warn(`toSnakeCaseKeys: Converting non-string array element to string: ${item}`);
+            console.warn(`[toSnakeCaseKeys] Converting non-string array element to string for key "${originalKey}":`, item);
             return String(item); // Ensure all array elements are strings
           }
           return item;
         }).filter(item => item !== null); // Remove nulls after conversion
-        if (value.length === 0) {
-          value = null; // If array becomes empty, set to null
+        
+        if (cleanedArray.length === 0) {
+          processedValue = null; // If array becomes empty, set to null
+          console.log(`[toSnakeCaseKeys] Converted empty array for key "${originalKey}" to null.`);
+        } else {
+          processedValue = cleanedArray;
         }
       }
-      newObj[snakeKey] = value;
+      // Note: No recursive processing for nested objects is implemented here.
+
+      newObj[snakeKey] = processedValue;
+      console.log(`[toSnakeCaseKeys] Final entry for "${originalKey}": "${snakeKey}" ->`, processedValue);
     }
   }
+  console.log("[toSnakeCaseKeys] Function returning object:", newObj);
   return newObj;
 };
