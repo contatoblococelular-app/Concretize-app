@@ -24,13 +24,26 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
 
       console.log(`[toSnakeCaseKeys] Processing key: "${originalKey}", value:`, originalValue, `(Type: ${typeof originalValue})`);
 
-      // Transform key to snake_case
       let snakeKey: string;
       try {
+        console.log(`[toSnakeCaseKeys] Attempting replace on originalKey: "${originalKey}" (Type: ${typeof originalKey})`);
         const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
-        snakeKey = transformedKey.toLowerCase();
+        
+        // CRITICAL CHECK: If transformedKey is somehow undefined or not a string, log and fallback
+        if (transformedKey === undefined) {
+          console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is undefined after replace for key "${originalKey}"! Value:`, transformedKey);
+          console.trace("Stack trace for undefined transformedKey");
+          snakeKey = originalKey.toLowerCase(); // Fallback
+        } else if (typeof transformedKey !== 'string') {
+          console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is not a string after replace for key "${originalKey}"! Type: ${typeof transformedKey}, Value:`, transformedKey);
+          console.trace("Stack trace for non-string transformedKey");
+          snakeKey = originalKey.toLowerCase(); // Fallback
+        } else {
+          snakeKey = transformedKey.toLowerCase();
+        }
       } catch (keyError) {
         console.error(`[toSnakeCaseKeys] ERROR transforming key "${originalKey}":`, keyError);
+        console.trace("Stack trace for key transformation error");
         snakeKey = originalKey.toLowerCase(); // Fallback
       }
 
@@ -62,7 +75,6 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
         }
       }
       // Note: No recursive processing for nested objects is implemented here.
-      // If a nested object needs snake_case, it would require a recursive call here.
 
       newObj[snakeKey] = processedValue;
       console.log(`[toSnakeCaseKeys] Final entry for "${originalKey}": "${snakeKey}" ->`, processedValue);
