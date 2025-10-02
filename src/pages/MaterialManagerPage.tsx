@@ -11,6 +11,7 @@ import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { Material, CustomMaterial } from "@/types/materials";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import { toast } from "sonner";
+import { isUUID } from "@/lib/utils"; // Importar isUUID
 
 const MaterialManagerPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -171,7 +172,8 @@ const MaterialManagerPage: React.FC = () => {
           }
 
           importedMaterials.push({
-            id: materialData.id || `imported-${Date.now()}-${i}`,
+            // Se o ID do CSV for um UUID válido, use-o. Caso contrário, omita para que o Supabase gere um novo.
+            ...(materialData.id && isUUID(materialData.id) ? { id: materialData.id } : {}),
             user_id: userId,
             name: materialData.name,
             description: materialData.description || '',
@@ -187,8 +189,8 @@ const MaterialManagerPage: React.FC = () => {
             isDefault: false,
             proportion: '0.00%',
             is_deleted: false,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            created_at: new Date().toISOString(), // Supabase default will override if not provided
+            updated_at: new Date().toISOString(), // Supabase default will override if not provided
           });
         }
 

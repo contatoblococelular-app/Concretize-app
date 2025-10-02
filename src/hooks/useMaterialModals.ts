@@ -16,7 +16,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     fetchUserData, // Import fetchUserData
   } = calculatorState;
 
-  const { saveEditedMaterial, generateId } = materialActions; // handleAddMaterial removido
+  const { saveEditedMaterial } = materialActions; // generateId removido
 
   // Modal State for adding *custom* materials
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
@@ -96,8 +96,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
 
-    const newItem: CustomMaterial = {
-      id: generateId(newCustomItemName.trim()),
+    // Omit 'id', 'created_at', 'updated_at' to let Supabase generate them
+    const newItem: Omit<CustomMaterial, 'id' | 'created_at' | 'updated_at'> = {
       user_id: userId, // Link to current user
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
@@ -107,19 +107,17 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseQuantity: newCustomItemBaseQuantity,
       baseUnit: newCustomItemBaseUnit,
       fullPrice: newCustomItemFullPrice,
-      calculatedCost: 0,
+      calculatedCost: 0, // This will be recalculated on fetch
       type: newCustomItemType,
       isDefault: false,
-      proportion: '0.00%',
+      proportion: '0.00%', // This will be recalculated on fetch
       is_deleted: false,
       purchaseLinks: newCustomItemPurchaseLinks,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     };
 
     console.log("[addCustomMaterial] Attempting to add new item:", newItem);
-    // Save to Supabase
-    await saveCustomMaterialToSupabase(newItem);
+    // Save to Supabase. Supabase will generate the 'id', 'created_at', 'updated_at'
+    await saveCustomMaterialToSupabase(newItem as CustomMaterial); // Cast to CustomMaterial for the function signature
     console.log("[addCustomMaterial] saveCustomMaterialToSupabase completed. Fetching user data...");
     // After saving, refetch all user data to ensure all lists are synchronized
     await fetchUserData();
@@ -140,7 +138,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setNewCustomItemCurrentLink("");
     setCurrentNewFunctionSelection("");
 
-  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData, calculatorState.allUserCustomMaterials]);
+  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, saveCustomMaterialToSupabase, fetchUserData, calculatorState.allUserCustomMaterials]);
 
   const addFunctionToNewMaterial = useCallback(() => {
     if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {

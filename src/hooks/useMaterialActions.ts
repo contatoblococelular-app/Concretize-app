@@ -4,12 +4,6 @@ import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
 
-// Helper to generate unique IDs for brand new materials
-const generateId = (name: string) => {
-  const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-  return `${baseId}-${Date.now()}`; // Append timestamp for uniqueness
-};
-
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
@@ -71,7 +65,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     const finalMaterial: CustomMaterial = {
       ...editingMaterial,
       ...updatedFields,
-      id: editingMaterial.id,
+      id: editingMaterial.id, // Keep existing ID for updates
       user_id: userId,
       isDefault: false,
       is_deleted: false,
@@ -151,6 +145,5 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     saveEditedMaterial,
     softDeleteAndRemoveActiveItem,
     permanentlyDeleteItem,
-    generateId,
   };
 };
