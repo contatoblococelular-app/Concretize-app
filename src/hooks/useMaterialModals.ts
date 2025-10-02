@@ -16,7 +16,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     fetchUserData, // Import fetchUserData
   } = calculatorState;
 
-  const { handleAddMaterial, saveEditedMaterial, generateId } = materialActions;
+  const { saveEditedMaterial, generateId } = materialActions; // handleAddMaterial removido
 
   // Modal State for adding *custom* materials
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);

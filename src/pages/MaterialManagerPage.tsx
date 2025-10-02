@@ -142,8 +142,10 @@ const MaterialManagerPage: React.FC = () => {
               case 'description':
               case 'traceUnit':
               case 'baseUnit':
-              case 'type':
                 materialData[header] = value;
+                break;
+              case 'type':
+                materialData[header] = value as Material['type']; // Adicionado asserção de tipo
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':

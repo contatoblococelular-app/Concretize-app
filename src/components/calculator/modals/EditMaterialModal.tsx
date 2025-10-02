@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import MaterialForm from "../forms/MaterialForm";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { useMaterialActions } from "@/hooks/useMaterialActions"; // Adicionado import
 
 interface EditMaterialModalProps {
   modalState: ReturnType<typeof useMaterialModals>;
