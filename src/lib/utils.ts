@@ -19,33 +19,29 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
   const newObj: Record<string, any> = {};
   for (const k in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, k)) {
-      const originalKey = String(k); // Ensure key is always a string
+      console.log(`[toSnakeCaseKeys] DEBUG: Raw key 'k' from for...in:`, k, `(Type: ${typeof k})`); // NEW LOG HERE
+      const originalKey = String(k);
       const originalValue = obj[k];
 
       console.log(`[toSnakeCaseKeys] Processing key: "${originalKey}", value:`, originalValue, `(Type: ${typeof originalValue})`);
 
       let snakeKey: string;
       try {
-        console.log(`[toSnakeCaseKeys] Attempting replace on originalKey: "${originalKey}" (Type: ${typeof originalKey})`);
-        const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
+        const transformedKeyCandidate = originalKey.replace(/([A-Z])/g, "_$1");
         
-        // CRITICAL CHECK: If transformedKey is somehow undefined or not a string, log and fallback
-        if (transformedKey === undefined) {
-          console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is undefined after replace for key "${originalKey}"! Value:`, transformedKey);
-          console.trace("Stack trace for undefined transformedKey");
-          snakeKey = originalKey.toLowerCase(); // Fallback
-        } else if (typeof transformedKey !== 'string') {
-          console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is not a string after replace for key "${originalKey}"! Type: ${typeof transformedKey}, Value:`, transformedKey);
-          console.trace("Stack trace for non-string transformedKey");
-          snakeKey = originalKey.toLowerCase(); // Fallback
+        console.log(`[toSnakeCaseKeys] DEBUG: Before toLowerCase for key "${originalKey}", transformedKeyCandidate is:`, transformedKeyCandidate, `(Type: ${typeof transformedKeyCandidate})`);
+
+        // Ensure transformedKey is a string before calling toLowerCase
+        if (typeof transformedKeyCandidate === 'string' && transformedKeyCandidate !== null && transformedKeyCandidate !== undefined) {
+          snakeKey = transformedKeyCandidate.toLowerCase();
         } else {
-          console.log('transformedKey before toLowerCase:', transformedKey); // NEW LOG
-          snakeKey = transformedKey.toLowerCase();
+          console.error(`[toSnakeCaseKeys] Fallback: transformedKeyCandidate is invalid. Using originalKey as snakeKey for "${originalKey}". Value:`, transformedKeyCandidate);
+          snakeKey = originalKey.toLowerCase(); // Fallback to original key, ensuring it's lowercased
         }
       } catch (keyError) {
         console.error(`[toSnakeCaseKeys] ERROR transforming key "${originalKey}":`, keyError);
         console.trace("Stack trace for key transformation error");
-        snakeKey = originalKey.toLowerCase(); // Fallback
+        snakeKey = originalKey.toLowerCase(); // Fallback to original key, ensuring it's lowercased
       }
 
       let processedValue = originalValue;
