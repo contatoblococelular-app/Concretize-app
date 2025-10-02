@@ -67,8 +67,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       user_id: userId,
       name: updatedFields.name ?? editingMaterial.name,
       description: updatedFields.description ?? editingMaterial.description,
-      functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions,
-      purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks,
+      functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions ?? [], // Garantido como array
+      purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks ?? [], // Garantido como array
       traceQuantity: updatedFields.traceQuantity ?? editingMaterial.traceQuantity,
       traceUnit: updatedFields.traceUnit ?? editingMaterial.traceUnit,
       baseQuantity: updatedFields.baseQuantity ?? editingMaterial.baseQuantity,
@@ -105,8 +105,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
           user_id: userId,
           name: materialToUpdate.name,
           description: materialToUpdate.description,
-          functionDescriptions: materialToUpdate.functionDescriptions,
-          purchaseLinks: materialToUpdate.purchaseLinks,
+          functionDescriptions: materialToUpdate.functionDescriptions ?? [], // Garantido como array
+          purchaseLinks: materialToUpdate.purchaseLinks ?? [], // Garantido como array
           traceQuantity: materialToUpdate.traceQuantity,
           traceUnit: materialToUpdate.traceUnit,
           baseQuantity: materialToUpdate.baseQuantity,
@@ -127,8 +127,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
             user_id: userId,
             name: defaultMat.name,
             description: defaultMat.description,
-            functionDescriptions: defaultMat.functionDescriptions,
-            purchaseLinks: defaultMat.purchaseLinks,
+            functionDescriptions: defaultMat.functionDescriptions ?? [], // Garantido como array
+            purchaseLinks: defaultMat.purchaseLinks ?? [], // Garantido como array
             traceQuantity: defaultMat.traceQuantity,
             traceUnit: defaultMat.traceUnit,
             baseQuantity: defaultMat.baseQuantity,

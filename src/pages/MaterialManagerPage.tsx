@@ -151,7 +151,7 @@ const MaterialManagerPage: React.FC = () => {
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':
-                materialData[header] = value ? value.split('|').map(s => s.trim()).filter(s => s) : undefined;
+                materialData[header] = value ? value.split('|').map(s => s.trim()).filter(s => s) : []; // Garantido como array
                 break;
               case 'traceQuantity':
               case 'baseQuantity':
@@ -185,8 +185,8 @@ const MaterialManagerPage: React.FC = () => {
             user_id: userId,
             name: materialData.name,
             description: materialData.description || '',
-            functionDescriptions: materialData.functionDescriptions,
-            purchaseLinks: materialData.purchaseLinks,
+            functionDescriptions: materialData.functionDescriptions ?? [], // Garantido como array
+            purchaseLinks: materialData.purchaseLinks ?? [], // Garantido como array
             traceQuantity: materialData.traceQuantity,
             traceUnit: materialData.traceUnit || 'kg',
             baseQuantity: materialData.baseQuantity,

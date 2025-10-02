@@ -28,8 +28,8 @@ export interface MaterialPayload {
   user_id: string;
   name: string;
   description?: string;
-  functionDescriptions?: string[];
-  purchaseLinks?: string[];
+  functionDescriptions: string[]; // Alterado para ser obrigatório
+  purchaseLinks: string[]; // Alterado para ser obrigatório
   traceQuantity: number;
   traceUnit: string;
   baseQuantity: number;

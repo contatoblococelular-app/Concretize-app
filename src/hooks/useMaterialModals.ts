@@ -101,7 +101,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       user_id: userId,
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
-      functionDescriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined,
+      functionDescriptions: newCustomItemFunctionDescriptions, // Garantido como array
       traceQuantity: newCustomItemTraceQuantity,
       traceUnit: newCustomItemTraceUnit,
       baseQuantity: newCustomItemBaseQuantity,
@@ -110,7 +110,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       type: newCustomItemType,
       isDefault: false,
       is_deleted: false,
-      purchaseLinks: newCustomItemPurchaseLinks,
+      purchaseLinks: newCustomItemPurchaseLinks, // Garantido como array
     };
 
     console.log("[addCustomMaterial] Attempting to add new item:", newItem);
@@ -215,8 +215,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseUnit: editMaterialBaseUnit,
       fullPrice: editMaterialFullPrice,
       description: editMaterialDescription.trim(),
-      functionDescriptions: editMaterialFunctionDescriptions.length > 0 ? editMaterialFunctionDescriptions : undefined,
-      purchaseLinks: editMaterialPurchaseLinks,
+      functionDescriptions: editMaterialFunctionDescriptions, // Garantido como array
+      purchaseLinks: editMaterialPurchaseLinks, // Garantido como array
       type: editMaterialType,
     };
 
