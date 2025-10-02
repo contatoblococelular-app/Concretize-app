@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
 import { Material, CustomMaterial } from "@/types/materials";
-import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client"; // Importar supabase
+import { supabase } from "@/integrations/supabase/client";
 
 export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
   const {
@@ -12,11 +12,11 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     activeMaterialIds,
     basicMaterials, aggregates, additives,
     allUserCustomMaterials, setAllUserCustomMaterials,
-    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
-    fetchUserData, // Import fetchUserData
+    saveCustomMaterialToSupabase,
+    fetchUserData,
   } = calculatorState;
 
-  const { saveEditedMaterial } = materialActions; // generateId removido
+  const { saveEditedMaterial } = materialActions;
 
   // Modal State for adding *custom* materials
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
@@ -55,7 +55,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   const [newFunctionInput, setNewFunctionInput] = useState<string>("");
 
   // --- Custom Material Modal Actions ---
-  const handleAddCustomMaterialToCategory = useCallback((type: Material['type'] = 'materiaisBasicos') => { // Adicionado valor padrão
+  const handleAddCustomMaterialToCategory = useCallback((type: Material['type'] = 'materiaisBasicos') => {
     if (!userId) {
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
@@ -98,7 +98,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
     // Omit 'id', 'created_at', 'updated_at' to let Supabase generate them
     const newItem: Omit<CustomMaterial, 'id' | 'created_at' | 'updated_at'> = {
-      user_id: userId, // Link to current user
+      user_id: userId,
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
       functionDescriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined,
@@ -107,17 +107,17 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseQuantity: newCustomItemBaseQuantity,
       baseUnit: newCustomItemBaseUnit,
       fullPrice: newCustomItemFullPrice,
-      calculatedCost: 0, // This will be recalculated on fetch
+      calculatedCost: 0,
       type: newCustomItemType,
       isDefault: false,
-      proportion: '0.00%', // This will be recalculated on fetch
+      proportion: '0.00%',
       is_deleted: false,
       purchaseLinks: newCustomItemPurchaseLinks,
     };
 
     console.log("[addCustomMaterial] Attempting to add new item:", newItem);
     // Save to Supabase. Supabase will generate the 'id', 'created_at', 'updated_at'
-    await saveCustomMaterialToSupabase(newItem as CustomMaterial); // Cast to CustomMaterial for the function signature
+    await saveCustomMaterialToSupabase(newItem as CustomMaterial);
     console.log("[addCustomMaterial] saveCustomMaterialToSupabase completed. Fetching user data...");
     // After saving, refetch all user data to ensure all lists are synchronized
     await fetchUserData();
@@ -164,7 +164,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
-    if (!userId && !material.isDefault) { // Allow editing default materials even if not logged in
+    if (!userId && !material.isDefault) {
       toast.error("Você precisa estar logado para editar materiais personalizados.");
       return;
     }
@@ -194,7 +194,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials]);
 
   const saveEditedMaterialHandler = useCallback(async () => {
-    if (!userId && !editingMaterial?.isDefault) { // Allow saving edits to default materials without login (will create custom copy)
+    if (!userId && !editingMaterial?.isDefault) {
       toast.error("Você precisa estar logado para salvar alterações em materiais personalizados.");
       return;
     }
@@ -222,7 +222,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       type: editMaterialType,
     };
 
-    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource); // Pass editingMaterialSource
+    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource);
 
     setIsEditMaterialModalOpen(false);
     setEditingMaterial(null);
@@ -242,7 +242,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   const addEditPurchaseLink = useCallback(() => {
     if (editMaterialCurrentLink.trim() && !editMaterialPurchaseLinks.includes(editMaterialCurrentLink.trim())) {
-      setEditMaterialPurchaseLinks(prev => [...prev, editMaterialCurrentLink.trim()]); // Fixed typo here
+      setEditMaterialPurchaseLinks(prev => [...prev, editMaterialCurrentLink.trim()]);
       setEditMaterialCurrentLink("");
     }
   }, [editMaterialCurrentLink, editMaterialPurchaseLinks]);
@@ -263,8 +263,6 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
     const normalizedNewFunction = newFunctionInput.trim();
     if (!availableFunctions.includes(normalizedNewFunction)) {
-      // For now, functions are global. If you want user-specific functions,
-      // you'd need a new Supabase table for them.
       setAvailableFunctions(prev => [...prev, normalizedNewFunction]);
       toast.success(`Função "${normalizedNewFunction}" adicionada!`);
     } else {
