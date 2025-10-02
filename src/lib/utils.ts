@@ -39,6 +39,7 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
           console.trace("Stack trace for non-string transformedKey");
           snakeKey = originalKey.toLowerCase(); // Fallback
         } else {
+          console.log('transformedKey before toLowerCase:', transformedKey); // NEW LOG
           snakeKey = transformedKey.toLowerCase();
         }
       } catch (keyError) {

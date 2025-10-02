@@ -246,6 +246,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       }
       return transformedMaterial;
     }).filter(m => {
+      console.log('[batchUpsertCustomMaterialsToSupabase] Filter item (m):', m); // NEW LOG
       // NEW: Explicit check for 'm' being an object before calling Object.keys
       if (m === undefined || m === null || typeof m !== 'object') {
         console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: Filter received non-object element:", m);
