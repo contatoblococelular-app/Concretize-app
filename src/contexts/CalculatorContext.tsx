@@ -9,7 +9,7 @@ import { toSnakeCaseKeys } from "@/lib/utils"; // Importando a nova função
 
 // Define the type for the context value
 interface CalculatorContextType {
-  projectName: string;;
+  projectName: string;
   setProjectName: (name: string) => void;
   projectDate: string;
   setProjectDate: (date: string) => void;
