@@ -13,14 +13,33 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
   const newObj: Record<string, any> = {};
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      // Ensure key is a string before calling string methods, though 'for...in' keys are typically strings.
+      if (typeof key !== 'string') {
+        console.warn("toSnakeCaseKeys: Encountered non-string key, skipping:", key);
+        continue; 
+      }
       const snakeKey = key.replace(/([A-Z])/g, "_$1").toLowerCase();
       let value = obj[key];
 
       // Convert undefined values to null for database compatibility
-      // This ensures that optional fields that are not provided (and thus undefined)
-      // are sent as SQL NULLs, which is generally safer than JavaScript undefined.
       if (value === undefined) {
         value = null;
+      }
+      // If value is an array, ensure all its elements are strings or null
+      if (Array.isArray(value)) {
+        value = value.map(item => {
+          if (item === null || item === undefined || item === '') {
+            return null; // Convert null/undefined/empty string elements to null
+          }
+          if (typeof item !== 'string') {
+            console.warn(`toSnakeCaseKeys: Converting non-string array element to string: ${item}`);
+            return String(item); // Ensure all array elements are strings
+          }
+          return item;
+        }).filter(item => item !== null); // Remove nulls after conversion
+        if (value.length === 0) {
+          value = null; // If array becomes empty, set to null
+        }
       }
       newObj[snakeKey] = value;
     }

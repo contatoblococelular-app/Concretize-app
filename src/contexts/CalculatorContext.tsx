@@ -9,7 +9,7 @@ import { toSnakeCaseKeys } from "@/lib/utils"; // Importando a nova função
 
 // Define the type for the context value
 interface CalculatorContextType {
-  projectName: string;
+  projectName: string;;
   setProjectName: (name: string) => void;
   projectDate: string;
   setProjectDate: (date: string) => void;
@@ -207,12 +207,10 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     // Clean arrays before sending to Supabase
     const cleanedMaterial: MaterialPayload = {
       ...material,
-      functionDescriptions: material.functionDescriptions?.filter(f => typeof f === 'string' && f.trim() !== '') || null,
-      purchaseLinks: material.purchaseLinks?.filter(link => typeof link === 'string' && link.trim() !== '') || null,
+      // The toSnakeCaseKeys function will now handle cleaning these arrays
+      functionDescriptions: material.functionDescriptions,
+      purchaseLinks: material.purchaseLinks,
     };
-    if (cleanedMaterial.functionDescriptions && cleanedMaterial.functionDescriptions.length === 0) cleanedMaterial.functionDescriptions = null;
-    if (cleanedMaterial.purchaseLinks && cleanedMaterial.purchaseLinks.length === 0) cleanedMaterial.purchaseLinks = null;
-
 
     console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", cleanedMaterial);
     const snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial); // Convert to snake_case
@@ -230,19 +228,16 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     if (!userId || materials.length === 0) return;
 
     const materialsToUpsert = materials.map(material => {
-      const cleanedMaterial: MaterialPayload = {
+      const materialWithUserId: MaterialPayload = {
         ...material,
         user_id: userId,
         created_at: material.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        // Explicitly clean arrays to ensure no undefined/null elements and convert to null if empty
-        functionDescriptions: material.functionDescriptions?.filter(f => typeof f === 'string' && f.trim() !== '') || null,
-        purchaseLinks: material.purchaseLinks?.filter(link => typeof link === 'string' && link.trim() !== '') || null,
+        // The toSnakeCaseKeys function will now handle cleaning these arrays
+        functionDescriptions: material.functionDescriptions,
+        purchaseLinks: material.purchaseLinks,
       };
-      if (cleanedMaterial.functionDescriptions && cleanedMaterial.functionDescriptions.length === 0) cleanedMaterial.functionDescriptions = null;
-      if (cleanedMaterial.purchaseLinks && cleanedMaterial.purchaseLinks.length === 0) cleanedMaterial.purchaseLinks = null;
-      
-      return toSnakeCaseKeys(cleanedMaterial);
+      return toSnakeCaseKeys(materialWithUserId);
     });
 
     console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2)); // Log para depuração
