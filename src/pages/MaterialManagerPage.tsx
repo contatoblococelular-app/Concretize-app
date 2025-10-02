@@ -154,8 +154,8 @@ const MaterialManagerPage: React.FC = () => {
                 // Garante que os arrays sejam de strings válidas, filtrando null, undefined e strings vazias
                 materialData[header] = value
                   ? value.split('|')
-                      .map(s => s.trim())
-                      .filter(s => s !== null && s !== undefined && s !== '')
+                      .map(s => s ? String(s).trim() : '') // Converte para string e remove espaços, ou string vazia se nulo/indefinido
+                      .filter(s => s !== '') // Filtra strings vazias resultantes
                   : [];
                 break;
               case 'traceQuantity':
