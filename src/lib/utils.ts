@@ -13,6 +13,8 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
   const newObj: Record<string, any> = {};
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      console.log(`[toSnakeCaseKeys] Processing key: "${key}", value:`, obj[key]); // Log para depuração
+      
       // Ensure key is a string before calling string methods, though 'for...in' keys are typically strings.
       if (typeof key !== 'string') {
         console.warn("toSnakeCaseKeys: Encountered non-string key, skipping:", key);

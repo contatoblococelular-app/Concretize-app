@@ -235,6 +235,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
         purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
       };
+      console.log("[batchUpsertCustomMaterialsToSupabase] Material before snake_case conversion:", materialWithUserId); // Log para depuração
       return toSnakeCaseKeys(materialWithUserId);
     });
 
