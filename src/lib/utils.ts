@@ -68,11 +68,10 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
           return item;
         }).filter(item => item !== null); // Remove nulls after conversion
         
+        // If array becomes empty, set to an empty array [] instead of null
+        processedValue = cleanedArray.length === 0 ? [] : cleanedArray;
         if (cleanedArray.length === 0) {
-          processedValue = null; // If array becomes empty, set to null
-          console.log(`[toSnakeCaseKeys] Converted empty array for key "${originalKey}" to null.`);
-        } else {
-          processedValue = cleanedArray;
+          console.log(`[toSnakeCaseKeys] Converted empty array for key "${originalKey}" to empty array [].`);
         }
       }
       // Note: No recursive processing for nested objects is implemented here.
