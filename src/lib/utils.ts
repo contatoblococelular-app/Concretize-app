@@ -14,7 +14,15 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
       const snakeKey = key.replace(/([A-Z])/g, "_$1").toLowerCase();
-      newObj[snakeKey] = obj[key];
+      let value = obj[key];
+
+      // Convert undefined values to null for database compatibility
+      // This ensures that optional fields that are not provided (and thus undefined)
+      // are sent as SQL NULLs, which is generally safer than JavaScript undefined.
+      if (value === undefined) {
+        value = null;
+      }
+      newObj[snakeKey] = value;
     }
   }
   return newObj;
