@@ -18,7 +18,7 @@ const MaterialManagerPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
   const { dataLoading, availableFunctions, allUserCustomMaterials, resetMaterialLibrary } = calculatorState;
-  const { permanentlyDeleteItem } = materialActions;
+  const { permanentlyDeleteItem } = materialActions; // This now expects (id, type)
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 
   const combinedMaterials: (Material | CustomMaterial)[] = React.useMemo(() => {
@@ -87,7 +87,7 @@ const MaterialManagerPage: React.FC = () => {
         <MaterialTable
           allMaterials={combinedMaterials}
           onEdit={openEditMaterialModal}
-          onPermanentlyDelete={permanentlyDeleteItem}
+          onPermanentlyDelete={(id, type) => permanentlyDeleteItem(id, type)} // Updated call
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />

@@ -46,8 +46,9 @@ const CalculatorPage: React.FC = () => {
   } = calculatorState;
 
   const {
-    toggleMaterialInActiveList,
-    permanentlyDeleteItem,
+    toggleMaterialInActiveList, // Corrected name
+    softDeleteAndRemoveActiveItem, // For soft delete
+    permanentlyDeleteItem, // For permanent delete (used in MaterialManagerPage)
     handleMaterialValueChange,
   } = materialActions;
 
@@ -162,8 +163,8 @@ const CalculatorPage: React.FC = () => {
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
-            onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={permanentlyDeleteItem}
+            onToggleMaterial={toggleMaterialInActiveList} // Corrected
+            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Correct
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
           />

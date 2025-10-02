@@ -23,7 +23,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     allUserCustomMaterials, // Also need this for softDeleteAndRemoveActiveItem
   } = state;
 
-  const handleAddMaterial = useCallback((material: Material) => {
+  const toggleMaterialInActiveList = useCallback((material: Material) => {
     const toggleInList = (setter: React.Dispatch<React.SetStateAction<Material[]>>) => {
       setter(prevList => {
         const exists = prevList.some(item => item.id === material.id);
@@ -127,21 +127,26 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     toast.success(`Material desativado.`);
   }, [userId, allUserCustomMaterials, saveCustomMaterialToSupabase, fetchUserData]);
 
-  const permanentlyDeleteItem = useCallback(async (material: Material) => {
+  const permanentlyDeleteItem = useCallback(async (materialId: string, materialType: Material['type']) => { // Changed signature
     if (!userId) {
       toast.error("Você precisa estar logado para excluir materiais.");
       return;
     }
-    if (!window.confirm(`Tem certeza que deseja excluir "${material.name}" PERMANENTEMENTE? Esta ação não pode ser desfeita.`)) return;
+    // Find the material name for the confirmation and toast
+    const materialName = allUserCustomMaterials.find(m => m.id === materialId)?.name || 
+                         allDefaultMaterials.find(m => m.id === materialId)?.name || 
+                         "material";
 
-    await deleteCustomMaterialFromSupabase(material.id);
+    if (!window.confirm(`Tem certeza que deseja excluir "${materialName}" PERMANENTEMENTE? Esta ação não pode ser desfeita.`)) return;
+
+    await deleteCustomMaterialFromSupabase(materialId); // Pass ID directly
     await fetchUserData(); // Refetch all data to ensure consistency
 
-    toast.success(`Material "${material.name}" excluído permanentemente.`);
-  }, [userId, deleteCustomMaterialFromSupabase, fetchUserData]);
+    toast.success(`Material "${materialName}" excluído permanentemente.`);
+  }, [userId, allUserCustomMaterials, deleteCustomMaterialFromSupabase, fetchUserData]);
 
   return {
-    handleAddMaterial,
+    toggleMaterialInActiveList, // Renamed
     handleMaterialValueChange,
     saveEditedMaterial,
     softDeleteAndRemoveActiveItem,
