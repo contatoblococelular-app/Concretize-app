@@ -204,8 +204,18 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
       return;
     }
-    console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", material);
-    const snakeCaseMaterial = toSnakeCaseKeys(material); // Convert to snake_case
+    // Clean arrays before sending to Supabase
+    const cleanedMaterial: MaterialPayload = {
+      ...material,
+      functionDescriptions: material.functionDescriptions?.filter(f => typeof f === 'string' && f.trim() !== '') || null,
+      purchaseLinks: material.purchaseLinks?.filter(link => typeof link === 'string' && link.trim() !== '') || null,
+    };
+    if (cleanedMaterial.functionDescriptions && cleanedMaterial.functionDescriptions.length === 0) cleanedMaterial.functionDescriptions = null;
+    if (cleanedMaterial.purchaseLinks && cleanedMaterial.purchaseLinks.length === 0) cleanedMaterial.purchaseLinks = null;
+
+
+    console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", cleanedMaterial);
+    const snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial); // Convert to snake_case
     const { data, error } = await supabase.from('custom_materials').upsert({ ...snakeCaseMaterial, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
@@ -219,16 +229,24 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: MaterialPayload[]) => {
     if (!userId || materials.length === 0) return;
 
-    const materialsWithUserId = materials.map(material => ({
-      ...material,
-      user_id: userId,
-      created_at: material.created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }));
+    const materialsToUpsert = materials.map(material => {
+      const cleanedMaterial: MaterialPayload = {
+        ...material,
+        user_id: userId,
+        created_at: material.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        // Explicitly clean arrays to ensure no undefined/null elements and convert to null if empty
+        functionDescriptions: material.functionDescriptions?.filter(f => typeof f === 'string' && f.trim() !== '') || null,
+        purchaseLinks: material.purchaseLinks?.filter(link => typeof link === 'string' && link.trim() !== '') || null,
+      };
+      if (cleanedMaterial.functionDescriptions && cleanedMaterial.functionDescriptions.length === 0) cleanedMaterial.functionDescriptions = null;
+      if (cleanedMaterial.purchaseLinks && cleanedMaterial.purchaseLinks.length === 0) cleanedMaterial.purchaseLinks = null;
+      
+      return toSnakeCaseKeys(cleanedMaterial);
+    });
 
-    const materialsWithSnakeCaseKeys = materialsWithUserId.map(m => toSnakeCaseKeys(m)); // Convert to snake_case
-    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsWithSnakeCaseKeys, null, 2)); // Log para depuração
-    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithSnakeCaseKeys, { onConflict: 'id' }).select();
+    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2)); // Log para depuração
+    const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
