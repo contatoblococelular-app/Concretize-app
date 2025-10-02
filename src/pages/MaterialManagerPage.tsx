@@ -22,30 +22,30 @@ const MaterialManagerPage: React.FC = () => {
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 
   const combinedMaterials: (Material | CustomMaterial)[] = React.useMemo(() => {
-    const customMaterialMap = new Map<string, CustomMaterial>();
-    allUserCustomMaterials.forEach(m => customMaterialMap.set(m.id, m));
+    const materialsMap = new Map<string, Material>();
 
-    const materialsToDisplay: (Material | CustomMaterial)[] = [];
-
-    allDefaultMaterials.forEach(defaultMat => {
-      if (customMaterialMap.has(defaultMat.id)) {
-        const customVersion = customMaterialMap.get(defaultMat.id)!;
-        if (!customVersion.is_deleted) {
-          materialsToDisplay.push({ ...customVersion, isDefault: false });
-        }
-      } else {
-        materialsToDisplay.push(defaultMat);
-      }
+    // 1. Adiciona todos os materiais padrão ao mapa, inicialmente marcados como padrão
+    allDefaultMaterials.forEach(material => {
+      materialsMap.set(material.id, { ...material, isDefault: true });
     });
 
+    // 2. Processa todos os materiais personalizados do usuário
     allUserCustomMaterials.forEach(customMat => {
-      if (!allDefaultMaterials.some(defaultMat => defaultMat.id === customMat.id) && !customMat.is_deleted) {
-        materialsToDisplay.push(customMat);
+      if (customMat.is_deleted) {
+        // Se um material personalizado estiver marcado como excluído, remove seu material padrão correspondente (se existir)
+        // Isso efetivamente "tombstones" o material padrão para este usuário.
+        materialsMap.delete(customMat.id);
+      } else {
+        // Se um material personalizado estiver ativo, adiciona/sobrescreve-o no mapa.
+        // Isso lida tanto com materiais padrão personalizados quanto com materiais personalizados totalmente novos.
+        // Marca-o como não padrão, pois agora é gerenciado pelo usuário.
+        materialsMap.set(customMat.id, { ...customMat, isDefault: false });
       }
     });
 
-    return materialsToDisplay.sort((a, b) => a.name.localeCompare(b.name));
-  }, [allUserCustomMaterials]);
+    // Converte os valores do mapa para um array e ordena por nome
+    return Array.from(materialsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [allUserCustomMaterials]); // A dependência em allUserCustomMaterials garante o recálculo quando os dados mudam
 
   const handleResetLibrary = () => {
     if (window.confirm("Tem certeza que deseja resetar sua biblioteca? Todas as suas personalizações (edições, adições e exclusões) serão perdidas e os materiais padrão serão restaurados.")) {
@@ -130,13 +130,13 @@ const MaterialManagerPage: React.FC = () => {
 
         const importedMaterials: CustomMaterial[] = [];
         for (let i = 1; i < lines.length; i++) {
-          const values = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim().replace(/^"|"$/g, '')); // Split by comma, ignoring commas inside quotes
+          const values = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim().replace(/^"|"$/g, ''));
           const materialData: Partial<CustomMaterial> = {};
           headers.forEach((header, index) => {
             const value = values[index];
             switch (header) {
               case 'id':
-                materialData.id = value || undefined; // Allow ID to be empty for new materials
+                materialData.id = value || undefined;
                 break;
               case 'name':
               case 'description':
@@ -157,13 +157,11 @@ const MaterialManagerPage: React.FC = () => {
             }
           });
 
-          // Validate essential fields for a new material
           if (!materialData.name || !materialData.type || materialData.traceQuantity === undefined || materialData.baseQuantity === undefined || materialData.fullPrice === undefined) {
             toast.error(`Linha ${i + 1}: Dados incompletos para o material. Verifique 'name', 'type', 'traceQuantity', 'baseQuantity', 'fullPrice'.`);
             continue;
           }
 
-          // Ensure type is valid
           const validTypes = ['materiaisBasicos', 'agregados', 'aditivos'];
           if (!validTypes.includes(materialData.type as string)) {
             toast.error(`Linha ${i + 1}: Tipo de material inválido '${materialData.type}'. Deve ser 'materiaisBasicos', 'agregados' ou 'aditivos'.`);
@@ -171,7 +169,7 @@ const MaterialManagerPage: React.FC = () => {
           }
 
           importedMaterials.push({
-            id: materialData.id || `imported-${Date.now()}-${i}`, // Generate new ID if not provided
+            id: materialData.id || `imported-${Date.now()}-${i}`,
             user_id: userId,
             name: materialData.name,
             description: materialData.description || '',
@@ -182,11 +180,11 @@ const MaterialManagerPage: React.FC = () => {
             baseQuantity: materialData.baseQuantity,
             baseUnit: materialData.baseUnit || 'kg',
             fullPrice: materialData.fullPrice,
-            calculatedCost: 0, // Will be calculated by context
+            calculatedCost: 0,
             type: materialData.type as Material['type'],
-            isDefault: false, // Imported materials are always custom
-            proportion: '0.00%', // Will be calculated by context
-            is_deleted: false, // Imported materials are active
+            isDefault: false,
+            proportion: '0.00%',
+            is_deleted: false,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           });
@@ -195,7 +193,7 @@ const MaterialManagerPage: React.FC = () => {
         if (importedMaterials.length > 0) {
           const loadingToast = toast.loading("Importando materiais...");
           await batchUpsertCustomMaterialsToSupabase(importedMaterials);
-          await fetchUserData(); // Refresh all data
+          await fetchUserData();
           toast.dismiss(loadingToast);
           toast.success(`${importedMaterials.length} materiais importados com sucesso!`);
         } else {
@@ -262,7 +260,7 @@ const MaterialManagerPage: React.FC = () => {
         <MaterialTable
           allMaterials={combinedMaterials}
           onEdit={openEditMaterialModal}
-          onPermanentlyDelete={(id, type) => permanentlyDeleteItem(id, type)} // Updated call
+          onPermanentlyDelete={(id, type) => permanentlyDeleteItem(id, type)}
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />
