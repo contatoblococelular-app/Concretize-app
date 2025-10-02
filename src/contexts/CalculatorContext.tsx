@@ -131,6 +131,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
         userCustomMaterials = customMaterialsData || [];
+        console.log("[fetchUserData] Fetched custom materials from Supabase:", userCustomMaterials);
         setAllUserCustomMaterials(userCustomMaterials);
 
         const { data: tracesData, error: tracesError } = await supabase
@@ -172,7 +173,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     setObservations(""); // NEW: Reset observations
     setAvailableFunctions(Object.keys(functionIconMap));
     setDataLoading(false);
-  }, [userId]);
+  }, [userId, setAllUserCustomMaterials, setBasicMaterials, setAggregates, setAdditives, setSavedTraces, setProjectName, setProjectDate, setFormSize, setObservations, setAvailableFunctions]);
 
   useEffect(() => {
     // Fetch user data only when the user object changes (login/logout)
@@ -198,11 +199,17 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   }, [userId, fetchUserData]);
 
   const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
-    if (!userId) return;
-    const { error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' });
+    if (!userId) {
+      console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
+      return;
+    }
+    console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", material);
+    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' }).select(); // ADDED .select()
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
       console.error("Supabase save custom material error:", error.message);
+    } else {
+      console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
     }
   }, [userId]);
 
@@ -216,20 +223,26 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       updated_at: new Date().toISOString(),
     }));
 
-    const { error } = await supabase.from('custom_materials').upsert(materialsWithUserId, { onConflict: 'id' });
+    console.log("[batchUpsertCustomMaterialsToSupabase] Batch upserting materials to Supabase:", materialsWithUserId);
+    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithUserId, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
       throw error; // Re-throw to be caught by the caller
+    } else {
+      console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
     }
   }, [userId]);
 
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
     if (!userId) return;
+    console.log("[deleteCustomMaterialFromSupabase] Deleting material from Supabase:", materialId);
     const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
     if (error) {
       toast.error("Erro ao deletar material personalizado permanentemente.");
       console.error("Supabase delete custom material error:", error.message);
+    } else {
+      console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
     }
   }, [userId]);
 
@@ -239,6 +252,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return null;
     }
     // Use upsert for both new and existing traces
+    console.log("[saveTraceToSupabase] Upserting trace to Supabase:", trace);
     const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar traço.");
@@ -246,6 +260,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return null;
     }
     toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
+    console.log("[saveTraceToSupabase] Trace saved successfully (Supabase response):", data);
     return data ? data[0] : null;
   }, [userId]);
 
@@ -254,6 +269,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       toast.error("Você precisa estar logado para excluir traços.");
       return;
     }
+    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
     const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
     if (error) {
       toast.error("Erro ao deletar traço.");

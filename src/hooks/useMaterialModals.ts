@@ -117,10 +117,13 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       updated_at: new Date().toISOString(),
     };
 
+    console.log("[addCustomMaterial] Attempting to add new item:", newItem);
     // Save to Supabase
     await saveCustomMaterialToSupabase(newItem);
+    console.log("[addCustomMaterial] saveCustomMaterialToSupabase completed. Fetching user data...");
     // After saving, refetch all user data to ensure all lists are synchronized
-    await fetchUserData(); // This will update allUserCustomMaterials, basicMaterials, aggregates, additives
+    await fetchUserData();
+    console.log("[addCustomMaterial] fetchUserData completed. Current allUserCustomMaterials (from context):", calculatorState.allUserCustomMaterials);
 
     setIsCustomMaterialModalOpen(false);
     toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
@@ -137,7 +140,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setNewCustomItemCurrentLink("");
     setCurrentNewFunctionSelection("");
 
-  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData]);
+  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData, calculatorState.allUserCustomMaterials]);
 
   const addFunctionToNewMaterial = useCallback(() => {
     if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
