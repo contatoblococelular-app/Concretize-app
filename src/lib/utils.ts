@@ -17,23 +17,28 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
 
   const newObj: Record<string, any> = {};
   for (const k in obj) {
-    // Add a very explicit check for k being a valid string key
+    // Explicitly check for k being a valid string key
     if (typeof k !== 'string' || k === null || k === undefined || k.trim() === '') {
       console.warn(`[toSnakeCaseKeys] Skipping invalid key 'k':`, k, `(Type: ${typeof k})`);
+      console.trace("Stack trace for invalid key 'k'"); // Trace to see where this invalid key originates
       continue; // Skip this iteration if k is not a valid string
     }
 
     if (Object.prototype.hasOwnProperty.call(obj, k)) {
-      const originalKey = String(k); // Ensure key is always a string
+      const originalKey = k; // k is now guaranteed to be a non-empty string here
+      const originalValue = obj[k];
 
-      console.log(`[toSnakeCaseKeys] Processing key: "${originalKey}", value:`, obj[k], `(Type: ${typeof obj[k]})`);
+      console.log(`[toSnakeCaseKeys] Processing key: "${originalKey}", value:`, originalValue, `(Type: ${typeof originalValue})`);
 
       let snakeKey: string;
       try {
-        const transformedKeyCandidate = originalKey.replace(/([A-Z])/g, "_$1");
+        const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
         
-        // Explicitly convert to string before calling toLowerCase to prevent 'undefined.toLowerCase()'
-        snakeKey = String(transformedKeyCandidate).toLowerCase();
+        console.log(`[toSnakeCaseKeys] DEBUG: Result of replace for "${originalKey}":`, transformedKey, `(Type: ${typeof transformedKey})`); // Log result of replace
+
+        // transformedKey should always be a string from String.prototype.replace.
+        // If it's undefined here, it indicates a deeper JS runtime issue.
+        snakeKey = transformedKey.toLowerCase();
         
       } catch (keyError) {
         console.error(`[toSnakeCaseKeys] ERROR transforming key "${originalKey}":`, keyError);
@@ -41,7 +46,7 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
         snakeKey = originalKey.toLowerCase(); // Fallback to original key, ensuring it's lowercased
       }
 
-      let processedValue = obj[k];
+      let processedValue = originalValue;
 
       if (processedValue === undefined) {
         processedValue = null;
