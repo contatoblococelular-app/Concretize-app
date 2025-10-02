@@ -204,10 +204,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return;
     }
     console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", material);
-    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id' }).select();
+    // Removed onConflict: 'id'
+    const { data, error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }).select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
       console.error("Supabase save custom material error:", error.message);
+      throw error; // Re-throw to ensure the caller knows it failed
     } else {
       console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
     }
@@ -224,7 +226,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }));
 
     console.log("[batchUpsertCustomMaterialsToSupabase] Batch upserting materials to Supabase:", materialsWithUserId);
-    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithUserId, { onConflict: 'id' }).select();
+    // Removed onConflict: 'id'
+    const { data, error } = await supabase.from('custom_materials').upsert(materialsWithUserId).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
@@ -253,7 +256,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
     // Use upsert for both new and existing traces
     console.log("[saveTraceToSupabase] Upserting trace to Supabase:", trace);
-    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }, { onConflict: 'id' }).select();
+    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }).select();
     if (error) {
       toast.error("Erro ao salvar traço.");
       console.error("Supabase save trace error:", error.message); // Add console.error for debugging
