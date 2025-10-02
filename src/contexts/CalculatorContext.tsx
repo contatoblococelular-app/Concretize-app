@@ -227,7 +227,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }));
 
     const materialsWithSnakeCaseKeys = materialsWithUserId.map(m => toSnakeCaseKeys(m)); // Convert to snake_case
-    console.log("[batchUpsertCustomMaterialsToSupabase] Batch upserting materials to Supabase:", materialsWithSnakeCaseKeys);
+    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsWithSnakeCaseKeys, null, 2)); // Log para depuração
     const { data, error } = await supabase.from('custom_materials').upsert(materialsWithSnakeCaseKeys, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");

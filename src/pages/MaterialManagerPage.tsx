@@ -68,7 +68,7 @@ const MaterialManagerPage: React.FC = () => {
     const csvRows = combinedMaterials.map(material => {
       const row: (string | number | boolean | undefined)[] = [
         material.id,
-        material.name, // Adicionado material.name aqui
+        material.name,
         material.description,
         material.functionDescriptions ? material.functionDescriptions.join('|') : '',
         material.purchaseLinks ? material.purchaseLinks.join('|') : '',
@@ -151,7 +151,12 @@ const MaterialManagerPage: React.FC = () => {
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':
-                materialData[header] = value ? value.split('|').map(s => s.trim()).filter(s => s) : []; // Garantido como array
+                // Garante que os arrays sejam de strings válidas, filtrando null, undefined e strings vazias
+                materialData[header] = value
+                  ? value.split('|')
+                      .map(s => s.trim())
+                      .filter(s => s !== null && s !== undefined && s !== '')
+                  : [];
                 break;
               case 'traceQuantity':
               case 'baseQuantity':
