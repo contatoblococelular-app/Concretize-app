@@ -204,12 +204,11 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
       return;
     }
-    // Clean arrays before sending to Supabase
+    
     const cleanedMaterial: MaterialPayload = {
       ...material,
-      // The toSnakeCaseKeys function will now handle cleaning these arrays
-      functionDescriptions: material.functionDescriptions,
-      purchaseLinks: material.purchaseLinks,
+      functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
+      purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
     };
 
     console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", cleanedMaterial);
@@ -233,9 +232,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         user_id: userId,
         created_at: material.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        // The toSnakeCaseKeys function will now handle cleaning these arrays
-        functionDescriptions: material.functionDescriptions,
-        purchaseLinks: material.purchaseLinks,
+        functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
+        purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
       };
       return toSnakeCaseKeys(materialWithUserId);
     });
