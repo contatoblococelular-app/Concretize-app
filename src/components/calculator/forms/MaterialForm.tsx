@@ -101,8 +101,11 @@ const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
     onSubmit(materialPayload);
   };
 
+  // Move the id logic outside JSX
+  const formId = isNewMaterial ? "add-material-form" : `edit-material-form-${initialMaterial?.id}`;
+
   return (
-    <form ref={ref} onSubmit={handleSubmit} className="grid gap-4 py-4" id={isNewMaterial ? "add-material-form" : `edit-material-form-${initialMaterial?.id}`}>
+    <form ref={ref} onSubmit={handleSubmit} className="grid gap-4 py-4" id={formId}>
       <div className="grid grid-cols-4 items-center gap-4">
         <Label htmlFor="materialName" className="text-right">Nome</Label>
         <Input id="materialName" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" required />
