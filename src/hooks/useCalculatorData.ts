@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { functionIconMap } from "@/utils/functionIcons";
-import { toSnakeCaseKeys, isUUID } from "@/lib/utils"; // Importar isUUID
+import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
 
 export const useCalculatorData = () => {
@@ -202,105 +202,19 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
-  const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
+  // DEBUG: Adding a log to confirm this function is being defined.
+  console.log("[useCalculatorData] Defining deleteTraceFromSupabase...");
+  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
     if (!userId) return;
-    console.log("[deleteCustomMaterialFromSupabase] Deleting material from Supabase:", materialId);
-    const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
+    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
+    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
     if (error) {
-      toast.error("Erro ao deletar material personalizado permanentemente.");
-      console.error("[deleteCustomMaterialFromSupabase] Supabase delete custom material error:", error.message);
+      toast.error("Erro ao deletar traço salvo.");
+      console.error("[deleteTraceFromSupabase] Supabase delete trace error:", error.message);
       throw new Error(error.message);
     } else {
-      console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
+      console.log("[deleteTraceFromSupabase] Trace deleted successfully:", traceId);
     }
-  }, [userId]);
-
-  const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para salvar um traço.");
-      return null;
-    }
-    
-    const cleanedTrace = {
-      user_id: userId,
-      project_name: trace.project_name || '',
-      project_date: trace.project_date || new Date().toISOString().split("T")[0],
-      form_size: trace.form_size ?? 0,
-      observations: trace.observations || '',
-      basic_materials: Array.isArray(trace.basic_materials) ? trace.basic_materials.map(m => ({
-        id: m.id || '',
-        name: m.name || '',
-        description: m.description || '',
-        traceQuantity: m.traceQuantity ?? 0,
-        traceUnit: m.traceUnit || 'kg',
-        baseQuantity: m.baseQuantity ?? 0,
-        baseUnit: m.baseUnit || 'kg',
-        fullPrice: m.fullPrice ?? 0,
-        calculatedCost: m.calculatedCost ?? 0,
-        type: m.type || 'materiaisBasicos',
-        isDefault: m.isDefault ?? false,
-        proportion: m.proportion || '0.00%',
-        functionDescriptions: Array.isArray(m.functionDescriptions) ? m.functionDescriptions : [],
-        purchaseLinks: Array.isArray(m.purchaseLinks) ? m.purchaseLinks : [],
-        is_deleted: m.is_deleted ?? false,
-      })) : [],
-      aggregates: Array.isArray(trace.aggregates) ? trace.aggregates.map(m => ({
-        id: m.id || '',
-        name: m.name || '',
-        description: m.description || '',
-        traceQuantity: m.traceQuantity ?? 0,
-        traceUnit: m.traceUnit || 'kg',
-        baseQuantity: m.baseQuantity ?? 0,
-        baseUnit: m.baseUnit || 'kg',
-        fullPrice: m.fullPrice ?? 0,
-        calculatedCost: m.calculatedCost ?? 0,
-        type: m.type || 'agregados',
-        isDefault: m.isDefault ?? false,
-        proportion: m.proportion || '0.00%',
-        functionDescriptions: Array.isArray(m.functionDescriptions) ? m.functionDescriptions : [],
-        purchaseLinks: Array.isArray(m.purchaseLinks) ? m.purchaseLinks : [],
-        is_deleted: m.is_deleted ?? false,
-      })) : [],
-      additives: Array.isArray(trace.additives) ? trace.additives.map(m => ({
-        id: m.id || '',
-        name: m.name || '',
-        description: m.description || '',
-        traceQuantity: m.traceQuantity ?? 0,
-        traceUnit: m.traceUnit || 'kg',
-        baseQuantity: m.baseQuantity ?? 0,
-        baseUnit: m.baseUnit || 'kg',
-        fullPrice: m.fullPrice ?? 0,
-        calculatedCost: m.calculatedCost ?? 0,
-        type: m.type || 'aditivos',
-        isDefault: m.isDefault ?? false,
-        proportion: m.proportion || '0.00%',
-        functionDescriptions: Array.isArray(m.functionDescriptions) ? m.functionDescriptions : [],
-        purchaseLinks: Array.isArray(m.purchaseLinks) ? m.purchaseLinks : [],
-        is_deleted: m.is_deleted ?? false,
-      })) : [],
-    };
-
-    let snakeCaseTrace = toSnakeCaseKeys(cleanedTrace);
-
-    let query;
-    if (trace.id) {
-      snakeCaseTrace.id = trace.id;
-      query = supabase.from('traces').upsert(snakeCaseTrace, { onConflict: 'id' });
-    } else {
-      delete snakeCaseTrace.id;
-      query = supabase.from('traces').insert(snakeCaseTrace);
-    }
-
-    console.log("[saveTraceToSupabase] Upserting trace to Supabase:", cleanedTrace, "Transformed:", snakeCaseTrace);
-    const { data, error } = await query.select();
-    if (error) {
-      toast.error("Erro ao salvar traço.");
-      console.error("[saveTraceToSupabase] Supabase save trace error:", error.message, error.details, error.hint, "Payload:", snakeCaseTrace);
-      return null;
-    }
-    toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
-    console.log("[saveTraceToSupabase] Trace saved successfully (Supabase response):", data);
-    return data ? data[0] : null;
   }, [userId]);
 
   return {
