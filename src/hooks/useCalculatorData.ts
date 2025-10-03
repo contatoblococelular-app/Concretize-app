@@ -263,6 +263,23 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
+  // NEW: Implementation for deleteTraceFromSupabase
+  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
+    if (!userId) {
+      console.warn("[deleteTraceFromSupabase] No userId, cannot delete trace.");
+      throw new Error("User not authenticated.");
+    }
+    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
+    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
+    if (error) {
+      toast.error("Erro ao deletar traço salvo.");
+      console.error("[deleteTraceFromSupabase] Supabase delete trace error:", error.message);
+      throw new Error(error.message);
+    } else {
+      console.log("[deleteTraceFromSupabase] Trace deleted successfully:", traceId);
+    }
+  }, [userId]);
+
   return {
     userId,
     allUserCustomMaterials,
@@ -278,6 +295,6 @@ export const useCalculatorData = () => {
     batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
-    deleteTraceFromSupabase,
+    deleteTraceFromSupabase, // Now correctly returned
   };
 };
