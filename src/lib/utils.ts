@@ -17,43 +17,39 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
 
   const newObj: Record<string, any> = {};
   
-  for (const key in obj) {
-    if (!Object.prototype.hasOwnProperty.call(obj, key)) {
-      continue; // Ignorar propriedades herdadas
+  Object.keys(obj).forEach(key => {
+    if (typeof key !== 'string') {
+      console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Encountered non-string key in Object.keys(). Skipping. Key:`, key, `Type: ${typeof key}`);
+      return;
     }
 
-    console.log(`[toSnakeCaseKeys] DEBUG: Processando chave: "${key}", Tipo: ${typeof key}`); // Log para cada chave
-
-    if (typeof key !== 'string') {
-      console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Encontrada chave não-string. Ignorando. Chave:`, key, `Tipo: ${typeof key}`);
-      continue;
+    const trimmedKey = key.trim();
+    if (trimmedKey === '') {
+      console.warn("[toSnakeCaseKeys] WARNING: Skipping empty key after trim.");
+      return;
     }
 
     const originalValue = obj[key];
     let snakeKey: string;
 
     try {
-      // Garante que a chave é uma string antes de qualquer operação
       const stringKey = String(key);
-      // Combina as operações de replace e toLowerCase para maior robustez
       snakeKey = stringKey.replace(/([A-Z])/g, "_$1").toLowerCase();
     } catch (keyError) {
-      console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Exceção ao transformar a chave "${key}":`, keyError);
-      // Fallback seguro para garantir que snakeKey seja sempre uma string
-      snakeKey = String(key).toLowerCase();
+      console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Exception transforming key "${trimmedKey}":`, keyError);
+      snakeKey = trimmedKey.toLowerCase();
     }
 
-    let processedValue = originalValue;
+    let processedValue: any = originalValue; // Corrigido: Declarado como 'any'
 
     if (processedValue === undefined) {
-      processedValue = null; // Converte undefined para null para consistência do banco de dados
+      processedValue = null;
     } else if (processedValue !== null && typeof processedValue === 'object' && !Array.isArray(processedValue)) {
-      // Chamada recursiva: garante que processedValue não é null/undefined antes de passar
       processedValue = toSnakeCaseKeys(processedValue);
     } else if (Array.isArray(processedValue)) {
       processedValue = processedValue.map(item => {
         if (item === null || item === undefined || (typeof item === 'string' && item.trim() === '')) {
-          return null; // Filtra null, undefined ou strings vazias de arrays
+          return null;
         }
         if (typeof item === 'object' && item !== null) {
           return toSnakeCaseKeys(item);
@@ -63,7 +59,7 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
     }
 
     newObj[snakeKey] = processedValue;
-  }
+  });
 
   return newObj;
 };
