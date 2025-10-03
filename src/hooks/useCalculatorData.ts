@@ -79,6 +79,8 @@ export const useCalculatorData = () => {
       return;
     }
     
+    const isUpdating = material.id && material.id.trim() !== '';
+
     const cleanedMaterial: MaterialPayload = {
       user_id: userId,
       name: material.name || '',
@@ -99,23 +101,25 @@ export const useCalculatorData = () => {
 
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
+    if (isUpdating) {
+      snakeCaseMaterial.id = material.id; // Explicitamente define o ID para atualização
+    } else {
+      delete snakeCaseMaterial.id; // Explicitamente remove o ID para nova inserção
+    }
+
+    console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
+
     let query;
-    if (material.id) {
-      // If ID exists, it's an update or upsert
-      snakeCaseMaterial.id = material.id; // Ensure ID is present in the payload for upsert
+    if (isUpdating) {
       query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });
     } else {
-      // If no ID, it's a new insert, let Supabase generate ID
-      // Ensure 'id' is not present in the payload for new inserts
-      delete snakeCaseMaterial.id; 
       query = supabase.from('custom_materials').insert(snakeCaseMaterial);
     }
 
-    console.log("[saveCustomMaterialToSupabase] Preparing material for Supabase:", cleanedMaterial, "Transformed:", snakeCaseMaterial);
     const { data, error } = await query.select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
-      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload:", snakeCaseMaterial);
+      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseMaterial, null, 2));
       throw new Error(error.message);
     } else {
       console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
@@ -163,12 +167,12 @@ export const useCalculatorData = () => {
         return null;
       }
 
-      // If it's a new material (no ID), remove the 'id' key from the transformed object
-      // so Supabase can generate it.
-      if (!material.id) { 
-        delete transformedMaterial.id;
+      // Se for um material existente com ID, garante que o ID esteja no payload
+      // Se for um novo material (sem ID), remove o 'id' para que o Supabase o gere
+      if (material.id && material.id.trim() !== '') { 
+        transformedMaterial.id = material.id;
       } else {
-        transformedMaterial.id = material.id; // Ensure ID is present for existing materials
+        delete transformedMaterial.id;
       }
 
       return transformedMaterial;
