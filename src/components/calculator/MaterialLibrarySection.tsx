@@ -60,7 +60,7 @@ const MaterialLibrarySection: React.FC<MaterialLibrarySectionProps> = ({
       {activeMaterials.length > 0 && (
         <div className="mb-6">
           <h4 className="text-lg font-semibold text-foreground mb-3">Materiais Ativos</h4>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {activeMaterials.map((material) => (
               <MaterialCard
                 key={material.id}
@@ -78,7 +78,7 @@ const MaterialLibrarySection: React.FC<MaterialLibrarySectionProps> = ({
       {inactiveMaterials.length > 0 && (
         <div className="mb-6">
           <h4 className="text-lg font-semibold text-foreground mb-3">Outros Materiais</h4>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {inactiveMaterials.map((material) => (
               <MaterialCard
                 key={material.id}
@@ -96,7 +96,7 @@ const MaterialLibrarySection: React.FC<MaterialLibrarySectionProps> = ({
       {deletedMaterials.length > 0 && (
         <div className="mb-6">
           <h4 className="text-lg font-semibold text-foreground mb-3">Materiais Desativados</h4>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {deletedMaterials.map((material) => (
               <MaterialCard
                 key={material.id}

@@ -6,6 +6,7 @@ import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox"; // Importar Checkbox
 
 interface MaterialCardProps {
   material: Material;
@@ -15,7 +16,7 @@ interface MaterialCardProps {
 }
 
 const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, calculatorState, modalState }) => {
-  const { toggleMaterialInActiveList } = materialActions;
+  const { toggleMaterialInActiveList, permanentlyDeleteItem } = materialActions;
   const { openEditMaterialModal } = modalState;
   const { basicMaterials, aggregates, additives } = calculatorState;
 
@@ -24,9 +25,10 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
     aggregates.some((m) => m.id === material.id) ||
     additives.some((m) => m.id === material.id);
 
-  const handleDelete = async () => {
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering parent onClick
     if (window.confirm(`Tem certeza que deseja excluir o material "${material.name}" permanentemente?`)) {
-      await materialActions.permanentlyDeleteItem(material);
+      await permanentlyDeleteItem(material);
     }
   };
 
@@ -34,42 +36,50 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
     <div
       key={material.id}
       className={cn(
-        "relative flex flex-col items-center justify-center p-4 border rounded-lg shadow-sm cursor-pointer transition-all duration-200 group", // Adicionado 'group' para hover
-        isActive
-          ? "border-primary bg-primary/10 text-primary-foreground shadow-md"
-          : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-md",
+        "relative flex items-center justify-between p-2 border rounded-md bg-card hover:bg-accent transition-colors duration-200 group", // Adicionado 'group' para hover
+        isActive ? "border-primary bg-primary/10" : "border-gray-200",
         material.is_deleted && "opacity-50 grayscale" // Apply grayscale and opacity if deleted
       )}
-      onClick={() => toggleMaterialInActiveList(material)}
     >
-      <div className="absolute -top-2 -right-2 h-6 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+      <div className="flex items-center flex-grow min-w-0">
+        <Checkbox
+          id={`material-${material.id}`}
+          checked={isActive}
+          onCheckedChange={() => toggleMaterialInActiveList(material)}
+          className="mr-2"
+        />
+        <label
+          htmlFor={`material-${material.id}`}
+          className="flex-grow text-sm font-medium text-foreground cursor-pointer truncate"
+          title={material.name}
+        >
+          {material.name}
+        </label>
+      </div>
+
+      <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 rounded-full bg-accent text-foreground hover:bg-accent/80"
+          className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/80"
           onClick={(e) => {
             e.stopPropagation(); // Prevent triggering parent onClick
             openEditMaterialModal(material);
           }}
+          title="Editar material"
         >
-          <Pencil className="h-3 w-3" />
+          <Pencil className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600"
-          onClick={(e) => {
-            e.stopPropagation(); // Prevent triggering parent onClick
-            handleDelete();
-          }}
+          className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10"
+          onClick={handleDelete}
+          title="Excluir material permanentemente"
         >
-          <Trash2 className="h-3 w-3" />
+          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      <span className="text-center font-medium">{material.name}</span>
-      {material.is_deleted && (
-        <span className="text-xs text-red-500 mt-1">Desativado</span>
-      )}
     </div>
   );
 };
