@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { functionIconMap } from "@/utils/functionIcons";
-import { toSnakeCaseKeys } from "@/lib/utils";
+import { toSnakeCaseKeys, isUUID } from "@/lib/utils"; // Importar isUUID
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
 
 export const useCalculatorData = () => {
@@ -79,7 +79,8 @@ export const useCalculatorData = () => {
       return;
     }
     
-    const isUpdatingExistingCustomMaterial = material.id && material.id.trim() !== '';
+    // Determine if it's an update (material has a valid UUID ID) or an insert (no ID or non-UUID ID)
+    const isUpdating = material.id && isUUID(material.id);
 
     const cleanedMaterial: MaterialPayload = {
       user_id: userId,
@@ -101,11 +102,12 @@ export const useCalculatorData = () => {
 
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
-    // If it's a new material (no ID provided), ensure 'id' is not in the payload
-    // so Supabase generates a new UUID.
-    // If it's an update, the 'id' should already be in `material` and `snakeCaseMaterial`.
-    if (!isUpdatingExistingCustomMaterial) {
+    // If it's an insert (new material or default being customized), remove 'id' so Supabase generates a new UUID.
+    // If it's an update, ensure 'id' is present for the upsert to match.
+    if (!isUpdating) {
       delete snakeCaseMaterial.id; 
+    } else {
+      snakeCaseMaterial.id = material.id; // Ensure ID is explicitly set for existing materials
     }
 
     console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
@@ -169,12 +171,12 @@ export const useCalculatorData = () => {
         return null;
       }
 
-      // Se for um material existente com ID, garante que o ID esteja no payload
-      // Se for um novo material (sem ID), remove o 'id' para que o Supabase o gere
-      if (material.id && material.id.trim() !== '') { 
-        transformedMaterial.id = material.id;
-      } else {
+      // If it's an insert (no ID or non-UUID ID), remove 'id' so Supabase generates a new UUID.
+      // If it's an update, ensure 'id' is present for the upsert to match.
+      if (!material.id || !isUUID(material.id)) { 
         delete transformedMaterial.id;
+      } else {
+        transformedMaterial.id = material.id; // Ensure ID is explicitly set for existing materials
       }
 
       return transformedMaterial;
