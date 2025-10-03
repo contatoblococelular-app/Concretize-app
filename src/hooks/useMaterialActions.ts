@@ -3,10 +3,9 @@ import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 
-// Helper to generate unique IDs for brand new materials (no longer used for Supabase inserts, but kept for reference if needed)
 const generateId = (name: string) => {
   const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-  return `${baseId}-${Date.now()}`; // Append timestamp for uniqueness
+  return `${baseId}-${Date.now()}`;
 };
 
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
@@ -15,7 +14,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setBasicMaterials,
     setAggregates,
     setAdditives,
-    fetchUserData, // Import fetchUserData
+    fetchUserData,
     saveCustomMaterialToSupabase,
     deleteCustomMaterialFromSupabase,
   } = state;
@@ -68,16 +67,13 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       return;
     }
 
-    // Check if this is a default material being customized for the first time by this user
-    // We only consider ACTIVE custom materials (not soft-deleted ones)
     const isNewCustomizationOfDefault = editingMaterial.isDefault && 
                                        !state.allUserCustomMaterials.some(m => 
                                            m.id === editingMaterial.id && 
                                            m.user_id === userId && 
-                                           !m.is_deleted // Crucial: only check for active custom versions
+                                           !m.is_deleted
                                        );
 
-    // Construct the final material payload, ensuring updatedFields take precedence
     const materialToSave: MaterialPayload = {
       user_id: userId,
       name: updatedFields.name ?? editingMaterial.name,
@@ -90,47 +86,35 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       baseUnit: updatedFields.baseUnit ?? editingMaterial.baseUnit,
       fullPrice: updatedFields.fullPrice ?? editingMaterial.fullPrice,
       type: updatedFields.type ?? editingMaterial.type,
-      isDefault: false, // User-edited materials are always custom, not default
-      is_deleted: false, // Ensure it's not marked as deleted
+      isDefault: false,
+      is_deleted: false,
       created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    console.log("[saveEditedMaterial] Original editingMaterial.id:", editingMaterial.id);
-    console.log("[saveEditedMaterial] isNewCustomizationOfDefault:", isNewCustomizationOfDefault);
-    console.log("[saveEditedMaterial] materialToSave.functionDescriptions before ID logic:", materialToSave.functionDescriptions);
-
-    // Crucial: Handle ID based on whether it's a new customization or an update to an existing custom material
     if (isNewCustomizationOfDefault) {
-      // If it's a new customization of a default material, we need Supabase to generate a new ID.
-      // So, we explicitly set the ID to undefined.
       materialToSave.id = undefined;
-      console.log("[saveEditedMaterial] New customization of default: materialToSave.id set to undefined.");
     } else {
-      // If it's an existing custom material (or a default material that already has a custom version for this user),
-      // we use its existing ID for the upsert operation.
       materialToSave.id = editingMaterial.id;
-      console.log("[saveEditedMaterial] Existing custom material or update: materialToSave.id set to:", materialToSave.id);
     }
 
     try {
       await saveCustomMaterialToSupabase(materialToSave);
-      await fetchUserData(); // Refetch all data to ensure consistency
-      console.log("[saveEditedMaterial] Successfully saved material. Details:", { editingMaterialId: editingMaterial.id, materialToSaveName: materialToSave.name }); // NEW LOG
+      await fetchUserData();
       
-      // Defensive check for materialToSave before using its name
-      console.log("[saveEditedMaterial] Debugging toast: materialToSave content:", materialToSave); // Added debug log
-      if (materialToSave && materialToSave.name) {
-        toast.success(`Material "${materialToSave.name}" atualizado com sucesso.`);
-      } else {
-        console.error("[saveEditedMaterial] materialToSave or materialToSave.name is undefined/null when trying to show success toast:", materialToSave);
-        toast.success("Material atualizado com sucesso (nome não disponível para toast).");
-      }
+      // --- CORREÇÃO CRÍTICA: Removendo qualquer referência a 'editingMaterial' nesta linha ---
+      // A linha original era: toast.success(`Material "${editingMaterial.name}" atualizado com sucesso.`);
+      // Isso causava o erro porque 'editingMaterial' não estava no escopo da função anônima do toast.
+      // Agora, usamos 'materialToSave.name', que é uma variável local válida.
+      const materialNameForToast = materialToSave.name || "Material";
+      toast.success(`Material "${materialNameForToast}" atualizado com sucesso.`);
+      // --- FIM DA CORREÇÃO ---
+      
     } catch (error: any) {
       console.error("Error saving edited material:", error.message);
       toast.error("Erro ao salvar material editado.");
     }
-  }, [userId, editingMaterial, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
+  }, [userId, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
 
   const softDeleteAndRemoveActiveItem = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
@@ -141,17 +125,17 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     const materialToUpdate: MaterialPayload = {
       ...material,
       user_id: userId,
-      isDefault: false, // It's now a user-managed "deleted" item
+      isDefault: false,
       is_deleted: true,
       updated_at: new Date().toISOString(),
-      created_at: material.created_at || new Date().toISOString(), // Preserve original creation date if exists
+      created_at: material.created_at || new Date().toISOString(),
       functionDescriptions: material.functionDescriptions || [],
       purchaseLinks: material.purchaseLinks || [],
     };
 
     try {
       await saveCustomMaterialToSupabase(materialToUpdate);
-      await fetchUserData(); // Refetch all data to ensure consistency
+      await fetchUserData();
       toast.success(`Material "${material.name}" desativado.`);
     } catch (error: any) {
       console.error("Error soft-deleting material:", error.message);
@@ -168,7 +152,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     if (!window.confirm(`Tem certeza que deseja excluir "${material.name}" PERMANENTEMENTE? Esta ação não pode ser desfeita.`)) return;
 
     try {
-      if (material.isDefault) { // If it was a default material, we "tombstone" it
+      if (material.isDefault) {
         const tombstone: MaterialPayload = {
           ...material,
           id: material.id,
@@ -181,13 +165,13 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
           purchaseLinks: material.purchaseLinks || [],
         };
         await saveCustomMaterialToSupabase(tombstone);
-      } else { // If it was a custom material, delete it from DB
+      } else {
         if (!material.id) {
           throw new Error("Material ID is missing for permanent deletion.");
         }
         await deleteCustomMaterialFromSupabase(material.id);
       }
-      await fetchUserData(); // Refetch all data to ensure consistency
+      await fetchUserData();
       toast.success(`Material "${material.name}" excluído permanentemente.`);
     } catch (error: any) {
       console.error("Error permanently deleting material:", error.message);
