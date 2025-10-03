@@ -11,78 +11,49 @@ export const isUUID = (uuid: string) => {
 
 export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<string, any> => {
   if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) {
-    console.error("[toSnakeCaseKeys] CRITICAL ERROR: Input is not a valid object (null, non-object, or array), returning empty object:", obj);
-    return {}; 
+    console.error("[toSnakeCaseKeys] CRITICAL ERROR: Input is not a valid object. Received:", obj);
+    return {};
   }
 
   const newObj: Record<string, any> = {};
-  for (const kRaw in obj) {
-    console.log(`[toSnakeCaseKeys] DEBUG: Raw key in loop: "${kRaw}" (Type: ${typeof kRaw})`); // Log the raw key
-    
-    // Ensure kRaw is a string and a valid own property
-    if (typeof kRaw !== 'string' || !Object.prototype.hasOwnProperty.call(obj, kRaw)) {
-      console.warn(`[toSnakeCaseKeys] DEBUG: Skipping invalid or non-own key 'kRaw':`, kRaw, `(Type: ${typeof kRaw})`);
-      continue;
+  
+  Object.keys(obj).forEach(originalKey => {
+    // Final check: ensure originalKey is a non-empty string.
+    if (typeof originalKey !== 'string' || originalKey.trim() === '') {
+      console.warn(`[toSnakeCaseKeys] DEBUG: Skipping invalid or empty key:`, originalKey);
+      return; // Skips this iteration of forEach
     }
 
-    const originalKey: string = String(kRaw).trim(); // Ensure key is a trimmed string
-    
-    // If the key is empty after trimming, skip it
-    if (originalKey === '') {
-      console.warn("[toSnakeCaseKeys] DEBUG: Skipping empty key after trim.");
-      continue;
-    }
-
-    const originalValue = obj[kRaw]; // Access value using the original kRaw
-
+    const originalValue = obj[originalKey];
     let snakeKey: string;
+
     try {
-      const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
-      
-      // CRITICAL DEFENSE: Check if transformedKey is unexpectedly undefined or null before toLowerCase
-      if (transformedKey === undefined || transformedKey === null) {
-        console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is undefined or null after replace for key "${originalKey}"!`);
-        console.trace("Stack trace for undefined/null transformedKey");
-        
-        // Assert that originalKey is indeed a string before calling toLowerCase
-        console.assert(typeof originalKey === 'string', `[toSnakeCaseKeys] ASSERTION FAILED: originalKey is not a string before fallback toLowerCase! Type: ${typeof originalKey}, Value:`, originalKey);
-        snakeKey = originalKey.toLowerCase(); // Fallback to lowercasing originalKey
-      } else {
-        // Assert that transformedKey is indeed a string before calling toLowerCase
-        console.assert(typeof transformedKey === 'string', `[toSnakeCaseKeys] ASSERTION FAILED: transformedKey is not a string before toLowerCase! Type: ${typeof transformedKey}, Value:`, transformedKey);
-        snakeKey = transformedKey.toLowerCase();
-      }
-      
+      // This is the only place where toLowerCase is called on a key.
+      // We've already confirmed originalKey is a string.
+      snakeKey = originalKey.replace(/([A-Z])/g, "_$1").toLowerCase();
     } catch (keyError) {
       console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Exception transforming key "${originalKey}":`, keyError);
-      console.trace("Stack trace for key transformation error");
-      
-      // Assert that originalKey is indeed a string before calling toLowerCase
-      console.assert(typeof originalKey === 'string', `[toSnakeCaseKeys] ASSERTION FAILED: originalKey is not a string before exception fallback toLowerCase! Type: ${typeof originalKey}, Value:`, originalKey);
-      snakeKey = originalKey.toLowerCase(); // Fallback to original key, ensuring it's lowercased
+      snakeKey = originalKey.toLowerCase(); // Fallback
     }
 
     let processedValue = originalValue;
 
     if (processedValue === undefined) {
-      processedValue = null; // Convert undefined to null for database compatibility
+      processedValue = null;
     } else if (processedValue !== null && typeof processedValue === 'object' && !Array.isArray(processedValue)) {
-      // Recursively process nested objects
       processedValue = toSnakeCaseKeys(processedValue);
     } else if (Array.isArray(processedValue)) {
-      // Process arrays: filter out null/undefined/empty strings, and recursively process nested objects
-      processedValue = processedValue.map(item => {
-        if (item === null || item === undefined || (typeof item === 'string' && item.trim() === '')) {
-          return null; // Filter out null, undefined, and empty strings
-        }
-        if (typeof item === 'object' && item !== null) {
-          return toSnakeCaseKeys(item); // Recursively process objects within arrays
-        }
-        return String(item).trim(); // Ensure all elements are trimmed strings
-      }).filter(item => item !== null); // Remove nulls after mapping
+      processedValue = processedValue
+        .map(item => {
+          if (item === null || item === undefined) return null;
+          if (typeof item === 'object') return toSnakeCaseKeys(item);
+          return item;
+        })
+        .filter(item => item !== null);
     }
 
     newObj[snakeKey] = processedValue;
-  }
+  });
+
   return newObj;
 };

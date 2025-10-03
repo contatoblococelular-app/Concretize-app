@@ -120,7 +120,7 @@ const MaterialManagerPage: React.FC = () => {
           return;
         }
 
-        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '')).filter(h => h); // Filter out empty headers
         const requiredHeaders = ["name", "traceQuantity", "traceUnit", "baseQuantity", "baseUnit", "fullPrice", "type"];
         const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
 
