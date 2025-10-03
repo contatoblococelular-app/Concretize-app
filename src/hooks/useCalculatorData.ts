@@ -214,6 +214,20 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
+  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
+    if (!userId) return;
+    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
+    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
+    if (error) {
+      toast.error("Erro ao deletar traço salvo.");
+      console.error("[deleteTraceFromSupabase] Supabase delete trace error:", error.message);
+      throw new Error(error.message);
+    } else {
+      toast.success("Traço salvo excluído com sucesso!");
+      console.log("[deleteTraceFromSupabase] Trace deleted successfully:", traceId);
+    }
+  }, [userId]);
+
   const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => {
     if (!userId) {
       toast.error("Você precisa estar logado para salvar um traço.");
