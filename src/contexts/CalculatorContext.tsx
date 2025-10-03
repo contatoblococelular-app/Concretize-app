@@ -235,18 +235,20 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
         purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
       };
-      console.log("[batchUpsertCustomMaterialsToSupabase] Input to toSnakeCaseKeys (materialWithUserId):", materialWithUserId); // NEW LOG
+      
+      // CRITICAL DEBUG LOG: Log the material *before* transformation
+      console.log("[CalculatorContext] DEBUG: Material before toSnakeCaseKeys (batchUpsert):", JSON.stringify(materialWithUserId, null, 2)); // ADICIONE ESTA LINHA
       
       let transformedMaterial: Record<string, any> = {};
       try {
         transformedMaterial = toSnakeCaseKeys(materialWithUserId);
-      } catch (e) {
-        console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e, "for material:", materialWithUserId);
+      } catch (e: any) {
+        console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e.message || e, "for material:", materialWithUserId);
         toast.error("Erro interno ao processar material para importação.");
         return null; // Return null to be filtered out later
       }
       
-      console.log("[batchUpsertCustomMaterialsToSupabase] Output from toSnakeCaseKeys (transformedMaterial):", transformedMaterial); // NEW LOG
+      console.log("[batchUpsertCustomMaterialsToSupabase] Output from toSnakeCaseKeys (transformedMaterial):", JSON.stringify(transformedMaterial, null, 2)); // NEW LOG
 
       // Ensure transformedMaterial is an object before returning
       if (transformedMaterial === null || typeof transformedMaterial !== 'object' || Array.isArray(transformedMaterial)) {
@@ -255,7 +257,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       }
       return transformedMaterial;
     }).filter(m => {
-      console.log('[batchUpsertCustomMaterialsToSupabase] Filter item (m) before final check:', m); // NEW LOG
       // Ensure 'm' is a non-null, non-array object with keys
       if (m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length > 0) {
         return true;
@@ -264,7 +265,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return false;
     });
 
-    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert:", JSON.stringify(materialsToUpsert, null, 2));
+    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert (final filtered list):", JSON.stringify(materialsToUpsert, null, 2));
     const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
