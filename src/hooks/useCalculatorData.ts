@@ -8,6 +8,7 @@ import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
 
 export const useCalculatorData = () => {
+  console.log("[useCalculatorData] Hook initialized."); // Adicionado log de inicialização
   const { user } = useAuth();
   const userId = user?.id;
 
@@ -199,6 +200,21 @@ export const useCalculatorData = () => {
       throw new Error(error.message);
     } else {
       console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
+    }
+  }, [userId]);
+
+  // DEBUG: Adding a log to confirm this function is being defined.
+  console.log("[useCalculatorData] Defining deleteCustomMaterialFromSupabase..."); // Adicionado log de definição
+  const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
+    if (!userId) return;
+    console.log("[deleteCustomMaterialFromSupabase] Deleting custom material from Supabase:", materialId); // Adicionado log de execução
+    const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
+    if (error) {
+      toast.error("Erro ao deletar material personalizado.");
+      console.error("[deleteCustomMaterialFromSupabase] Supabase delete custom material error:", error.message);
+      throw new Error(error.message);
+    } else {
+      console.log("[deleteCustomMaterialFromSupabase] Custom material deleted successfully:", materialId);
     }
   }, [userId]);
 
