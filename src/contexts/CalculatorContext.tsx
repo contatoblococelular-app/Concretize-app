@@ -239,13 +239,13 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     if (!userId || materials.length === 0) return;
 
     const materialsToUpsert = materials.map(material => {
-      // Add a defensive check for 'material' itself
+      // Adiciona uma verificação defensiva para 'material' em si
       if (material === null || material === undefined) {
-        console.warn("[batchUpsertCustomMaterialsToSupabase] Skipping null/undefined material in batch upsert.");
+        console.warn("[batchUpsertCustomMaterialsToSupabase] Ignorando material nulo/indefinido no upsert em lote.");
         return null;
       }
 
-      // Ensure all fields are explicitly initialized to non-undefined values
+      // Garante que todos os campos são explicitamente inicializados para valores não-undefined
       const materialWithUserId: MaterialPayload = {
         id: material.id || undefined,
         user_id: userId,
@@ -262,51 +262,52 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         isDefault: material.isDefault ?? false,
         is_deleted: material.is_deleted ?? false,
         created_at: material.created_at || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        updated_at: material.updated_at || new Date().toISOString(), // Garante updated_at
       };
       
       let transformedMaterial: Record<string, any> = {};
       try {
+        console.log("[batchUpsertCustomMaterialsToSupabase] Material antes de toSnakeCaseKeys:", JSON.stringify(materialWithUserId, null, 2)); // Log detalhado
         transformedMaterial = toSnakeCaseKeys(materialWithUserId);
       } catch (e: any) {
-        console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e.message || e, "for material:", materialWithUserId);
+        console.error("[batchUpsertCustomMaterialsToSupabase] Erro durante a transformação toSnakeCaseKeys:", e.message || e, "para o material:", materialWithUserId);
         toast.error("Erro interno ao processar material para importação.");
         return null;
       }
       
       if (transformedMaterial === null || typeof transformedMaterial !== 'object' || Array.isArray(transformedMaterial)) {
-        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null:", transformedMaterial, "for material:", materialWithUserId);
+        console.error("[batchUpsertCustomMaterialsToSupabase] ERRO CRÍTICO: toSnakeCaseKeys retornou não-objeto ou nulo:", transformedMaterial, "para o material:", materialWithUserId);
         return null;
       }
       return transformedMaterial;
-    }).filter(m => m !== null); // Filter out any nulls from transformation errors
+    }).filter(m => m !== null); // Filtra quaisquer nulos de erros de transformação
 
     if (materialsToUpsert.length === 0) {
-      console.warn("[batchUpsertCustomMaterialsToSupabase] No valid materials to upsert after cleaning and transformation.");
+      console.warn("[batchUpsertCustomMaterialsToSupabase] Nenhum material válido para upsert após limpeza e transformação.");
       return;
     }
 
-    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert (final filtered list):", JSON.stringify(materialsToUpsert, null, 2));
+    console.log("[batchUpsertCustomMaterialsToSupabase] Materiais antes do upsert (lista final filtrada):", JSON.stringify(materialsToUpsert, null, 2));
     const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
       console.error("Supabase batch upsert custom materials error:", error.message);
       throw new Error(error.message);
     } else {
-      console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
+      console.log("[batchUpsertCustomMaterialsToSupabase] Materiais em lote salvos com sucesso (resposta do Supabase):", data);
     }
   }, [userId]);
 
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
     if (!userId) return;
-    console.log("[deleteCustomMaterialFromSupabase] Deleting material from Supabase:", materialId);
+    console.log("[deleteCustomMaterialFromSupabase] Deletando material do Supabase:", materialId);
     const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
     if (error) {
       toast.error("Erro ao deletar material personalizado permanentemente.");
       console.error("Supabase delete custom material error:", error.message);
       throw new Error(error.message);
     } else {
-      console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
+      console.log("[deleteCustomMaterialFromSupabase] Material deletado com sucesso:", materialId);
     }
   }, [userId]);
 
@@ -316,7 +317,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return null;
     }
     
-    // Ensure all fields are explicitly initialized to non-undefined values
+    // Garante que todos os campos são explicitamente inicializados para valores não-undefined
     const cleanedTrace = {
       id: trace.id || undefined,
       user_id: userId,
@@ -395,7 +396,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       toast.error("Você precisa estar logado para excluir traços.");
       return;
     }
-    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
+    console.log("[deleteTraceFromSupabase] Deletando traço do Supabase:", traceId);
     const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
     if (error) {
       toast.error("Erro ao deletar traço.");
