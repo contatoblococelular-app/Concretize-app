@@ -192,6 +192,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
     newCustomItemType, // Still needed to pass initial type to MaterialForm
     addCustomMaterial,
+    handleAddCustomMaterialToCategory, // Exporting the function here
 
     // Edit Material Modal
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
