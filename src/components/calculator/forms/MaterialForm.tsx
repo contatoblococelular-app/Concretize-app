@@ -101,7 +101,6 @@ const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
     onSubmit(materialPayload);
   };
 
-  // Move the id logic outside JSX
   const formId = isNewMaterial ? "add-material-form" : `edit-material-form-${initialMaterial?.id}`;
 
   return (
