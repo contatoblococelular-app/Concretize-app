@@ -100,6 +100,8 @@ export const useCalculatorData = () => {
       updated_at: new Date().toISOString(),
     };
 
+    console.log("[saveCustomMaterialToSupabase] cleanedMaterial.functionDescriptions before snake_case:", cleanedMaterial.functionDescriptions);
+
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
     // If it's an insert (new material or default being customized), remove 'id' so Supabase generates a new UUID.
@@ -110,6 +112,7 @@ export const useCalculatorData = () => {
       snakeCaseMaterial.id = material.id; // Ensure ID is explicitly set for existing materials
     }
 
+    console.log("[saveCustomMaterialToSupabase] snakeCaseMaterial.function_descriptions before Supabase call:", snakeCaseMaterial.function_descriptions);
     console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
 
     const { data, error } = await supabase
@@ -297,21 +300,6 @@ export const useCalculatorData = () => {
     toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
     console.log("[saveTraceToSupabase] Trace saved successfully (Supabase response):", data);
     return data ? data[0] : null;
-  }, [userId]);
-
-  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para excluir traços.");
-      return;
-    }
-    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
-    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
-    if (error) {
-      toast.error("Erro ao deletar traço.");
-      console.error("[deleteTraceFromSupabase] Supabase delete trace error:", error.message);
-      throw new Error(error.message);
-    }
-    else toast.success("Traço salvo excluído com sucesso!");
   }, [userId]);
 
   return {

@@ -228,10 +228,12 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseUnit: editMaterialBaseUnit,
       fullPrice: editMaterialFullPrice,
       description: editMaterialDescription.trim(),
-      functionDescriptions: editMaterialFunctionDescriptions,
+      functionDescriptions: editMaterialFunctionDescriptions, // This is where the functions come from
       purchaseLinks: editMaterialPurchaseLinks,
       type: editMaterialType,
     };
+
+    console.log("[saveEditedMaterialHandler] updatedFields.functionDescriptions before calling saveEditedMaterial:", updatedFields.functionDescriptions);
 
     try {
       await saveEditedMaterial(editingMaterial, updatedFields);

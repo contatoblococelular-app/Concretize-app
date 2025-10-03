@@ -82,6 +82,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       purchaseLinks: updatedFields.purchaseLinks || editingMaterial.purchaseLinks || [],
     };
 
+    console.log("[saveEditedMaterial] finalMaterial.functionDescriptions before calling saveCustomMaterialToSupabase:", finalMaterial.functionDescriptions);
+
     // Log the IDs before deciding
     console.log("[saveEditedMaterial] Original editingMaterial.id:", editingMaterial.id);
     console.log("[saveEditedMaterial] isNewCustomizationOfDefault:", isNewCustomizationOfDefault);
