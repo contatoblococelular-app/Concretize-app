@@ -203,11 +203,10 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
-  // DEBUG: Adding a log to confirm this function is being defined.
-  console.log("[useCalculatorData] Defining deleteCustomMaterialFromSupabase..."); // Adicionado log de definição
+  console.log("[useCalculatorData] Defining deleteCustomMaterialFromSupabase...");
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
     if (!userId) return;
-    console.log("[deleteCustomMaterialFromSupabase] Deleting custom material from Supabase:", materialId); // Adicionado log de execução
+    console.log("[deleteCustomMaterialFromSupabase] Deleting custom material from Supabase:", materialId);
     const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
     if (error) {
       toast.error("Erro ao deletar material personalizado.");
@@ -218,7 +217,54 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
-  // DEBUG: Adding a log to confirm this function is being defined.
+  console.log("[useCalculatorData] Defining saveTraceToSupabase..."); // Adicionado log de definição
+  const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => {
+    console.log("[saveTraceToSupabase] Attempting to save trace to Supabase:", trace); // Log de execução
+    if (!userId) {
+      console.warn("[saveTraceToSupabase] No userId, cannot save trace.");
+      throw new Error("User not authenticated.");
+    }
+
+    const isUpdating = trace.id && isUUID(trace.id);
+
+    const tracePayload = {
+      ...trace,
+      user_id: userId,
+      created_at: trace.created_at || new Date().toISOString(),
+      observations: trace.observations || '',
+    };
+
+    let snakeCaseTrace = toSnakeCaseKeys(tracePayload);
+
+    if (!isUpdating) {
+      delete snakeCaseTrace.id;
+      console.log("[saveTraceToSupabase] ID removed for new trace insert. Supabase will generate.");
+    } else {
+      snakeCaseTrace.id = trace.id;
+      console.log("[saveTraceToSupabase] ID preserved for trace update:", snakeCaseTrace.id);
+    }
+
+    console.log("[saveTraceToSupabase] Final trace payload before Supabase call:", JSON.stringify(snakeCaseTrace, null, 2));
+
+    const { data, error } = await supabase
+      .from('traces')
+      .upsert(snakeCaseTrace, { onConflict: 'id' })
+      .select();
+
+    if (error) {
+      toast.error("Erro ao salvar traço.");
+      console.error("[saveTraceToSupabase] Supabase save trace error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseTrace, null, 2));
+      throw new Error(error.message);
+    } else if (data && data.length > 0) {
+      console.log("[saveTraceToSupabase] Trace saved successfully (Supabase response):", data);
+      return data[0] as SavedTrace;
+    } else {
+      console.warn("[saveTraceToSupabase] No data returned or no rows affected by save trace operation. Payload:", JSON.stringify(snakeCaseTrace, null, 2));
+      toast.error("Falha ao salvar traço: Nenhuma alteração aplicada ou ID inválido.");
+      throw new Error("No rows affected by save trace operation or invalid ID.");
+    }
+  }, [userId]);
+
   console.log("[useCalculatorData] Defining deleteTraceFromSupabase...");
   const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
     if (!userId) return;
