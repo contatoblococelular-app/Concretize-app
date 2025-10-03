@@ -119,10 +119,10 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       console.log("[saveEditedMaterial] Successfully saved material. Details:", { editingMaterialId: editingMaterial.id, materialToSaveName: materialToSave.name }); // NEW LOG
       
       // Defensive check for materialToSave before using its name
-      console.log("[saveEditedMaterial] Debugging toast: materialToSave content:", materialToSave); // Added debug log
       if (materialToSave && materialToSave.name) {
         toast.success(`Material "${materialToSave.name}" atualizado com sucesso.`);
       } else {
+        console.error("[saveEditedMaterial] materialToSave or materialToSave.name is undefined/null when trying to show success toast:", materialToSave);
         toast.success("Material atualizado com sucesso (nome não disponível para toast).");
       }
     } catch (error: any) {
