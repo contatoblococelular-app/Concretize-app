@@ -11,20 +11,23 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Pencil, Trash2, Link as LinkIcon, Circle } from "lucide-react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
+import { toast } from "sonner"; // Import toast
 
 interface MaterialTableProps {
   allMaterials: (Material | CustomMaterial)[];
   onEdit: (material: Material) => void;
-  onPermanentlyDelete: (materialId: string, materialType: Material['type']) => void; // Updated signature
+  onPermanentlyDelete: (material: MaterialPayload) => void; // Updated signature
+  userId: string | undefined; // Added userId prop
 }
 
 const MaterialTable: React.FC<MaterialTableProps> = ({
   allMaterials,
   onEdit,
   onPermanentlyDelete,
+  userId, // Receive userId
 }) => {
   const renderFunctionIcons = (functionDescriptions?: string[]) => {
     if (!functionDescriptions || functionDescriptions.length === 0) return <span className="text-muted-foreground text-xs">N/A</span>;
@@ -114,7 +117,19 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
                   <TableCell className="text-center">
                     <div className="flex justify-center gap-1">
                       <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => onEdit(material)} title="Editar Material"><Pencil className="h-3 w-3" /></Button>
-                      <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => onPermanentlyDelete(material.id, material.type)} title="Excluir Permanentemente"><Trash2 className="h-3 w-3" /></Button>
+                      <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => {
+                        if (!userId) {
+                          toast.error("Você precisa estar logado para excluir materiais.");
+                          return;
+                        }
+                        const materialPayload: MaterialPayload = {
+                          ...material,
+                          user_id: userId,
+                          functionDescriptions: material.functionDescriptions || [],
+                          purchaseLinks: material.purchaseLinks || [],
+                        };
+                        onPermanentlyDelete(materialPayload);
+                      }} title="Excluir Permanentemente"><Trash2 className="h-3 w-3" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -138,7 +153,19 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
                 </div>
                 <div className="flex items-center gap-1">
                   <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onEdit(material)} title="Editar Material"><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => onPermanentlyDelete(material.id, material.type)} title="Excluir Permanentemente"><Trash2 className="h-4 w-4" /></Button>
+                  <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => {
+                    if (!userId) {
+                      toast.error("Você precisa estar logado para excluir materiais.");
+                      return;
+                    }
+                    const materialPayload: MaterialPayload = {
+                      ...material,
+                      user_id: userId,
+                      functionDescriptions: material.functionDescriptions || [],
+                      purchaseLinks: material.purchaseLinks || [],
+                    };
+                    onPermanentlyDelete(materialPayload);
+                  }} title="Excluir Permanentemente"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

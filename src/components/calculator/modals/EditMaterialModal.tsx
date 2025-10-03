@@ -7,6 +7,8 @@ import MaterialForm from "../forms/MaterialForm";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { MaterialPayload } from "@/types/materials"; // Import MaterialPayload
+import { toast } from "sonner"; // Import toast
 
 interface EditMaterialModalProps {
   modalState: ReturnType<typeof useMaterialModals>;
@@ -15,7 +17,7 @@ interface EditMaterialModalProps {
 }
 
 const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calculatorState, materialActions }) => {
-  const { availableFunctions } = calculatorState;
+  const { availableFunctions, userId } = calculatorState; // Get userId from calculatorState
   const {
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
     editingMaterial,
@@ -40,8 +42,18 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
   const { permanentlyDeleteItem } = materialActions;
 
   const handlePermanentDelete = () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para excluir materiais.");
+      return;
+    }
     if (editingMaterial) {
-      permanentlyDeleteItem(editingMaterial);
+      const materialPayload: MaterialPayload = {
+        ...editingMaterial,
+        user_id: userId, // Ensure user_id is always present
+        functionDescriptions: editingMaterial.functionDescriptions || [],
+        purchaseLinks: editingMaterial.purchaseLinks || [],
+      };
+      permanentlyDeleteItem(materialPayload);
       setIsEditMaterialModalOpen(false);
     }
   };
@@ -59,13 +71,13 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
             description={editMaterialDescription}
             setDescription={setEditMaterialDescription}
             functionDescriptions={editMaterialFunctionDescriptions}
-            setFunctionDescriptions={setEditMaterialFunctionDescriptions} // Adicionado
+            setFunctionDescriptions={setEditMaterialFunctionDescriptions}
             currentFunctionSelection={currentEditFunctionSelection}
             setCurrentFunctionSelection={setCurrentEditFunctionSelection}
             addFunction={addFunctionToEditMaterial}
             removeFunction={removeFunctionFromEditMaterial}
             purchaseLinks={editMaterialPurchaseLinks}
-            setPurchaseLinks={setEditMaterialPurchaseLinks} // Adicionado
+            setPurchaseLinks={setEditMaterialPurchaseLinks}
             currentLink={editMaterialCurrentLink}
             setCurrentLink={setEditMaterialCurrentLink}
             addLink={addEditPurchaseLink}

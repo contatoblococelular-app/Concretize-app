@@ -1,19 +1,21 @@
 import React from "react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
+import { toast } from "sonner"; // Import toast
 
 interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onToggleMaterial: (material: Material) => void;
-  onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void;
+  onDeleteCustomMaterial: (material: MaterialPayload) => void; // Updated signature
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
   onDeselectAll: () => void; // Nova prop para desmarcar todos
+  userId: string | undefined; // Added userId prop
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
@@ -24,6 +26,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onOpenEditMaterialModal,
   onAddCustomMaterial,
   onDeselectAll, // Receber a nova prop
+  userId, // Receive userId
 }) => {
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
@@ -92,7 +95,19 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
               variant="ghost"
               size="icon"
               className="h-6 w-6 rounded-full bg-destructive/80 text-white hover:bg-destructive"
-              onClick={() => onDeleteCustomMaterial(material.id, material.type)}
+              onClick={() => {
+                if (!userId) {
+                  toast.error("Você precisa estar logado para desativar materiais.");
+                  return;
+                }
+                const materialPayload: MaterialPayload = {
+                  ...material,
+                  user_id: userId,
+                  functionDescriptions: material.functionDescriptions || [],
+                  purchaseLinks: material.purchaseLinks || [],
+                };
+                onDeleteCustomMaterial(materialPayload);
+              }}
               title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
             >
               <Trash2 className="h-3 w-3" />

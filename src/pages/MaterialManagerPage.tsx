@@ -269,6 +269,7 @@ const MaterialManagerPage: React.FC = () => {
           allMaterials={combinedMaterials}
           onEdit={openEditMaterialModal}
           onPermanentlyDelete={permanentlyDeleteItem}
+          userId={userId} // Pass userId here
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />

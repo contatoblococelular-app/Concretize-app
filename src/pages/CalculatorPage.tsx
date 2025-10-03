@@ -43,6 +43,7 @@ const CalculatorPage: React.FC = () => {
     totalTraceCost,
     dataLoading,
     allUserCustomMaterials,
+    userId, // Get userId from calculatorState
   } = calculatorState;
 
   const {
@@ -80,7 +81,7 @@ const CalculatorPage: React.FC = () => {
           } else {
             functionCounts[func] = 1;
           }
-        }); // <--- Chave de fechamento adicionada aqui
+        });
       }
     });
 
@@ -170,11 +171,12 @@ const CalculatorPage: React.FC = () => {
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
-            onToggleMaterial={toggleMaterialInActiveList} // Corrected
-            onDeleteCustomMaterial={(id, type) => softDeleteAndRemoveActiveItem(id, type)} // Passando id e type
+            onToggleMaterial={toggleMaterialInActiveList}
+            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Now expects MaterialPayload
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
-            onDeselectAll={handleDeselectAllMaterials} // Passar a nova função
+            onDeselectAll={handleDeselectAllMaterials}
+            userId={userId} // Pass userId here
           />
         </div>
 
