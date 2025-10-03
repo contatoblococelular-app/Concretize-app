@@ -79,7 +79,7 @@ export const useCalculatorData = () => {
       return;
     }
     
-    const isUpdating = material.id && material.id.trim() !== '';
+    const isUpdatingExistingCustomMaterial = material.id && material.id.trim() !== '';
 
     const cleanedMaterial: MaterialPayload = {
       user_id: userId,
@@ -101,26 +101,30 @@ export const useCalculatorData = () => {
 
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
-    let query;
-    if (isUpdating) {
-      // For updating an existing material
-      snakeCaseMaterial.id = material.id; // Ensure ID is present for the update clause
-      query = supabase.from('custom_materials').update(snakeCaseMaterial).eq('id', material.id).eq('user_id', userId);
-    } else {
-      // For inserting a new material, let Supabase generate the ID
+    // If it's a new material (no ID provided), ensure 'id' is not in the payload
+    // so Supabase generates a new UUID.
+    // If it's an update, the 'id' should already be in `material` and `snakeCaseMaterial`.
+    if (!isUpdatingExistingCustomMaterial) {
       delete snakeCaseMaterial.id; 
-      query = supabase.from('custom_materials').insert(snakeCaseMaterial);
     }
 
     console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
 
-    const { data, error } = await query.select();
+    const { data, error } = await supabase
+      .from('custom_materials')
+      .upsert(snakeCaseMaterial, { onConflict: 'id' }) // Use upsert with onConflict: 'id'
+      .select(); // Always select to get the affected rows
+
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
       console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseMaterial, null, 2));
       throw new Error(error.message);
-    } else {
+    } else if (data && data.length > 0) {
       console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
+    } else {
+      console.warn("[saveCustomMaterialToSupabase] No data returned or no rows affected by save operation. This might indicate an issue with the ID or data. Payload:", JSON.stringify(snakeCaseMaterial, null, 2));
+      toast.error("Falha ao salvar material: Nenhuma alteração aplicada ou ID inválido.");
+      throw new Error("No rows affected by save operation or invalid ID.");
     }
   }, [userId]);
 
@@ -165,12 +169,12 @@ export const useCalculatorData = () => {
         return null;
       }
 
-      // If it's a new material (no ID), remove the 'id' key from the transformed object
-      // so Supabase can generate it.
-      if (!material.id) { 
-        delete transformedMaterial.id;
+      // Se for um material existente com ID, garante que o ID esteja no payload
+      // Se for um novo material (sem ID), remove o 'id' para que o Supabase o gere
+      if (material.id && material.id.trim() !== '') { 
+        transformedMaterial.id = material.id;
       } else {
-        transformedMaterial.id = material.id; // Ensure ID is present for existing materials
+        delete transformedMaterial.id;
       }
 
       return transformedMaterial;

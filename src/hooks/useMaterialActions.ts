@@ -82,12 +82,18 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       purchaseLinks: updatedFields.purchaseLinks || editingMaterial.purchaseLinks || [],
     };
 
+    // Log the IDs before deciding
+    console.log("[saveEditedMaterial] Original editingMaterial.id:", editingMaterial.id);
+    console.log("[saveEditedMaterial] isNewCustomizationOfDefault:", isNewCustomizationOfDefault);
+
     // If it's a new customization of a default material, remove the ID so Supabase generates a new UUID.
     // Otherwise, ensure the ID is present for upserting an existing custom material.
     if (isNewCustomizationOfDefault) {
       delete finalMaterial.id; 
+      console.log("[saveEditedMaterial] New customization of default: finalMaterial.id set to undefined.");
     } else {
-      finalMaterial.id = editingMaterial.id;
+      finalMaterial.id = editingMaterial.id; // Ensure existing ID is used for update
+      console.log("[saveEditedMaterial] Existing custom material: finalMaterial.id set to:", finalMaterial.id);
     }
 
     try {
