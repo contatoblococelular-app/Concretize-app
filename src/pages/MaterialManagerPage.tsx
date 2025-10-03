@@ -135,13 +135,19 @@ const MaterialManagerPage: React.FC = () => {
                 materialData.id = (value && isUUID(value)) ? value : undefined;
                 break;
               case 'name':
+                materialData.name = value || '';
+                break;
               case 'description':
+                materialData.description = value || '';
+                break;
               case 'traceUnit':
+                materialData.traceUnit = value || 'kg';
+                break;
               case 'baseUnit':
-                materialData[header] = value;
+                materialData.baseUnit = value || 'kg';
                 break;
               case 'type':
-                materialData[header] = value as Material['type'];
+                materialData.type = (value as Material['type']) || 'materiaisBasicos';
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':
@@ -167,10 +173,19 @@ const MaterialManagerPage: React.FC = () => {
             }
           });
 
-          if (!materialData.name || !materialData.type || materialData.traceQuantity === undefined || materialData.baseQuantity === undefined || materialData.fullPrice === undefined) {
-            toast.error(`Linha ${i + 1}: Dados incompletos para o material. Verifique 'name', 'type', 'traceQuantity', 'baseQuantity', 'fullPrice'.`);
+          // Final validation and default assignment for required fields
+          if (!materialData.name) {
+            toast.error(`Linha ${i + 1}: Nome do material é obrigatório.`);
             continue;
           }
+          if (!materialData.type) {
+            toast.error(`Linha ${i + 1}: Tipo do material é obrigatório.`);
+            continue;
+          }
+          if (materialData.traceQuantity === undefined) materialData.traceQuantity = 0;
+          if (materialData.baseQuantity === undefined) materialData.baseQuantity = 0;
+          if (materialData.fullPrice === undefined) materialData.fullPrice = 0;
+
 
           const validTypes = ['materiaisBasicos', 'agregados', 'aditivos'];
           if (!validTypes.includes(materialData.type as string)) {

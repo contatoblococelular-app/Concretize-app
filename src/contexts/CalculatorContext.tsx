@@ -203,16 +203,20 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return;
     }
     
-    // Ensure all array fields are arrays and string fields are strings
+    // Ensure all fields are explicitly initialized to non-undefined values
     const cleanedMaterial: MaterialPayload = {
-      ...material,
+      id: material.id || undefined, // Keep id as undefined if not present for new inserts
       user_id: userId,
       name: material.name || '',
       description: material.description || '',
       functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
       purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
+      traceQuantity: material.traceQuantity ?? 0,
       traceUnit: material.traceUnit || 'kg',
+      baseQuantity: material.baseQuantity ?? 0,
       baseUnit: material.baseUnit || 'kg',
+      fullPrice: material.fullPrice ?? 0,
+      type: material.type || 'materiaisBasicos', // Default type if missing
       isDefault: material.isDefault ?? false,
       is_deleted: material.is_deleted ?? false,
       created_at: material.created_at || new Date().toISOString(),
@@ -241,16 +245,20 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         return null;
       }
 
-      // Ensure all array fields are arrays and string fields are strings
+      // Ensure all fields are explicitly initialized to non-undefined values
       const materialWithUserId: MaterialPayload = {
-        ...material,
+        id: material.id || undefined,
         user_id: userId,
         name: material.name || '',
         description: material.description || '',
         functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
         purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
+        traceQuantity: material.traceQuantity ?? 0,
         traceUnit: material.traceUnit || 'kg',
+        baseQuantity: material.baseQuantity ?? 0,
         baseUnit: material.baseUnit || 'kg',
+        fullPrice: material.fullPrice ?? 0,
+        type: material.type || 'materiaisBasicos',
         isDefault: material.isDefault ?? false,
         is_deleted: material.is_deleted ?? false,
         created_at: material.created_at || new Date().toISOString(),
@@ -259,7 +267,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       
       let transformedMaterial: Record<string, any> = {};
       try {
-        transformedMaterial = toSnakeCaseKeys(materialWithUserId); // Line 78
+        transformedMaterial = toSnakeCaseKeys(materialWithUserId);
       } catch (e: any) {
         console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e.message || e, "for material:", materialWithUserId);
         toast.error("Erro interno ao processar material para importação.");
@@ -308,42 +316,64 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       return null;
     }
     
-    // Ensure all array fields are arrays and string fields are strings
+    // Ensure all fields are explicitly initialized to non-undefined values
     const cleanedTrace = {
-      ...trace,
+      id: trace.id || undefined,
       user_id: userId,
       project_name: trace.project_name || '',
       project_date: trace.project_date || new Date().toISOString().split("T")[0],
+      form_size: trace.form_size ?? 0,
       observations: trace.observations || '',
       basic_materials: Array.isArray(trace.basic_materials) ? trace.basic_materials.map(m => ({
-        ...m,
+        id: m.id || '',
         name: m.name || '',
         description: m.description || '',
+        traceQuantity: m.traceQuantity ?? 0,
         traceUnit: m.traceUnit || 'kg',
+        baseQuantity: m.baseQuantity ?? 0,
         baseUnit: m.baseUnit || 'kg',
+        fullPrice: m.fullPrice ?? 0,
+        calculatedCost: m.calculatedCost ?? 0,
+        type: m.type || 'materiaisBasicos',
+        isDefault: m.isDefault ?? false,
         proportion: m.proportion || '0.00%',
         functionDescriptions: Array.isArray(m.functionDescriptions) ? m.functionDescriptions : [],
         purchaseLinks: Array.isArray(m.purchaseLinks) ? m.purchaseLinks : [],
+        is_deleted: m.is_deleted ?? false,
       })) : [],
       aggregates: Array.isArray(trace.aggregates) ? trace.aggregates.map(m => ({
-        ...m,
+        id: m.id || '',
         name: m.name || '',
         description: m.description || '',
+        traceQuantity: m.traceQuantity ?? 0,
         traceUnit: m.traceUnit || 'kg',
+        baseQuantity: m.baseQuantity ?? 0,
         baseUnit: m.baseUnit || 'kg',
+        fullPrice: m.fullPrice ?? 0,
+        calculatedCost: m.calculatedCost ?? 0,
+        type: m.type || 'agregados',
+        isDefault: m.isDefault ?? false,
         proportion: m.proportion || '0.00%',
         functionDescriptions: Array.isArray(m.functionDescriptions) ? m.functionDescriptions : [],
         purchaseLinks: Array.isArray(m.purchaseLinks) ? m.purchaseLinks : [],
+        is_deleted: m.is_deleted ?? false,
       })) : [],
       additives: Array.isArray(trace.additives) ? trace.additives.map(m => ({
-        ...m,
+        id: m.id || '',
         name: m.name || '',
         description: m.description || '',
+        traceQuantity: m.traceQuantity ?? 0,
         traceUnit: m.traceUnit || 'kg',
+        baseQuantity: m.baseQuantity ?? 0,
         baseUnit: m.baseUnit || 'kg',
+        fullPrice: m.fullPrice ?? 0,
+        calculatedCost: m.calculatedCost ?? 0,
+        type: m.type || 'aditivos',
+        isDefault: m.isDefault ?? false,
         proportion: m.proportion || '0.00%',
         functionDescriptions: Array.isArray(m.functionDescriptions) ? m.functionDescriptions : [],
         purchaseLinks: Array.isArray(m.purchaseLinks) ? m.purchaseLinks : [],
+        is_deleted: m.is_deleted ?? false,
       })) : [],
     };
 

@@ -10,7 +10,8 @@ export const isUUID = (uuid: string) => {
 };
 
 export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<string, any> => {
-  // Defensive check at the very beginning for null or undefined object
+  // console.log("[toSnakeCaseKeys] START: Processing object:", JSON.stringify(obj, null, 2));
+
   if (obj === null || obj === undefined || typeof obj !== 'object' || Array.isArray(obj)) {
     console.error("[toSnakeCaseKeys] CRITICAL ERROR: Input is not a valid object (null, undefined, non-object, or array). Returning empty object. Received:", obj);
     return {}; 
@@ -19,6 +20,8 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
   const newObj: Record<string, any> = {};
   
   Object.keys(obj).forEach(key => {
+    // console.log(`[toSnakeCaseKeys] DEBUG: Iterating key: "${key}" (Type: ${typeof key})`);
+
     if (typeof key !== 'string') {
       console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Encountered non-string key in Object.keys(). Skipping. Key:`, key, `Type: ${typeof key}`);
       return;
@@ -41,22 +44,25 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
       } else {
         snakeKey = transformedKey.toLowerCase();
       }
+      // console.log(`[toSnakeCaseKeys] DEBUG: Key transformed from "${trimmedKey}" to "${snakeKey}"`);
+      
     } catch (keyError) {
       console.error(`[toSnakeCaseKeys] CRITICAL ERROR: Exception transforming key "${trimmedKey}":`, keyError);
       snakeKey = trimmedKey.toLowerCase();
     }
 
     let processedValue = originalValue;
+    // console.log(`[toSnakeCaseKeys] DEBUG: Processing value for key "${snakeKey}":`, processedValue);
 
     if (processedValue === undefined) {
-      processedValue = null;
+      processedValue = null; // Convert undefined to null for database consistency
     } else if (processedValue !== null && typeof processedValue === 'object' && !Array.isArray(processedValue)) {
       // Recursive call: ensure processedValue is not null/undefined before passing
       processedValue = toSnakeCaseKeys(processedValue);
     } else if (Array.isArray(processedValue)) {
       processedValue = processedValue.map(item => {
         if (item === null || item === undefined || (typeof item === 'string' && item.trim() === '')) {
-          return null;
+          return null; // Filter out null, undefined, or empty strings from arrays
         }
         if (typeof item === 'object' && item !== null) {
           return toSnakeCaseKeys(item);
@@ -68,5 +74,6 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
     newObj[snakeKey] = processedValue;
   });
 
+  // console.log("[toSnakeCaseKeys] END: Transformed object:", JSON.stringify(newObj, null, 2));
   return newObj;
 };
