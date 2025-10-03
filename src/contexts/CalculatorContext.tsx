@@ -235,6 +235,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     if (!userId || materials.length === 0) return;
 
     const materialsToUpsert = materials.map(material => {
+      // Add a defensive check for 'material' itself
+      if (material === null || material === undefined) {
+        console.warn("[batchUpsertCustomMaterialsToSupabase] Skipping null/undefined material in batch upsert.");
+        return null;
+      }
+
       // Ensure all array fields are arrays and string fields are strings
       const materialWithUserId: MaterialPayload = {
         ...material,
@@ -253,7 +259,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       
       let transformedMaterial: Record<string, any> = {};
       try {
-        transformedMaterial = toSnakeCaseKeys(materialWithUserId);
+        transformedMaterial = toSnakeCaseKeys(materialWithUserId); // Line 78
       } catch (e: any) {
         console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e.message || e, "for material:", materialWithUserId);
         toast.error("Erro interno ao processar material para importação.");
