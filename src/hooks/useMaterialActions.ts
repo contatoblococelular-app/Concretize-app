@@ -1,8 +1,14 @@
 import { useCallback } from "react";
-import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
+import { Material, CustomMaterial } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
-import { allDefaultMaterials } from "@/data/defaultMaterials";
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
+
+// Helper to generate unique IDs for brand new materials
+const generateId = (name: string) => {
+  const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+  return `${baseId}-${Date.now()}`; // Append timestamp for uniqueness
+};
 
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
@@ -13,8 +19,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     setAllUserCustomMaterials,
     saveCustomMaterialToSupabase,
     deleteCustomMaterialFromSupabase,
-    fetchUserData,
-    allUserCustomMaterials,
+    fetchUserData, // Import fetchUserData
+    allUserCustomMaterials, // Also need this for softDeleteAndRemoveActiveItem
   } = state;
 
   const toggleMaterialInActiveList = useCallback((material: Material) => {
@@ -53,8 +59,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
   const saveEditedMaterial = useCallback(async (
     editingMaterial: Material,
-    updatedFields: Partial<MaterialPayload>,
-    editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null
+    updatedFields: Partial<Material>,
+    editingMaterialSource: 'active' | 'default' | 'deletedCustom' | null // Keep this parameter
   ) => {
     if (!userId) {
       toast.error("Você precisa estar logado para salvar materiais.");
@@ -62,31 +68,22 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
     if (!editingMaterial) return;
 
-    const finalMaterial: MaterialPayload = {
+    const finalMaterial: CustomMaterial = {
+      ...editingMaterial,
+      ...updatedFields,
       id: editingMaterial.id,
       user_id: userId,
-      name: updatedFields.name ?? editingMaterial.name,
-      description: updatedFields.description ?? editingMaterial.description,
-      functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions ?? [], // Garantido como array
-      purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks ?? [], // Garantido como array
-      traceQuantity: updatedFields.traceQuantity ?? editingMaterial.traceQuantity,
-      traceUnit: updatedFields.traceUnit ?? editingMaterial.traceUnit,
-      baseQuantity: updatedFields.baseQuantity ?? editingMaterial.baseQuantity,
-      baseUnit: updatedFields.baseUnit ?? editingMaterial.baseUnit,
-      fullPrice: updatedFields.fullPrice ?? editingMaterial.fullPrice,
-      type: updatedFields.type ?? editingMaterial.type,
       isDefault: false,
       is_deleted: false,
+      created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
     };
 
-    try {
-      await saveCustomMaterialToSupabase(finalMaterial);
-      await fetchUserData();
-      toast.success(`Material "${finalMaterial.name}" atualizado com sucesso.`);
-    } catch (error: any) {
-      console.error("[useMaterialActions] saveEditedMaterial: Erro ao salvar material:", error.message || error);
-      toast.error(`Erro ao salvar material: ${error.message || 'Erro desconhecido'}`);
-    }
+    await saveCustomMaterialToSupabase(finalMaterial);
+    await fetchUserData(); // Refetch all data to ensure consistency
+
+    toast.success(`Material "${finalMaterial.name}" atualizado com sucesso.`);
+
   }, [userId, fetchUserData, saveCustomMaterialToSupabase]);
 
   const softDeleteAndRemoveActiveItem = useCallback(async (materialId: string, materialType: Material['type']) => {
@@ -98,89 +95,62 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     const materialToUpdate = allUserCustomMaterials.find(m => m.id === materialId);
     const isDefaultMaterial = allDefaultMaterials.some(m => m.id === materialId);
 
-    try {
-      if (materialToUpdate) {
-        const updatedMaterial: MaterialPayload = {
-          id: materialToUpdate.id,
+    if (materialToUpdate) { // It's a custom material (or a default material that was customized)
+      const updatedMaterial: CustomMaterial = {
+        ...materialToUpdate,
+        is_deleted: true,
+        updated_at: new Date().toISOString(),
+      };
+      await saveCustomMaterialToSupabase(updatedMaterial);
+      // No need to update local allUserCustomMaterials here, fetchUserData will handle it
+    } else if (isDefaultMaterial) { // It's a default material not yet customized
+      const defaultMat = allDefaultMaterials.find(m => m.id === materialId);
+      if (defaultMat) {
+        const tombstone: CustomMaterial = {
+          ...defaultMat,
           user_id: userId,
-          name: materialToUpdate.name,
-          description: materialToUpdate.description,
-          functionDescriptions: materialToUpdate.functionDescriptions ?? [], // Garantido como array
-          purchaseLinks: materialToUpdate.purchaseLinks ?? [], // Garantido como array
-          traceQuantity: materialToUpdate.traceQuantity,
-          traceUnit: materialToUpdate.traceUnit,
-          baseQuantity: materialToUpdate.baseQuantity,
-          baseUnit: materialToUpdate.baseUnit,
-          fullPrice: materialToUpdate.fullPrice,
-          type: materialToUpdate.type,
-          isDefault: false,
+          isDefault: false, // It's now a user-managed "deleted" item
           is_deleted: true,
-          created_at: materialToUpdate.created_at,
+          created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         };
-        await saveCustomMaterialToSupabase(updatedMaterial);
-      } else if (isDefaultMaterial) {
-        const defaultMat = allDefaultMaterials.find(m => m.id === materialId);
-        if (defaultMat) {
-          const tombstone: MaterialPayload = {
-            id: defaultMat.id,
-            user_id: userId,
-            name: defaultMat.name,
-            description: defaultMat.description,
-            functionDescriptions: defaultMat.functionDescriptions ?? [], // Garantido como array
-            purchaseLinks: defaultMat.purchaseLinks ?? [], // Garantido como array
-            traceQuantity: defaultMat.traceQuantity,
-            traceUnit: defaultMat.traceUnit,
-            baseQuantity: defaultMat.baseQuantity,
-            baseUnit: defaultMat.baseUnit,
-            fullPrice: defaultMat.fullPrice,
-            type: defaultMat.type,
-            isDefault: false,
-            is_deleted: true,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
-          await saveCustomMaterialToSupabase(tombstone);
-        }
-      } else {
-        toast.error("Material não encontrado para exclusão.");
-        return;
+        await saveCustomMaterialToSupabase(tombstone);
+        // No need to update local allUserCustomMaterials here, fetchUserData will handle it
       }
-
-      await fetchUserData();
-      toast.success(`Material desativado.`);
-    } catch (error: any) {
-      console.error("[useMaterialActions] softDeleteAndRemoveActiveItem: Erro ao desativar material:", error.message || error);
-      toast.error(`Erro ao desativar material: ${error.message || 'Erro desconhecido'}`);
+    } else {
+      toast.error("Material não encontrado para exclusão.");
+      return;
     }
+
+    // After soft-deleting or creating tombstone, refetch all data
+    await fetchUserData();
+    toast.success(`Material desativado.`);
   }, [userId, allUserCustomMaterials, saveCustomMaterialToSupabase, fetchUserData]);
 
-  const permanentlyDeleteItem = useCallback(async (materialId: string, materialType: Material['type']) => {
+  const permanentlyDeleteItem = useCallback(async (materialId: string, materialType: Material['type']) => { // Changed signature
     if (!userId) {
       toast.error("Você precisa estar logado para excluir materiais.");
       return;
     }
+    // Find the material name for the confirmation and toast
     const materialName = allUserCustomMaterials.find(m => m.id === materialId)?.name || 
-                       allDefaultMaterials.find(m => m.id === materialId)?.name || 
-                       "material";
+                         allDefaultMaterials.find(m => m.id === materialId)?.name || 
+                         "material";
 
     if (!window.confirm(`Tem certeza que deseja excluir "${materialName}" PERMANENTEMENTE? Esta ação não pode ser desfeita.`)) return;
 
-    try {
-      await deleteCustomMaterialFromSupabase(materialId);
-      await fetchUserData();
-      toast.success(`Material "${materialName}" excluído permanentemente.`);
-    } catch (error: any) {
-      console.error("[useMaterialActions] permanentlyDeleteItem: Erro ao excluir material permanentemente:", error.message || error);
-      toast.error(`Erro ao excluir material permanentemente: ${error.message || 'Erro desconhecido'}`);
-    }
+    await deleteCustomMaterialFromSupabase(materialId); // Pass ID directly
+    await fetchUserData(); // Refetch all data to ensure consistency
+
+    toast.success(`Material "${materialName}" excluído permanentemente.`);
   }, [userId, allUserCustomMaterials, deleteCustomMaterialFromSupabase, fetchUserData]);
 
   return {
-    toggleMaterialInActiveList,
+    toggleMaterialInActiveList, // Renamed
     handleMaterialValueChange,
     saveEditedMaterial,
     softDeleteAndRemoveActiveItem,
     permanentlyDeleteItem,
+    generateId,
   };
 };
