@@ -35,17 +35,19 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   // Modal State for editing existing materials
   const [isEditMaterialModalOpen, setIsEditMaterialModalOpen] = useState<boolean>(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
-  const [editMaterialName, setEditMaterialName] = useState<string>("");
-  const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0);
-  const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg");
-  const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0);
-  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg");
-  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0);
-  const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
-  const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]);
-  const [editMaterialPurchaseLinks, setEditMaterialPurchaseLinks] = useState<string[]>([]);
-  const [editMaterialCurrentLink, setEditMaterialCurrentLink] = useState<string>("");
-  const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
+  // Removendo os estados locais para os campos de edição, pois o MaterialForm agora gerencia seu próprio estado
+  // e passa o payload completo.
+  const [editMaterialName, setEditMaterialName] = useState<string>(""); // Mantido para inicialização do editingMaterial
+  const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0); // Mantido para inicialização do editingMaterial
+  const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg"); // Mantido para inicialização do editingMaterial
+  const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0); // Mantido para inicialização do editingMaterial
+  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg"); // Mantido para inicialização do editingMaterial
+  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0); // Mantido para inicialização do editingMaterial
+  const [editMaterialDescription, setEditMaterialDescription] = useState<string>(""); // Mantido para inicialização do editingMaterial
+  const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]); // Mantido para inicialização do editingMaterial
+  const [editMaterialPurchaseLinks, setEditMaterialPurchaseLinks] = useState<string[]>([]); // Mantido para inicialização do editingMaterial
+  const [editMaterialCurrentLink, setEditMaterialCurrentLink] = useState<string>(""); // Mantido para inicialização do editingMaterial
+  const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos'); // Mantido para inicialização do editingMaterial
   const [editingMaterialSource, setEditingMaterialSource] = useState<'active' | 'default' | 'deletedCustom' | null>(null);
   const [currentEditFunctionSelection, setCurrentEditFunctionSelection] = useState<string>("");
 
@@ -184,6 +186,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
     setEditingMaterial(material);
+    // Estes estados são mantidos para inicializar o `editingMaterial` no `MaterialForm`
+    // mas o `MaterialForm` agora gerencia suas próprias alterações e passa o payload completo.
     setEditMaterialName(material.name);
     setEditMaterialTraceQuantity(material.traceQuantity);
     setEditMaterialTraceUnit(material.traceUnit);
@@ -207,50 +211,56 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setIsEditMaterialModalOpen(true);
   }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials]);
 
-  const saveEditedMaterialHandler = useCallback(async () => {
+  const saveEditedMaterialHandler = useCallback(async (materialPayloadFromForm: MaterialPayload) => { // Recebe o payload completo do formulário
     if (!userId && !editingMaterial?.isDefault) {
       toast.error("Você precisa estar logado para salvar alterações em materiais personalizados.");
       return;
     }
-    if (!editingMaterial) return;
-
-    if (!editMaterialName.trim()) {
-      toast.error('Por favor, insira um nome para o material.');
-      return;
-    }
-    if (editMaterialBaseQuantity <= 0 || editMaterialFullPrice < 0) {
-      toast.error('Quantidade base e preço cheio devem ser valores válidos.');
+    if (!editingMaterial) {
+      console.error("[saveEditedMaterialHandler] editingMaterial is null or undefined. Aborting save.");
+      toast.error("Erro: Material a ser editado não encontrado.");
       return;
     }
 
-    const updatedFields: Partial<Material> = {
-      name: editMaterialName.trim(),
-      traceQuantity: editMaterialTraceQuantity,
-      traceUnit: editMaterialTraceUnit,
-      baseQuantity: editMaterialBaseQuantity,
-      baseUnit: editMaterialBaseUnit,
-      fullPrice: editMaterialFullPrice,
-      description: editMaterialDescription.trim(),
-      functionDescriptions: editMaterialFunctionDescriptions, // This is where the functions come from
-      purchaseLinks: editMaterialPurchaseLinks,
-      type: editMaterialType,
+    // Usa o payload diretamente do formulário
+    const materialToSave: MaterialPayload = {
+      ...materialPayloadFromForm, // Usa o payload do formulário
+      user_id: userId!, // Garante que user_id seja definido
+      created_at: materialPayloadFromForm.created_at || new Date().toISOString(), // Preserva o created_at original
+      updated_at: new Date().toISOString(),
     };
 
-    console.log("[saveEditedMaterialHandler] updatedFields.functionDescriptions before calling saveEditedMaterial:", updatedFields.functionDescriptions);
-    console.log("[saveEditedMaterialHandler] editingMaterial.id:", editingMaterial.id);
+    // Lógica para determinar se é uma nova customização de um material padrão
+    const isNewCustomizationOfDefault = editingMaterial.isDefault && 
+                                       !allUserCustomMaterials.some(m => 
+                                           m.id === editingMaterial.id && 
+                                           m.user_id === userId && 
+                                           !m.is_deleted
+                                       );
 
+    if (isNewCustomizationOfDefault) {
+      materialToSave.id = undefined; // Força a inserção para nova customização
+    } else {
+      materialToSave.id = editingMaterial.id; // Mantém o ID original para atualizações
+    }
+
+    console.log("[saveEditedMaterialHandler] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2));
 
     try {
-      await saveEditedMaterial(editingMaterial, updatedFields);
-      // fetchUserData is called inside saveEditedMaterial now
-      setIsEditMaterialModalOpen(false);
+      await saveCustomMaterialToSupabase(materialToSave);
+      await fetchUserData();
+      
+      const materialNameForToast = materialToSave.name || "Material";
+      toast.success(`Material "${materialNameForToast}" atualizado com sucesso.`);
+      
+      setIsEditMaterialModalOpen(false); // Fecha o modal aqui
       setEditingMaterial(null);
       setEditingMaterialSource(null);
     } catch (error: any) {
       console.error("Error saving edited material handler:", error.message);
       toast.error("Erro ao salvar alterações do material.");
     }
-  }, [userId, editingMaterial, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialPurchaseLinks, editMaterialType, saveEditedMaterial]);
+  }, [userId, editingMaterial, allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase, setIsEditMaterialModalOpen, setEditingMaterial, setEditingMaterialSource]); // Atualiza as dependências
 
   const addFunctionToEditMaterial = useCallback(() => {
     if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {
@@ -328,23 +338,17 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     // Edit Material Modal
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
     editingMaterial,
-    editMaterialName, setEditMaterialName,
-    editMaterialTraceQuantity, setEditMaterialTraceQuantity,
-    editMaterialTraceUnit, setEditMaterialTraceUnit,
-    editMaterialBaseQuantity, setEditMaterialBaseQuantity,
-    editMaterialBaseUnit, setEditMaterialBaseUnit,
-    editMaterialFullPrice, setEditMaterialFullPrice,
-    editMaterialDescription, setEditMaterialDescription,
-    editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
-    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks,
-    editMaterialCurrentLink, setEditMaterialCurrentLink,
-    addEditPurchaseLink, removeEditPurchaseLink,
-    editMaterialTraceQuantity, setEditMaterialTraceQuantity,
-    editMaterialTraceUnit, setEditMaterialTraceUnit,
-    editMaterialBaseQuantity, setEditMaterialBaseQuantity,
-    editMaterialBaseUnit, setEditMaterialBaseUnit,
-    editMaterialFullPrice, setEditMaterialFullPrice,
-    editMaterialType, setEditMaterialType,
+    editMaterialName, setEditMaterialName, // Mantidos para compatibilidade de inicialização
+    editMaterialTraceQuantity, setEditMaterialTraceQuantity, // Mantidos para compatibilidade de inicialização
+    editMaterialTraceUnit, setEditMaterialTraceUnit, // Mantidos para compatibilidade de inicialização
+    editMaterialBaseQuantity, setEditMaterialBaseQuantity, // Mantidos para compatibilidade de inicialização
+    editMaterialBaseUnit, setEditMaterialBaseUnit, // Mantidos para compatibilidade de inicialização
+    editMaterialFullPrice, setEditMaterialFullPrice, // Mantidos para compatibilidade de inicialização
+    editMaterialDescription, setEditMaterialDescription, // Mantidos para compatibilidade de inicialização
+    editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions, // Mantidos para compatibilidade de inicialização
+    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks, // Mantidos para compatibilidade de inicialização
+    editMaterialCurrentLink, setEditMaterialCurrentLink, // Mantidos para compatibilidade de inicialização
+    editMaterialType, setEditMaterialType, // Mantidos para compatibilidade de inicialização
     currentEditFunctionSelection, setCurrentEditFunctionSelection,
     openEditMaterialModal,
     saveEditedMaterialHandler,
