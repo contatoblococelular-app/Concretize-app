@@ -31,15 +31,15 @@ const CartModal: React.FC<CartModalProps> = ({
 }) => {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-[90%] max-w-md p-6 md:max-w-xl md:p-8 animate-[slideIn_0.3s_ease-out]"> {/* Revertido w, max-w, p */}
+      <DialogContent className="w-[90%] max-w-md p-6 md:max-w-xl md:p-8 animate-[slideIn_0.3s_ease-out]">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-foreground md:text-3xl"> {/* Revertido text-2xl, md:text-3xl */}
+          <DialogTitle className="text-2xl font-bold text-foreground md:text-3xl">
             Seu Carrinho de Compras
           </DialogTitle>
         </DialogHeader>
         <div id="cart-items" className="max-h-[60vh] overflow-y-auto pr-4">
           {cartItems.length === 0 ? (
-            <p className="py-4 text-muted-foreground text-base">Seu carrinho está vazio.</p> {/* Revertido text-base */}
+            <p className="py-4 text-muted-foreground text-base">Seu carrinho está vazio.</p>
           ) : (
             cartItems.map((item) => (
               <div
@@ -47,16 +47,16 @@ const CartModal: React.FC<CartModalProps> = ({
                 className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-border py-4 sm:py-5 transition-all duration-300 ease-in-out hover:bg-primary/5 hover:px-2 sm:hover:px-5 hover:rounded-lg sm:hover:mx-[-20px]"
               >
                 <div className="flex-1 mb-4 sm:mb-0">
-                  <div className="mb-1 text-base font-semibold text-foreground sm:text-lg"> {/* Revertido text-base, sm:text-lg */}
+                  <div className="mb-1 text-base font-semibold text-foreground sm:text-lg">
                     {item.name}
                   </div>
-                  <div className="text-primary font-semibold text-base sm:text-lg"> {/* Revertido text-base, sm:text-lg */}
+                  <div className="text-primary font-semibold text-base sm:text-lg">
                     R$ {item.price.toFixed(2).replace(".", ",")}
                   </div>
                   <div className="mt-3 flex items-center">
                     <AppButton
                       variant="primary"
-                      className="h-8 w-8 rounded-full p-0 text-base sm:h-9 sm:w-9 sm:text-lg" // Revertido h, w, text-base, sm:h, sm:w, sm:text-lg
+                      className="h-8 w-8 rounded-full p-0 text-base sm:h-9 sm:w-9 sm:text-lg"
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                     >
                       -
@@ -68,11 +68,11 @@ const CartModal: React.FC<CartModalProps> = ({
                       onChange={(e) =>
                         updateQuantity(item.id, parseInt(e.target.value))
                       }
-                      className="mx-3 w-12 rounded-md border border-input p-2 text-center text-base text-foreground sm:mx-3 sm:w-14" // Revertido w, text-base, sm:w
+                      className="mx-3 w-12 rounded-md border border-input p-2 text-center text-base text-foreground sm:mx-3 sm:w-14"
                     />
                     <AppButton
                       variant="primary"
-                      className="h-8 w-8 rounded-full p-0 text-base sm:h-9 sm:w-9 sm:text-lg" // Revertido h, w, text-base, sm:h, sm:w, sm:text-lg
+                      className="h-8 w-8 rounded-full p-0 text-base sm:h-9 sm:w-9 sm:text-lg"
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
                     >
                       +
@@ -90,10 +90,10 @@ const CartModal: React.FC<CartModalProps> = ({
             ))
           )}
         </div>
-        <div className="mt-6 border-t-2 border-border pt-5 text-right text-xl font-bold text-foreground md:text-2xl"> {/* Revertido text-xl, md:text-2xl */}
+        <div className="mt-6 border-t-2 border-border pt-5 text-right text-xl font-bold text-foreground md:text-2xl">
           Total: R$ <span id="cart-total">{cartTotal.toFixed(2).replace(".", ",")}</span>
         </div>
-        <div className="mt-6 flex flex-col gap-4 md:flex-row md:justify-end"> {/* Revertido gap-4 */}
+        <div className="mt-6 flex flex-col gap-4 md:flex-row md:justify-end">
           <AppButton variant="outline" onClick={clearCart}>
             Esvaziar Carrinho
           </AppButton>
