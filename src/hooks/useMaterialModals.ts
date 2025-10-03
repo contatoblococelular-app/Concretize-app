@@ -178,6 +178,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
+    console.log("[openEditMaterialModal] Attempting to open modal for material:", material); // NEW LOG
     if (!userId && !material.isDefault) {
       toast.error("Você precisa estar logado para editar materiais personalizados.");
       return;

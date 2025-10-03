@@ -16,7 +16,12 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
   return (
     <>
       <AddMaterialModal modalState={modalState} calculatorState={calculatorState} />
-      <EditMaterialModal modalState={modalState} calculatorState={calculatorState} materialActions={materialActions} />
+      <EditMaterialModal
+        isOpen={modalState.isEditMaterialModalOpen}
+        onClose={() => modalState.setIsEditMaterialModalOpen(false)}
+        materialToEdit={modalState.editingMaterial}
+        onSave={modalState.saveEditedMaterialHandler}
+      />
       <AddFunctionModal
         isOpen={modalState.isAddFunctionModalOpen}
         onOpenChange={modalState.setIsAddFunctionModalOpen}
