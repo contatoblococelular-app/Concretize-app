@@ -64,19 +64,31 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
     if (!editingMaterial) return;
 
+    // Determine if this is a *new* customization of a default material
+    // This is true if the material is currently marked as default AND
+    // there isn't already a custom version of it for this user (identified by the same original ID).
+    const isNewCustomizationOfDefault = editingMaterial.isDefault && 
+                                       !state.allUserCustomMaterials.some(m => m.id === editingMaterial.id && m.user_id === userId);
+
     const finalMaterial: MaterialPayload = {
       ...editingMaterial,
       ...updatedFields,
-      id: editingMaterial.id,
       user_id: userId,
       isDefault: false, // Custom materials are never default
       is_deleted: false,
       created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      // Ensure array fields are always arrays
       functionDescriptions: updatedFields.functionDescriptions || editingMaterial.functionDescriptions || [],
       purchaseLinks: updatedFields.purchaseLinks || editingMaterial.purchaseLinks || [],
     };
+
+    // If it's a new customization of a default material, remove the ID so Supabase generates a new UUID.
+    // Otherwise, ensure the ID is present for upserting an existing custom material.
+    if (isNewCustomizationOfDefault) {
+      delete finalMaterial.id; 
+    } else {
+      finalMaterial.id = editingMaterial.id;
+    }
 
     try {
       await saveCustomMaterialToSupabase(finalMaterial);
@@ -87,7 +99,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       toast.error("Erro ao salvar material editado.");
     }
 
-  }, [userId, fetchUserData, saveCustomMaterialToSupabase]);
+  }, [userId, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
 
   const softDeleteAndRemoveActiveItem = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
