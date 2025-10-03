@@ -1,17 +1,16 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, SquarePlus, RefreshCw, FileText, Upload } from "lucide-react";
+import { ArrowLeft, SquarePlus, RefreshCw, FileText, Upload } from "lucide-react"; // Adicionado FileText e Upload
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialTable from "@/components/MaterialTable";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
+import { Material, CustomMaterial } from "@/types/materials";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import { toast } from "sonner";
-import { isUUID } from "@/lib/utils";
 
 const MaterialManagerPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -19,7 +18,7 @@ const MaterialManagerPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
   const { dataLoading, availableFunctions, allUserCustomMaterials, resetMaterialLibrary, userId, batchUpsertCustomMaterialsToSupabase, fetchUserData } = calculatorState;
-  const { permanentlyDeleteItem } = materialActions;
+  const { permanentlyDeleteItem } = materialActions; // This now expects (id, type)
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 
   const combinedMaterials: (Material | CustomMaterial)[] = React.useMemo(() => {
@@ -46,7 +45,7 @@ const MaterialManagerPage: React.FC = () => {
 
     // Converte os valores do mapa para um array e ordena por nome
     return Array.from(materialsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [allUserCustomMaterials]);
+  }, [allUserCustomMaterials]); // A dependência em allUserCustomMaterials garante o recálculo quando os dados mudam
 
   const handleResetLibrary = () => {
     if (window.confirm("Tem certeza que deseja resetar sua biblioteca? Todas as suas personalizações (edições, adições e exclusões) serão perdidas e os materiais padrão serão restaurados.")) {
@@ -120,7 +119,7 @@ const MaterialManagerPage: React.FC = () => {
           return;
         }
 
-        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '')).filter(h => h); // Filter out empty headers
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
         const requiredHeaders = ["name", "traceQuantity", "traceUnit", "baseQuantity", "baseUnit", "fullPrice", "type"];
         const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
 
@@ -129,16 +128,15 @@ const MaterialManagerPage: React.FC = () => {
           return;
         }
 
-        const importedMaterials: MaterialPayload[] = []; // Usar MaterialPayload
+        const importedMaterials: CustomMaterial[] = [];
         for (let i = 1; i < lines.length; i++) {
           const values = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim().replace(/^"|"$/g, ''));
-          const materialData: Partial<MaterialPayload> = {}; // Usar Partial<MaterialPayload>
+          const materialData: Partial<CustomMaterial> = {};
           headers.forEach((header, index) => {
             const value = values[index];
             switch (header) {
               case 'id':
-                // Se o ID do CSV for um UUID válido, use-o. Caso contrário, defina como undefined para Supabase gerar.
-                materialData.id = (value && isUUID(value)) ? value : undefined;
+                materialData.id = value || undefined;
                 break;
               case 'name':
               case 'description':
@@ -147,29 +145,16 @@ const MaterialManagerPage: React.FC = () => {
                 materialData[header] = value;
                 break;
               case 'type':
-                materialData[header] = value as Material['type'];
+                materialData[header] = value as Material['type']; // Adicionado asserção de tipo
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':
-                // Garante que os arrays sejam de strings válidas, filtrando null, undefined e strings vazias
-                materialData[header] = value
-                  ? value.split('|')
-                      .map(s => s ? String(s).trim() : '') // Converte para string e remove espaços, ou string vazia se nulo/indefinido
-                      .filter(s => s !== '') // Filtra strings vazias resultantes
-                  : [];
+                materialData[header] = value ? value.split('|').map(s => s.trim()).filter(s => s) : undefined;
                 break;
               case 'traceQuantity':
               case 'baseQuantity':
               case 'fullPrice':
                 materialData[header] = parseFloat(value) || 0;
-                break;
-              case 'isDefault':
-              case 'is_deleted':
-                materialData[header] = value.toLowerCase() === 'true';
-                break;
-              case 'created_at':
-              case 'updated_at':
-                materialData[header] = value || undefined;
                 break;
             }
           });
@@ -186,23 +171,25 @@ const MaterialManagerPage: React.FC = () => {
           }
 
           importedMaterials.push({
-            id: materialData.id, // Pode ser undefined, Supabase irá gerar
+            id: materialData.id || `imported-${Date.now()}-${i}`,
             user_id: userId,
             name: materialData.name,
             description: materialData.description || '',
-            functionDescriptions: materialData.functionDescriptions ?? [], // Garantido como array
-            purchaseLinks: materialData.purchaseLinks ?? [], // Garantido como array
+            functionDescriptions: materialData.functionDescriptions,
+            purchaseLinks: materialData.purchaseLinks,
             traceQuantity: materialData.traceQuantity,
             traceUnit: materialData.traceUnit || 'kg',
             baseQuantity: materialData.baseQuantity,
             baseUnit: materialData.baseUnit || 'kg',
             fullPrice: materialData.fullPrice,
+            calculatedCost: 0,
             type: materialData.type as Material['type'],
-            isDefault: materialData.isDefault ?? false,
-            is_deleted: materialData.is_deleted ?? false,
-            created_at: materialData.created_at,
-            updated_at: materialData.updated_at,
-          } as MaterialPayload);
+            isDefault: false,
+            proportion: '0.00%',
+            is_deleted: false,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
         }
 
         if (importedMaterials.length > 0) {
@@ -275,7 +262,7 @@ const MaterialManagerPage: React.FC = () => {
         <MaterialTable
           allMaterials={combinedMaterials}
           onEdit={openEditMaterialModal}
-          onPermanentlyDelete={permanentlyDeleteItem}
+          onPermanentlyDelete={(id, type) => permanentlyDeleteItem(id, type)}
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />

@@ -1,8 +1,8 @@
 import React from "react";
-import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
+import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2 } from "lucide-react";
+import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 
@@ -10,9 +10,10 @@ interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onToggleMaterial: (material: Material) => void;
-  onDeleteCustomMaterial: (material: MaterialPayload) => void; // Alterado para MaterialPayload
+  onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
+  onDeselectAll: () => void; // Nova prop para desmarcar todos
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
@@ -22,17 +23,21 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onDeleteCustomMaterial,
   onOpenEditMaterialModal,
   onAddCustomMaterial,
+  onDeselectAll, // Receber a nova prop
 }) => {
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
+    const deletedCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => m.is_deleted).map(m => m.id));
+    const activeCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => !m.is_deleted).map(m => m.id));
 
-    // Adiciona todos os materiais padrão ao mapa primeiro.
+    // Adiciona materiais padrão, mas apenas se não tiverem sido soft-deletados ou ativamente personalizados pelo usuário
     allDefaultMaterials.forEach(material => {
-      materialsMap.set(material.id, material);
+      if (!deletedCustomMaterialIds.has(material.id) && !activeCustomMaterialIds.has(material.id)) {
+        materialsMap.set(material.id, material);
+      }
     });
 
-    // Em seguida, adiciona os materiais personalizados do usuário.
-    // Se um material personalizado tiver o mesmo ID de um padrão, ele o substituirá.
+    // Adiciona materiais personalizados ativos (estes irão sobrescrever quaisquer padrões se os IDs colidirem, e são explicitamente não padrão)
     allUserCustomMaterials
       .filter(m => !m.is_deleted)
       .forEach(customMaterial => {
@@ -41,10 +46,18 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
 
     const allMaterials = Array.from(materialsMap.values());
 
-    // Separa a lista única em materiais padrão e personalizados.
+    const finalDefaultMaterials = allMaterials.filter(m => m.isDefault);
+    const finalCustomMaterials = allMaterials.filter(m => !m.isDefault);
+
+    console.log("[MaterialWall] allUserCustomMaterials (raw prop):", allUserCustomMaterials);
+    console.log("[MaterialWall] activeCustomMaterialIds:", Array.from(activeCustomMaterialIds));
+    console.log("[MaterialWall] deletedCustomMaterialIds:", Array.from(deletedCustomMaterialIds));
+    console.log("[MaterialWall] Computed defaultMaterials:", finalDefaultMaterials);
+    console.log("[MaterialWall] Computed customMaterials:", finalCustomMaterials);
+
     return {
-      defaultMaterials: allMaterials.filter(m => m.isDefault),
-      customMaterials: allMaterials.filter(m => !m.isDefault),
+      defaultMaterials: finalDefaultMaterials,
+      customMaterials: finalCustomMaterials,
     };
   }, [allUserCustomMaterials]);
 
@@ -79,7 +92,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
               variant="ghost"
               size="icon"
               className="h-6 w-6 rounded-full bg-destructive/80 text-white hover:bg-destructive"
-              onClick={() => onDeleteCustomMaterial(material)} // CORREÇÃO: Passar o objeto material completo
+              onClick={() => onDeleteCustomMaterial(material.id, material.type)}
               title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
             >
               <Trash2 className="h-3 w-3" />
@@ -94,9 +107,14 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     <Card className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
       <CardHeader className="flex flex-col sm:flex-row items-center justify-between pb-3 gap-2">
         <CardTitle className="text-lg font-semibold text-primary text-center sm:text-left">Todos os Materiais Disponíveis</CardTitle>
-        <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
-          <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" className="h-9 px-3 text-sm" onClick={onDeselectAll}>
+            <X className="h-3 w-3 mr-1" /> Desmarcar Todos
+          </Button>
+          <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
+            <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
         {/* Render Default Materials */}

@@ -3,13 +3,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { SquarePlus, Pencil, Trash2 } from "lucide-react";
-import { Material, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
+import { Material } from "@/types/materials";
 
 interface MaterialInputSectionProps {
   title: string;
   materials: Material[];
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
-  onRemoveItem: (material: MaterialPayload) => void; // Alterado para MaterialPayload
+  onRemoveItem: (material: Material) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
   type: Material['type'];
@@ -55,7 +55,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOpenEditMaterialModal(item)}>
                     <Pencil className="h-4 w-4 text-muted-foreground" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveItem(item)}> {/* CORREÇÃO: Passar o objeto item completo */}
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveItem(item)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
@@ -102,7 +102,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onOpenEditMaterialModal(item)}>
                   <Pencil className="h-3 w-3 text-muted-foreground" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item)}> {/* CORREÇÃO: Passar o objeto item completo */}
+                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item)}>
                   <Trash2 className="h-3 w-3 text-destructive" />
                 </Button>
               </div>

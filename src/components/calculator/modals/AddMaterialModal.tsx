@@ -6,7 +6,6 @@ import { CheckCircle } from "lucide-react";
 import MaterialForm from "../forms/MaterialForm";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
-import { MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 
 interface AddMaterialModalProps {
   modalState: ReturnType<typeof useMaterialModals>;
@@ -14,7 +13,7 @@ interface AddMaterialModalProps {
 }
 
 const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calculatorState }) => {
-  const { availableFunctions, userId } = calculatorState;
+  const { availableFunctions } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
     newCustomItemName, setNewCustomItemName,
@@ -48,13 +47,11 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
             description={newCustomItemDescription}
             setDescription={setNewCustomItemDescription}
             functionDescriptions={newCustomItemFunctionDescriptions}
-            // setFunctionDescriptions={setNewCustomItemFunctionDescriptions} // Removido, pois não é uma prop direta
             currentFunctionSelection={currentNewFunctionSelection}
             setCurrentFunctionSelection={setCurrentNewFunctionSelection}
             addFunction={addFunctionToNewMaterial}
             removeFunction={removeFunctionFromNewMaterial}
             purchaseLinks={newCustomItemPurchaseLinks}
-            // setPurchaseLinks={setNewCustomItemPurchaseLinks} // Removido, pois não é uma prop direta
             currentLink={newCustomItemCurrentLink}
             setCurrentLink={setNewCustomItemCurrentLink}
             addLink={addNewCustomPurchaseLink}

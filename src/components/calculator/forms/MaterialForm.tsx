@@ -14,13 +14,11 @@ interface MaterialFormProps {
   description: string;
   setDescription: (value: string) => void;
   functionDescriptions: string[];
-  // setFunctionDescriptions: (value: string[]) => void; // Removido, pois não é uma prop direta
   currentFunctionSelection: string;
   setCurrentFunctionSelection: (value: string) => void;
   addFunction: () => void;
   removeFunction: (func: string) => void;
   purchaseLinks: string[];
-  // setPurchaseLinks: (value: string[]) => void; // Removido, pois não é uma prop direta
   currentLink: string;
   setCurrentLink: (value: string) => void;
   addLink: () => void;
@@ -36,7 +34,7 @@ interface MaterialFormProps {
   fullPrice: number;
   setFullPrice: (value: number) => void;
   type: Material['type'];
-  setType: (value: Material['type']) => void; // CORREÇÃO: Garantir que setType aceita Material['type']
+  setType: (value: Material['type']) => void;
   availableFunctions: string[];
   onOpenAddFunctionModal: () => void;
 }
@@ -45,11 +43,9 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   name, setName,
   description, setDescription,
   functionDescriptions,
-  // setFunctionDescriptions, // Removido
   currentFunctionSelection, setCurrentFunctionSelection,
   addFunction, removeFunction,
   purchaseLinks,
-  // setPurchaseLinks, // Removido
   currentLink, setCurrentLink,
   addLink, removeLink,
   traceQuantity, setTraceQuantity,
