@@ -5,10 +5,11 @@ import { Plus, X } from "lucide-react";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import MaterialCard from "./MaterialCard"; // Import the renamed component
+import MaterialCard from "./MaterialCard";
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Importar materiais padrão
 
 interface MaterialLibrarySectionProps {
-  allUserCustomMaterials: CustomMaterial[]; // This is the source of truth for all materials (defaults + custom, with deletion status)
+  allUserCustomMaterials: CustomMaterial[]; // This is the source of truth for all custom materials (with deletion status)
   activeMaterialIds: Set<string>;
   onAddCustomMaterial: (type: Material['type']) => void;
   onDeselectAll: () => void;
@@ -24,9 +25,22 @@ const MaterialLibrarySection: React.FC<MaterialLibrarySectionProps> = ({
   const materialActions = useMaterialActions(calculatorState);
   const modalState = useMaterialModals(calculatorState, materialActions);
 
-  const activeMaterials = allUserCustomMaterials.filter(m => activeMaterialIds.has(m.id) && !m.is_deleted);
-  const inactiveMaterials = allUserCustomMaterials.filter(m => !activeMaterialIds.has(m.id) && !m.is_deleted);
-  const deletedMaterials = allUserCustomMaterials.filter(m => m.is_deleted);
+  // 1. Combine default materials with user's custom materials
+  const combinedMaterialsMap = new Map<string, Material>();
+
+  // Add default materials first
+  allDefaultMaterials.forEach(m => combinedMaterialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
+
+  // Override with user's custom materials (including soft-deleted ones)
+  // This ensures user customizations and deletion status take precedence
+  allUserCustomMaterials.forEach(m => combinedMaterialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
+
+  const allAvailableMaterials = Array.from(combinedMaterialsMap.values());
+
+  // 2. Filter the combined list into active, inactive, and deleted
+  const activeMaterials = allAvailableMaterials.filter(m => activeMaterialIds.has(m.id) && !m.is_deleted);
+  const inactiveMaterials = allAvailableMaterials.filter(m => !activeMaterialIds.has(m.id) && !m.is_deleted);
+  const deletedMaterials = allAvailableMaterials.filter(m => m.is_deleted);
 
   return (
     <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
@@ -96,7 +110,7 @@ const MaterialLibrarySection: React.FC<MaterialLibrarySectionProps> = ({
         </div>
       )}
 
-      {allUserCustomMaterials.length === 0 && (
+      {allAvailableMaterials.length === 0 && (
         <p className="text-center text-muted-foreground py-4">Nenhum material disponível. Adicione um novo material!</p>
       )}
     </div>
