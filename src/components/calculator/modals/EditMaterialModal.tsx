@@ -33,9 +33,9 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto"> {/* Aumentado sm:max-w */}
         <DialogHeader>
-          <DialogTitle>{materialToEdit ? "Editar Material" : "Adicionar Novo Material"}</DialogTitle>
+          <DialogTitle className="text-xl font-medium text-primary">{materialToEdit ? "Editar Material" : "Adicionar Novo Material"}</DialogTitle> {/* Aumentado text-xl */}
           <DialogDescription>
             {materialToEdit ? "Faça alterações no material existente aqui." : "Adicione um novo material à sua biblioteca."}
           </DialogDescription>

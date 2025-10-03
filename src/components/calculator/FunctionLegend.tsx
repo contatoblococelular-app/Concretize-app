@@ -16,8 +16,8 @@ const FunctionLegend: React.FC<FunctionLegendProps> = ({ availableFunctions }) =
           if (!functionData) return null;
           const IconComponent = functionData.icon;
           return (
-            <div key={func} className="flex items-center text-sm text-muted-foreground">
-              <IconComponent size={16} className={cn("mr-2", functionData.colorClass)} />
+            <div key={func} className="flex items-center text-base text-muted-foreground"> {/* Aumentado text-base */}
+              <IconComponent size={18} className={cn("mr-2", functionData.colorClass)} /> {/* Aumentado size */}
               {func}
             </div>
           );

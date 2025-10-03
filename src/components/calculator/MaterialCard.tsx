@@ -36,7 +36,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
     <div
       key={material.id}
       className={cn(
-        "relative flex items-center justify-between p-2 border rounded-md bg-card hover:bg-accent transition-colors duration-200 group", // Adicionado 'group' para hover
+        "relative flex items-center justify-between p-3 border rounded-md bg-card hover:bg-accent transition-colors duration-200 group", // Aumentado p-3, adicionado 'group' para hover
         isActive ? "border-primary bg-primary/10" : "border-gray-200",
         material.is_deleted && "opacity-50 grayscale" // Apply grayscale and opacity if deleted
       )}
@@ -46,11 +46,11 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
           id={`material-${material.id}`}
           checked={isActive}
           onCheckedChange={() => toggleMaterialInActiveList(material)}
-          className="mr-2"
+          className="mr-3 h-5 w-5" // Aumentado mr-3, h-5 w-5
         />
         <label
           htmlFor={`material-${material.id}`}
-          className="flex-grow text-sm font-medium text-foreground cursor-pointer truncate"
+          className="flex-grow text-base font-medium text-foreground cursor-pointer truncate" // Aumentado text-base
           title={material.name}
         >
           {material.name}
@@ -61,23 +61,23 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/80"
+          className="h-9 w-9 rounded-full text-muted-foreground hover:bg-accent/80" // Aumentado h-9 w-9
           onClick={(e) => {
             e.stopPropagation(); // Prevent triggering parent onClick
             openEditMaterialModal(material);
           }}
           title="Editar material"
         >
-          <Pencil className="h-4 w-4" />
+          <Pencil className="h-5 w-5" /> {/* Aumentado h-5 w-5 */}
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10"
+          className="h-9 w-9 rounded-full text-destructive hover:bg-destructive/10" // Aumentado h-9 w-9
           onClick={handleDelete}
           title="Excluir material permanentemente"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-5 w-5" /> {/* Aumentado h-5 w-5 */}
         </Button>
       </div>
     </div>

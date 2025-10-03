@@ -1,5 +1,7 @@
 import React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
 import { CheckCircle } from "lucide-react";
@@ -37,9 +39,9 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
 
   return (
     <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
-      <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
+      <DialogContent className="w-[95%] max-w-lg p-8 flex flex-col max-h-[90vh]"> {/* Aumentado max-w e padding */}
         <DialogHeader>
-          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
+          <DialogTitle className="text-xl font-medium text-primary">Adicionar Novo Material ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle> {/* Aumentado text-xl */}
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
