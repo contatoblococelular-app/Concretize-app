@@ -8,7 +8,7 @@ import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
 
 export const useCalculatorData = () => {
-  console.log("[useCalculatorData] Hook initialized."); // Adicionado log de inicialização
+  console.log("[useCalculatorData] Hook initialized.");
   const { user } = useAuth();
   const userId = user?.id;
 
@@ -30,25 +30,102 @@ export const useCalculatorData = () => {
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
         
-        // NEW: Ensure units and arrays are always valid strings/arrays when fetching
+        // Ensure all fields are valid when fetching custom materials
         userCustomMaterials = (customMaterialsData || []).map(m => ({
-          ...m,
-          traceUnit: m.trace_unit || 'kg',
-          baseUnit: m.base_unit || 'kg',
+          id: m.id,
+          user_id: m.user_id,
+          name: m.name || '',
+          description: m.description || '',
           functionDescriptions: m.function_descriptions || [],
           purchaseLinks: m.purchase_links || [],
-        })) as CustomMaterial[]; // Cast to CustomMaterial[] after mapping
+          traceQuantity: m.trace_quantity ?? 0,
+          traceUnit: m.trace_unit || 'kg',
+          baseQuantity: m.base_quantity ?? 0,
+          baseUnit: m.base_unit || 'kg',
+          fullPrice: m.full_price ?? 0,
+          calculatedCost: 0, // Client-side calculation, always 0 on fetch
+          type: m.type || 'materiaisBasicos',
+          isDefault: m.is_default ?? false,
+          is_deleted: m.is_deleted ?? false,
+          created_at: m.created_at || new Date().toISOString(),
+          updated_at: m.updated_at || new Date().toISOString(),
+        })) as CustomMaterial[];
         
         console.log("[useCalculatorData] Fetched custom materials from Supabase:", userCustomMaterials);
         setAllUserCustomMaterials(userCustomMaterials);
-        console.log("[useCalculatorData] allUserCustomMaterials state after fetch:", userCustomMaterials); // NEW LOG
+        console.log("[useCalculatorData] allUserCustomMaterials state after fetch:", userCustomMaterials);
 
         const { data: tracesData, error: tracesError } = await supabase
           .from('traces')
           .select('*')
           .eq('user_id', userId);
         if (tracesError) throw tracesError;
-        userSavedTraces = tracesData || [];
+        
+        // Ensure all fields are valid when fetching saved traces and their materials
+        userSavedTraces = (tracesData || []).map(trace => ({
+          id: trace.id,
+          user_id: trace.user_id,
+          project_name: trace.project_name || '',
+          project_date: trace.project_date || new Date().toISOString().split("T")[0],
+          form_size: trace.form_size ?? 0,
+          observations: trace.observations || '',
+          created_at: trace.created_at || new Date().toISOString(),
+          basic_materials: (trace.basic_materials || []).map((m: any) => ({
+            id: m.id,
+            name: m.name || '',
+            description: m.description || '',
+            functionDescriptions: m.function_descriptions || [],
+            purchaseLinks: m.purchase_links || [],
+            traceQuantity: m.trace_quantity ?? 0,
+            traceUnit: m.trace_unit || 'kg',
+            baseQuantity: m.base_quantity ?? 0,
+            baseUnit: m.base_unit || 'kg',
+            fullPrice: m.full_price ?? 0,
+            calculatedCost: 0,
+            type: m.type || 'materiaisBasicos',
+            isDefault: m.is_default ?? false,
+            is_deleted: m.is_deleted ?? false,
+            created_at: m.created_at || new Date().toISOString(),
+            updated_at: m.updated_at || new Date().toISOString(),
+          })),
+          aggregates: (trace.aggregates || []).map((m: any) => ({
+            id: m.id,
+            name: m.name || '',
+            description: m.description || '',
+            functionDescriptions: m.function_descriptions || [],
+            purchaseLinks: m.purchase_links || [],
+            traceQuantity: m.trace_quantity ?? 0,
+            traceUnit: m.trace_unit || 'kg',
+            baseQuantity: m.base_quantity ?? 0,
+            baseUnit: m.base_unit || 'kg',
+            fullPrice: m.full_price ?? 0,
+            calculatedCost: 0,
+            type: m.type || 'materiaisBasicos',
+            isDefault: m.is_default ?? false,
+            is_deleted: m.is_deleted ?? false,
+            created_at: m.created_at || new Date().toISOString(),
+            updated_at: m.updated_at || new Date().toISOString(),
+          })),
+          additives: (trace.additives || []).map((m: any) => ({
+            id: m.id,
+            name: m.name || '',
+            description: m.description || '',
+            functionDescriptions: m.function_descriptions || [],
+            purchaseLinks: m.purchase_links || [],
+            traceQuantity: m.trace_quantity ?? 0,
+            traceUnit: m.trace_unit || 'kg',
+            baseQuantity: m.base_quantity ?? 0,
+            baseUnit: m.base_unit || 'kg',
+            fullPrice: m.full_price ?? 0,
+            calculatedCost: 0,
+            type: m.type || 'materiaisBasicos',
+            isDefault: m.is_default ?? false,
+            is_deleted: m.is_deleted ?? false,
+            created_at: m.created_at || new Date().toISOString(),
+            updated_at: m.updated_at || new Date().toISOString(),
+          })),
+        })) as SavedTrace[];
+
         toast.success("Dados da calculadora carregados com sucesso!");
       } catch (error: any) {
         console.error("[useCalculatorData] Erro ao carregar dados do usuário:", error.message);
@@ -56,7 +133,7 @@ export const useCalculatorData = () => {
       }
     } else {
       setAllUserCustomMaterials([]);
-      console.log("[useCalculatorData] User not logged in, allUserCustomMaterials reset."); // NEW LOG
+      console.log("[useCalculatorData] User not logged in, allUserCustomMaterials reset.");
     }
 
     setSavedTraces(userSavedTraces);
@@ -66,7 +143,7 @@ export const useCalculatorData = () => {
 
   useEffect(() => {
     if (user !== undefined) {
-      console.log("[useCalculatorData] User state changed, calling fetchUserData. User:", user ? user.id : 'null'); // Added log
+      console.log("[useCalculatorData] User state changed, calling fetchUserData. User:", user ? user.id : 'null');
       fetchUserData();
     }
   }, [user, fetchUserData]);
@@ -116,27 +193,25 @@ export const useCalculatorData = () => {
 
     let query;
     if (isUpdating) {
-      // For updating, ensure the ID is present and use upsert with onConflict
       snakeCaseMaterial.id = material.id;
       query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });
       console.log("[saveCustomMaterialToSupabase] Preparing to UPDATE material with ID:", material.id);
     } else {
-      // For inserting a new material, remove the ID so Supabase generates one
       delete snakeCaseMaterial.id;
-      query = supabase.from('custom_materials').insert(snakeCaseMaterial); // Use insert for new materials
+      query = supabase.from('custom_materials').insert(snakeCaseMaterial);
       console.log("[saveCustomMaterialToSupabase] Preparing to INSERT new material (ID will be generated).");
     }
 
     console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
 
-    const { data, error } = await query.select(); // Always select to get the affected rows
+    const { data, error } = await query.select();
 
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
-      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseMaterial, null, 2)); // MORE DETAILS
+      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseMaterial, null, 2));
       throw new Error(error.message);
     } else if (data && data.length > 0) {
-      console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response data):", data); // MORE DETAILS
+      console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response data):", data);
     } else {
       console.warn("[saveCustomMaterialToSupabase] No data returned or no rows affected by save operation. This might indicate an issue with the ID or data. Payload:", JSON.stringify(snakeCaseMaterial, null, 2));
       toast.error("Falha ao salvar material: Nenhuma alteração aplicada ou ID inválido.");
@@ -185,12 +260,10 @@ export const useCalculatorData = () => {
         return null;
       }
 
-      // If it's an insert (no ID or non-UUID ID), remove 'id' so Supabase generates a new UUID.
-      // If it's an update, ensure 'id' is present for the upsert to match.
       if (!material.id || !isUUID(material.id)) { 
         delete transformedMaterial.id;
       } else {
-        transformedMaterial.id = material.id; // Ensure ID is explicitly set for existing materials
+        transformedMaterial.id = material.id;
       }
 
       return transformedMaterial;
@@ -226,9 +299,9 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
-  console.log("[useCalculatorData] Defining saveTraceToSupabase..."); // Adicionado log de definição
+  console.log("[useCalculatorData] Defining saveTraceToSupabase...");
   const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => {
-    console.log("[saveTraceToSupabase] Attempting to save trace to Supabase:", trace); // Log de execução
+    console.log("[saveTraceToSupabase] Attempting to save trace to Supabase:", trace);
     if (!userId) {
       console.warn("[saveTraceToSupabase] No userId, cannot save trace.");
       throw new Error("User not authenticated.");
