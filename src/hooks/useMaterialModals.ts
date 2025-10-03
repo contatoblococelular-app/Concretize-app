@@ -110,7 +110,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
 
     const newItem: MaterialPayload = {
-      // id: generateId(newCustomItemName.trim()), // Let Supabase generate the ID for new inserts
+      // id: generateId(newCustomItemName.trim()), // REMOVED: Let Supabase generate the ID for new inserts
       user_id: userId,
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,

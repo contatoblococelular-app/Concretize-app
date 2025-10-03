@@ -80,7 +80,6 @@ export const useCalculatorData = () => {
     }
     
     const cleanedMaterial: MaterialPayload = {
-      id: material.id || undefined,
       user_id: userId,
       name: material.name || '',
       description: material.description || '',
@@ -98,12 +97,25 @@ export const useCalculatorData = () => {
       updated_at: new Date().toISOString(),
     };
 
-    console.log("[saveCustomMaterialToSupabase] Upserting material to Supabase:", cleanedMaterial);
-    const snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
-    const { data, error } = await supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' }).select();
+    let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
+
+    let query;
+    if (material.id) {
+      // If ID exists, it's an update or upsert
+      snakeCaseMaterial.id = material.id; // Ensure ID is present in the payload for upsert
+      query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });
+    } else {
+      // If no ID, it's a new insert, let Supabase generate ID
+      // Ensure 'id' is not present in the payload for new inserts
+      delete snakeCaseMaterial.id; 
+      query = supabase.from('custom_materials').insert(snakeCaseMaterial);
+    }
+
+    console.log("[saveCustomMaterialToSupabase] Preparing material for Supabase:", cleanedMaterial, "Transformed:", snakeCaseMaterial);
+    const { data, error } = await query.select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
-      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint);
+      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload:", snakeCaseMaterial);
       throw new Error(error.message);
     } else {
       console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
@@ -120,7 +132,6 @@ export const useCalculatorData = () => {
       }
 
       const materialWithUserId: MaterialPayload = {
-        id: material.id || undefined,
         user_id: userId,
         name: material.name || '',
         description: material.description || '',
@@ -151,6 +162,15 @@ export const useCalculatorData = () => {
         console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null:", transformedMaterial, "for material:", materialWithUserId);
         return null;
       }
+
+      // If it's a new material (no ID), remove the 'id' key from the transformed object
+      // so Supabase can generate it.
+      if (!material.id) { 
+        delete transformedMaterial.id;
+      } else {
+        transformedMaterial.id = material.id; // Ensure ID is present for existing materials
+      }
+
       return transformedMaterial;
     }).filter(m => m !== null);
 
@@ -163,7 +183,7 @@ export const useCalculatorData = () => {
     const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
-      console.error("[batchUpsertCustomMaterialsToSupabase] Supabase batch upsert custom materials error:", error.message, error.details, error.hint);
+      console.error("[batchUpsertCustomMaterialsToSupabase] Supabase batch upsert custom materials error:", error.message, error.details, error.hint, "Payload:", materialsToUpsert);
       throw new Error(error.message);
     } else {
       console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
@@ -190,7 +210,6 @@ export const useCalculatorData = () => {
     }
     
     const cleanedTrace = {
-      id: trace.id || undefined,
       user_id: userId,
       project_name: trace.project_name || '',
       project_date: trace.project_date || new Date().toISOString().split("T")[0],
@@ -249,12 +268,22 @@ export const useCalculatorData = () => {
       })) : [],
     };
 
-    console.log("[saveTraceToSupabase] Upserting trace to Supabase:", cleanedTrace);
-    const snakeCaseTrace = toSnakeCaseKeys(cleanedTrace);
-    const { data, error } = await supabase.from('traces').upsert(snakeCaseTrace, { onConflict: 'id' }).select();
+    let snakeCaseTrace = toSnakeCaseKeys(cleanedTrace);
+
+    let query;
+    if (trace.id) {
+      snakeCaseTrace.id = trace.id;
+      query = supabase.from('traces').upsert(snakeCaseTrace, { onConflict: 'id' });
+    } else {
+      delete snakeCaseTrace.id;
+      query = supabase.from('traces').insert(snakeCaseTrace);
+    }
+
+    console.log("[saveTraceToSupabase] Upserting trace to Supabase:", cleanedTrace, "Transformed:", snakeCaseTrace);
+    const { data, error } = await query.select();
     if (error) {
       toast.error("Erro ao salvar traço.");
-      console.error("[saveTraceToSupabase] Supabase save trace error:", error.message);
+      console.error("[saveTraceToSupabase] Supabase save trace error:", error.message, error.details, error.hint, "Payload:", snakeCaseTrace);
       return null;
     }
     toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
