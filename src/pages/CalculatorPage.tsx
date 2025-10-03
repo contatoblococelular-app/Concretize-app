@@ -10,8 +10,8 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import MaterialWall from "@/components/calculator/MaterialWall";
 import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
+import MaterialLibrarySection from "@/components/calculator/MaterialLibrarySection"; // Importar o novo componente
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
@@ -168,15 +168,11 @@ const CalculatorPage: React.FC = () => {
 
         {/* Novo Mural de Materiais */}
         <div className="mt-8 mb-8">
-          <MaterialWall
+          <MaterialLibrarySection
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
-            onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Now expects MaterialPayload
-            onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
-            userId={userId} // Pass userId here
           />
         </div>
 

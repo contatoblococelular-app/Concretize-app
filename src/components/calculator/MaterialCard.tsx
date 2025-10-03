@@ -1,20 +1,20 @@
 import React from "react";
 import { Material } from "@/types/materials";
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2 } from "lucide-react"; // Importar Trash2
+import { Pencil, Trash2 } from "lucide-react";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { cn } from "@/lib/utils";
 
-interface MaterialWallProps {
+interface MaterialCardProps {
   material: Material;
   materialActions: ReturnType<typeof useMaterialActions>;
   calculatorState: ReturnType<typeof useCalculatorState>;
   modalState: ReturnType<typeof useMaterialModals>;
 }
 
-const MaterialWall: React.FC<MaterialWallProps> = ({ material, materialActions, calculatorState, modalState }) => {
+const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, calculatorState, modalState }) => {
   const { toggleMaterialInActiveList } = materialActions;
   const { openEditMaterialModal } = modalState;
   const { basicMaterials, aggregates, additives } = calculatorState;
@@ -34,7 +34,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ material, materialActions, 
     <div
       key={material.id}
       className={cn(
-        "relative flex flex-col items-center justify-center p-4 border rounded-lg shadow-sm cursor-pointer transition-all duration-200",
+        "relative flex flex-col items-center justify-center p-4 border rounded-lg shadow-sm cursor-pointer transition-all duration-200 group", // Adicionado 'group' para hover
         isActive
           ? "border-primary bg-primary/10 text-primary-foreground shadow-md"
           : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-md",
@@ -54,7 +54,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ material, materialActions, 
         >
           <Pencil className="h-3 w-3" />
         </Button>
-        <Button // Botão de exclusão
+        <Button
           variant="ghost"
           size="icon"
           className="h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600"
@@ -74,4 +74,4 @@ const MaterialWall: React.FC<MaterialWallProps> = ({ material, materialActions, 
   );
 };
 
-export default MaterialWall;
+export default MaterialCard;
