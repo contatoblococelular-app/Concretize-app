@@ -86,8 +86,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       baseUnit: updatedFields.baseUnit ?? editingMaterial.baseUnit,
       fullPrice: updatedFields.fullPrice ?? editingMaterial.fullPrice,
       type: updatedFields.type ?? editingMaterial.type,
-      isDefault: false,
-      is_deleted: false,
+      isDefault: updatedFields.isDefault ?? false, // Usar o valor de updatedFields
+      is_deleted: updatedFields.is_deleted ?? false, // Usar o valor de updatedFields
       created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -98,7 +98,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       materialToSave.id = editingMaterial.id;
     }
 
-    console.log("[saveEditedMaterial] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2)); // Added log
+    console.log("[saveEditedMaterial] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2));
 
     try {
       await saveCustomMaterialToSupabase(materialToSave);
