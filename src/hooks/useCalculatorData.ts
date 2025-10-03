@@ -32,6 +32,7 @@ export const useCalculatorData = () => {
         userCustomMaterials = customMaterialsData || [];
         console.log("[useCalculatorData] Fetched custom materials from Supabase:", userCustomMaterials);
         setAllUserCustomMaterials(userCustomMaterials);
+        console.log("[useCalculatorData] allUserCustomMaterials state after fetch:", userCustomMaterials); // NEW LOG
 
         const { data: tracesData, error: tracesError } = await supabase
           .from('traces')
@@ -46,6 +47,7 @@ export const useCalculatorData = () => {
       }
     } else {
       setAllUserCustomMaterials([]);
+      console.log("[useCalculatorData] User not logged in, allUserCustomMaterials reset."); // NEW LOG
     }
 
     setSavedTraces(userSavedTraces);
@@ -122,10 +124,10 @@ export const useCalculatorData = () => {
 
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
-      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseMaterial, null, 2));
+      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint, "Payload sent:", JSON.stringify(snakeCaseMaterial, null, 2)); // MORE DETAILS
       throw new Error(error.message);
     } else if (data && data.length > 0) {
-      console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
+      console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response data):", data); // MORE DETAILS
     } else {
       console.warn("[saveCustomMaterialToSupabase] No data returned or no rows affected by save operation. This might indicate an issue with the ID or data. Payload:", JSON.stringify(snakeCaseMaterial, null, 2));
       toast.error("Falha ao salvar material: Nenhuma alteração aplicada ou ID inválido.");
@@ -263,7 +265,6 @@ export const useCalculatorData = () => {
     }
   }, [userId]);
 
-  // NEW: Implementation for deleteTraceFromSupabase
   const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
     if (!userId) {
       console.warn("[deleteTraceFromSupabase] No userId, cannot delete trace.");
@@ -295,6 +296,6 @@ export const useCalculatorData = () => {
     batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
-    deleteTraceFromSupabase, // Now correctly returned
+    deleteTraceFromSupabase,
   };
 };

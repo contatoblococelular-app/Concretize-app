@@ -28,6 +28,9 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onDeselectAll, // Receber a nova prop
   userId, // Receive userId
 }) => {
+  // NEW LOG: Log the prop received by MaterialWall
+  console.log("[MaterialWall] Prop 'allUserCustomMaterials' received:", allUserCustomMaterials);
+
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
     const deletedCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => m.is_deleted).map(m => m.id));
