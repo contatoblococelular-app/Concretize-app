@@ -68,21 +68,22 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     const isNewCustomizationOfDefault = editingMaterial.isDefault && 
                                        !state.allUserCustomMaterials.some(m => m.id === editingMaterial.id && m.user_id === userId);
 
+    // Construct the final material payload, ensuring updatedFields take precedence
     const materialToSave: MaterialPayload = {
-      // Start with the original editingMaterial, then apply updatedFields
-      // Ensure user_id is always present
+      // Start with the original material's non-editable properties
+      // Then apply the updated fields, ensuring they override
+      // Finally, set system-managed fields explicitly
       user_id: userId,
-      name: updatedFields.name || editingMaterial.name,
-      description: updatedFields.description || editingMaterial.description,
-      // Usar ?? para garantir que arrays vazios sejam respeitados
+      name: updatedFields.name ?? editingMaterial.name,
+      description: updatedFields.description ?? editingMaterial.description,
       functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions ?? [],
       purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks ?? [],
       traceQuantity: updatedFields.traceQuantity ?? editingMaterial.traceQuantity,
-      traceUnit: updatedFields.traceUnit || editingMaterial.traceUnit,
+      traceUnit: updatedFields.traceUnit ?? editingMaterial.traceUnit,
       baseQuantity: updatedFields.baseQuantity ?? editingMaterial.baseQuantity,
-      baseUnit: updatedFields.baseUnit || editingMaterial.baseUnit,
+      baseUnit: updatedFields.baseUnit ?? editingMaterial.baseUnit,
       fullPrice: updatedFields.fullPrice ?? editingMaterial.fullPrice,
-      type: updatedFields.type || editingMaterial.type,
+      type: updatedFields.type ?? editingMaterial.type,
       isDefault: false, // User-edited materials are always custom, not default
       is_deleted: false, // Ensure it's not marked as deleted
       created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
