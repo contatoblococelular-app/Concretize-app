@@ -13,17 +13,19 @@ import { cn } from "@/lib/utils";
 interface MaterialFormProps {
   initialMaterial?: Material | null;
   onSubmit: (material: MaterialPayload) => void;
-  onCancel: () => void; // Mantido para consistência, mas não usado internamente
+  onCancel: () => void;
   isNewMaterial: boolean;
   availableFunctions: string[];
+  initialType?: Material['type']; // Nova prop para definir o tipo inicial
 }
 
 const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
   initialMaterial,
   onSubmit,
-  onCancel, // Não usado internamente, mas mantido na interface
+  onCancel,
   isNewMaterial,
   availableFunctions,
+  initialType = "materiaisBasicos", // Valor padrão para initialType
 }, ref) => {
   const [name, setName] = useState(initialMaterial?.name || "");
   const [description, setDescription] = useState(initialMaterial?.description || "");
@@ -32,7 +34,7 @@ const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
   const [baseQuantity, setBaseQuantity] = useState(initialMaterial?.baseQuantity ?? 0);
   const [baseUnit, setBaseUnit] = useState(initialMaterial?.baseUnit || "kg");
   const [fullPrice, setFullPrice] = useState(initialMaterial?.fullPrice ?? 0);
-  const [type, setType] = useState<Material['type']>(initialMaterial?.type || "materiaisBasicos");
+  const [type, setType] = useState<Material['type']>(initialMaterial?.type || initialType); // Usa initialType aqui
   const [functionDescriptions, setFunctionDescriptions] = useState<string[]>(initialMaterial?.functionDescriptions || []);
   const [purchaseLinks, setPurchaseLinks] = useState<string[]>(initialMaterial?.purchaseLinks || []);
   const [newFunctionDescription, setNewFunctionDescription] = useState("");
@@ -48,12 +50,12 @@ const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
     setBaseQuantity(initialMaterial?.baseQuantity ?? 0);
     setBaseUnit(initialMaterial?.baseUnit || "kg");
     setFullPrice(initialMaterial?.fullPrice ?? 0);
-    setType(initialMaterial?.type || "materiaisBasicos");
+    setType(initialMaterial?.type || initialType); // Atualiza o tipo também
     setFunctionDescriptions(initialMaterial?.functionDescriptions || []);
     setPurchaseLinks(initialMaterial?.purchaseLinks || []);
     setIsDefault(initialMaterial?.isDefault ?? false);
     setIsDeleted(initialMaterial?.is_deleted ?? false);
-  }, [initialMaterial]);
+  }, [initialMaterial, initialType]); // Adiciona initialType como dependência
 
   const handleAddFunctionDescription = () => {
     if (newFunctionDescription.trim() && !functionDescriptions.includes(newFunctionDescription.trim())) {
