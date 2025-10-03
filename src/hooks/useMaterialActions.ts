@@ -119,6 +119,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       console.log("[saveEditedMaterial] Successfully saved material. Details:", { editingMaterialId: editingMaterial.id, materialToSaveName: materialToSave.name }); // NEW LOG
       
       // Defensive check for materialToSave before using its name
+      console.log("[saveEditedMaterial] Debugging toast: materialToSave content:", materialToSave); // Added debug log
       if (materialToSave && materialToSave.name) {
         toast.success(`Material "${materialToSave.name}" atualizado com sucesso.`);
       } else {
