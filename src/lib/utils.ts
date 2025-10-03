@@ -17,44 +17,62 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
 
   const newObj: Record<string, any> = {};
   for (const kRaw in obj) {
-    if (typeof kRaw === 'string' && Object.prototype.hasOwnProperty.call(obj, kRaw)) {
-      const originalKey: string = kRaw;
-
-      // CRITICAL DEBUG: Explicitamente verificar o tipo de originalKey imediatamente antes de usar métodos de string
-      if (typeof originalKey !== 'string') {
-        console.error(`[toSnakeCaseKeys] CRITICAL ERROR: originalKey is not a string! Type: ${typeof originalKey}, Value:`, originalKey);
-        console.trace("Stack trace for non-string originalKey");
-        // Se a chave não for uma string, não podemos processá-la, então pulamos esta propriedade.
-        continue; 
-      }
-
-      const originalValue = obj[originalKey];
-
-      // Transformar a chave para snake_case
-      const snakeKey = originalKey.replace(/([A-Z])/g, "_$1").toLowerCase();
-      
-      let processedValue = originalValue;
-
-      // Processar recursivamente objetos aninhados
-      if (processedValue !== null && typeof processedValue === 'object' && !Array.isArray(processedValue)) {
-        processedValue = toSnakeCaseKeys(processedValue);
-      } else if (Array.isArray(processedValue)) {
-        // Processar arrays, garantindo que os elementos não sejam nulos/indefinidos/string vazia
-        processedValue = processedValue.map(item => {
-          if (item === null || item === undefined || item === '') {
-            return null;
-          }
-          if (typeof item === 'object' && item !== null) { // Processar recursivamente objetos dentro de arrays
-            return toSnakeCaseKeys(item);
-          }
-          return String(item); // Garantir que todos os elementos do array sejam strings ou objetos processados
-        }).filter(item => item !== null);
-      } else if (processedValue === undefined) {
-        processedValue = null; // Converter undefined para null para o banco de dados
-      }
-
-      newObj[snakeKey] = processedValue;
+    // Ensure kRaw is a string and a valid own property
+    if (typeof kRaw !== 'string' || !Object.prototype.hasOwnProperty.call(obj, kRaw)) {
+      console.warn(`[toSnakeCaseKeys] Skipping invalid or non-own key 'kRaw':`, kRaw, `(Type: ${typeof kRaw})`);
+      continue;
     }
+
+    const originalKey: string = kRaw;
+    const originalValue = obj[originalKey];
+
+    // Defensive check for originalKey before string operations
+    if (typeof originalKey !== 'string' || originalKey === null || originalKey === undefined || originalKey.trim() === '') {
+      console.error(`[toSnakeCaseKeys] CRITICAL ERROR: originalKey is not a valid string! Type: ${typeof originalKey}, Value:`, originalKey);
+      console.trace("Stack trace for non-string originalKey");
+      continue; 
+    }
+
+    let snakeKey: string;
+    try {
+      const transformedKey = originalKey.replace(/([A-Z])/g, "_$1");
+      
+      // CRITICAL DEFENSE: Check if transformedKey is unexpectedly undefined before toLowerCase
+      if (transformedKey === undefined) {
+        console.error(`[toSnakeCaseKeys] CRITICAL ERROR: transformedKey is undefined after replace for key "${originalKey}"!`);
+        console.trace("Stack trace for undefined transformedKey");
+        snakeKey = originalKey.toLowerCase(); // Fallback to lowercasing originalKey
+      } else {
+        snakeKey = transformedKey.toLowerCase();
+      }
+      
+    } catch (keyError) {
+      console.error(`[toSnakeCaseKeys] ERROR transforming key "${originalKey}":`, keyError);
+      console.trace("Stack trace for key transformation error");
+      snakeKey = originalKey.toLowerCase(); // Fallback to original key, ensuring it's lowercased
+    }
+
+    let processedValue = originalValue;
+
+    if (processedValue === undefined) {
+      processedValue = null; // Convert undefined to null for database compatibility
+    } else if (processedValue !== null && typeof processedValue === 'object' && !Array.isArray(processedValue)) {
+      // Recursively process nested objects
+      processedValue = toSnakeCaseKeys(processedValue);
+    } else if (Array.isArray(processedValue)) {
+      // Process arrays: filter out null/undefined/empty strings, and recursively process nested objects
+      processedValue = processedValue.map(item => {
+        if (item === null || item === undefined || (typeof item === 'string' && item.trim() === '')) {
+          return null; // Filter out null, undefined, and empty strings
+        }
+        if (typeof item === 'object' && item !== null) {
+          return toSnakeCaseKeys(item); // Recursively process objects within arrays
+        }
+        return String(item).trim(); // Ensure all elements are trimmed strings
+      }).filter(item => item !== null); // Remove nulls after mapping
+    }
+
+    newObj[snakeKey] = processedValue;
   }
   return newObj;
 };
