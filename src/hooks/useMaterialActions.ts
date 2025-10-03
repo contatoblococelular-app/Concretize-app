@@ -3,7 +3,7 @@ import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 
-// Helper to generate unique IDs for brand new materials
+// Helper to generate unique IDs for brand new materials (no longer used for Supabase inserts, but kept for reference if needed)
 const generateId = (name: string) => {
   const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
   return `${baseId}-${Date.now()}`; // Append timestamp for uniqueness
@@ -65,14 +65,16 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     if (!editingMaterial) return;
 
     // Check if this is a default material being customized for the first time by this user
+    // We only consider ACTIVE custom materials (not soft-deleted ones)
     const isNewCustomizationOfDefault = editingMaterial.isDefault && 
-                                       !state.allUserCustomMaterials.some(m => m.id === editingMaterial.id && m.user_id === userId);
+                                       !state.allUserCustomMaterials.some(m => 
+                                           m.id === editingMaterial.id && 
+                                           m.user_id === userId && 
+                                           !m.is_deleted // Crucial: only check for active custom versions
+                                       );
 
     // Construct the final material payload, ensuring updatedFields take precedence
     const materialToSave: MaterialPayload = {
-      // Start with the original material's non-editable properties
-      // Then apply the updated fields, ensuring they override
-      // Finally, set system-managed fields explicitly
       user_id: userId,
       name: updatedFields.name ?? editingMaterial.name,
       description: updatedFields.description ?? editingMaterial.description,
@@ -115,7 +117,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       console.error("Error saving edited material:", error.message);
       toast.error("Erro ao salvar material editado.");
     }
-  }, [userId, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
+  }, [userId, editingMaterial, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
 
   const softDeleteAndRemoveActiveItem = useCallback(async (material: MaterialPayload) => {
     if (!userId) {

@@ -46,11 +46,7 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
           <AppButton onClick={saveTrace} className="flex items-center text-sm h-9">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
-          <Link to="/material-manager">
-            <Button variant="outline" className="flex items-center text-sm h-9">
-              <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais
-            </Button>
-          </Link>
+          {/* Botão "Gerenciar Materiais" removido */}
         </div>
       </div>
 

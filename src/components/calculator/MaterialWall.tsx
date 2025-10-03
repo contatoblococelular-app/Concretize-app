@@ -2,7 +2,7 @@ import React from "react";
 import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, XCircle, SquarePlus, Trash2, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
+import { PlusSquare, Pencil, XCircle, SquarePlus, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { toast } from "sonner"; // Import toast
@@ -90,29 +90,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
           >
             <Pencil className="h-3 w-3" />
           </Button>
-          {!material.isDefault && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 rounded-full bg-destructive/80 text-white hover:bg-destructive"
-              onClick={() => {
-                if (!userId) {
-                  toast.error("Você precisa estar logado para desativar materiais.");
-                  return;
-                }
-                const materialPayload: MaterialPayload = {
-                  ...material,
-                  user_id: userId,
-                  functionDescriptions: material.functionDescriptions || [],
-                  purchaseLinks: material.purchaseLinks || [],
-                };
-                onDeleteCustomMaterial(materialPayload);
-              }}
-              title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
-          )}
+          {/* Botão de 'desativar' (soft delete) removido */}
         </div>
       </div>
     );
