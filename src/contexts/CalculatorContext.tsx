@@ -99,17 +99,30 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       // Add default materials first
       allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
 
-      // Override with active custom materials
-      allUserCustomMaterials
-        .filter(m => !m.is_deleted)
-        .forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
+      // Override with active custom materials (including soft-deleted ones for reference, but filter them out later)
+      allUserCustomMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
 
-      // Filter by type for active lists
-      setBasicMaterials(Array.from(materialsMap.values()).filter(m => m.type === 'materiaisBasicos'));
-      setAggregates(Array.from(materialsMap.values()).filter(m => m.type === 'agregados'));
-      setAdditives(Array.from(materialsMap.values()).filter(m => m.type === 'aditivos'));
+      // Function to update an active list, preserving traceQuantity
+      const updateActiveList = (prevList: Material[]) => {
+        return prevList
+          .map(activeMaterial => {
+            const updatedMaterial = materialsMap.get(activeMaterial.id);
+            if (updatedMaterial && !updatedMaterial.is_deleted) {
+              // If the material still exists and is not deleted, update its properties
+              // but preserve its current traceQuantity
+              return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity };
+            }
+            // If material was deleted or no longer exists in the library, remove it
+            return null;
+          })
+          .filter((m): m is Material => m !== null);
+      };
+
+      setBasicMaterials(prev => updateActiveList(prev));
+      setAggregates(prev => updateActiveList(prev));
+      setAdditives(prev => updateActiveList(prev));
     }
-  }, [allUserCustomMaterials, dataLoading]);
+  }, [allUserCustomMaterials, dataLoading]); // Removed basicMaterials, aggregates, additives from dependency array to prevent infinite loops
 
 
   const activeMaterialIds = useMemo(() => {
