@@ -101,20 +101,18 @@ export const useCalculatorData = () => {
 
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
+    let query;
     if (isUpdating) {
-      snakeCaseMaterial.id = material.id; // Explicitamente define o ID para atualização
+      // For updating an existing material
+      snakeCaseMaterial.id = material.id; // Ensure ID is present for the update clause
+      query = supabase.from('custom_materials').update(snakeCaseMaterial).eq('id', material.id).eq('user_id', userId);
     } else {
-      delete snakeCaseMaterial.id; // Explicitamente remove o ID para nova inserção
+      // For inserting a new material, let Supabase generate the ID
+      delete snakeCaseMaterial.id; 
+      query = supabase.from('custom_materials').insert(snakeCaseMaterial);
     }
 
     console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
-
-    let query;
-    if (isUpdating) {
-      query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });
-    } else {
-      query = supabase.from('custom_materials').insert(snakeCaseMaterial);
-    }
 
     const { data, error } = await query.select();
     if (error) {
@@ -167,12 +165,12 @@ export const useCalculatorData = () => {
         return null;
       }
 
-      // Se for um material existente com ID, garante que o ID esteja no payload
-      // Se for um novo material (sem ID), remove o 'id' para que o Supabase o gere
-      if (material.id && material.id.trim() !== '') { 
-        transformedMaterial.id = material.id;
-      } else {
+      // If it's a new material (no ID), remove the 'id' key from the transformed object
+      // so Supabase can generate it.
+      if (!material.id) { 
         delete transformedMaterial.id;
+      } else {
+        transformedMaterial.id = material.id; // Ensure ID is present for existing materials
       }
 
       return transformedMaterial;
