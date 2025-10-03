@@ -103,7 +103,7 @@ export const useCalculatorData = () => {
     const { data, error } = await supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
-      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message);
+      console.error("[saveCustomMaterialToSupabase] Supabase save custom material error:", error.message, error.details, error.hint);
       throw new Error(error.message);
     } else {
       console.log("[saveCustomMaterialToSupabase] Material saved successfully (Supabase response):", data);
@@ -163,7 +163,7 @@ export const useCalculatorData = () => {
     const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
     if (error) {
       toast.error("Erro ao salvar materiais personalizados em lote.");
-      console.error("[batchUpsertCustomMaterialsToSupabase] Supabase batch upsert custom materials error:", error.message);
+      console.error("[batchUpsertCustomMaterialsToSupabase] Supabase batch upsert custom materials error:", error.message, error.details, error.hint);
       throw new Error(error.message);
     } else {
       console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
