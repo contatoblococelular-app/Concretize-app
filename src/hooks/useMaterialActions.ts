@@ -62,7 +62,11 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       toast.error("Você precisa estar logado para salvar materiais.");
       return;
     }
-    if (!editingMaterial) return;
+    if (!editingMaterial) {
+      console.error("[saveEditedMaterial] editingMaterial is null or undefined. Aborting save.");
+      toast.error("Erro: Material a ser editado não encontrado.");
+      return;
+    }
 
     // Check if this is a default material being customized for the first time by this user
     // We only consider ACTIVE custom materials (not soft-deleted ones)
@@ -112,7 +116,14 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     try {
       await saveCustomMaterialToSupabase(materialToSave);
       await fetchUserData(); // Refetch all data to ensure consistency
-      toast.success(`Material "${materialToSave.name}" atualizado com sucesso.`);
+      console.log("[saveEditedMaterial] Successfully saved material. Details:", { editingMaterialId: editingMaterial.id, materialToSaveName: materialToSave.name }); // NEW LOG
+      
+      // Defensive check for materialToSave before using its name
+      if (materialToSave && materialToSave.name) {
+        toast.success(`Material "${materialToSave.name}" atualizado com sucesso.`);
+      } else {
+        toast.success("Material atualizado com sucesso (nome não disponível para toast).");
+      }
     } catch (error: any) {
       console.error("Error saving edited material:", error.message);
       toast.error("Erro ao salvar material editado.");
