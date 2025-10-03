@@ -15,6 +15,7 @@ interface MaterialFormProps {
   onSubmit: (material: MaterialPayload) => void;
   onCancel: () => void;
   isNewMaterial: boolean;
+  availableFunctions: string[]; // NOVA PROPRIEDADE
 }
 
 const MaterialForm: React.FC<MaterialFormProps> = ({
@@ -22,6 +23,7 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   onSubmit,
   onCancel,
   isNewMaterial,
+  availableFunctions, // NOVA PROPRIEDADE
 }) => {
   // Initialize state with default values or values from initialMaterial
   const [name, setName] = useState(initialMaterial?.name || "");
@@ -183,17 +185,18 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
             </div>
           ))}
           <div className="flex gap-2">
-            <Input
-              placeholder="Adicionar função"
-              value={newFunctionDescription}
-              onChange={(e) => setNewFunctionDescription(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddFunctionDescription();
-                }
-              }}
-            />
+            <Select value={newFunctionDescription} onValueChange={setNewFunctionDescription}>
+              <SelectTrigger className="flex-grow">
+                <SelectValue placeholder="Selecione uma função" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableFunctions.map((func) => (
+                  <SelectItem key={func} value={func}>
+                    {func}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button type="button" onClick={handleAddFunctionDescription}>
               <Plus className="h-4 w-4" />
             </Button>

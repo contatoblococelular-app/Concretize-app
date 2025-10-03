@@ -9,6 +9,7 @@ interface EditMaterialModalProps {
   onClose: () => void;
   materialToEdit: Material | null;
   onSave: (material: MaterialPayload) => Promise<void>;
+  availableFunctions: string[]; // NOVA PROPRIEDADE
 }
 
 const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
@@ -16,9 +17,10 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
   onClose,
   materialToEdit,
   onSave,
+  availableFunctions, // NOVA PROPRIEDADE
 }) => {
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    console.log("[EditMaterialModal] handleFormSubmit called with payload:", JSON.stringify(materialPayload, null, 2)); // NEW LOG
+    console.log("[EditMaterialModal] handleFormSubmit called with payload:", JSON.stringify(materialPayload, null, 2));
     try {
       await onSave(materialPayload);
       toast.success("Material salvo com sucesso!");
@@ -43,6 +45,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
           onSubmit={handleFormSubmit}
           onCancel={onClose}
           isNewMaterial={!materialToEdit}
+          availableFunctions={availableFunctions} // PASSANDO A NOVA PROPRIEDADE
         />
       </DialogContent>
     </Dialog>
