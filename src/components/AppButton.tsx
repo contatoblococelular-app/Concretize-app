@@ -10,7 +10,7 @@ interface AppButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
   ({ className, variant = "primary", children, ...props }, ref) => {
     const baseClasses =
-      "px-10 py-4 rounded-full text-decoration-none font-semibold transition-all duration-300 ease-in-out border-none cursor-pointer text-lg shadow-lg flex items-center justify-center"; // Aumentado px, py, text-lg, shadow-lg
+      "px-6 py-3 rounded-full text-decoration-none font-semibold transition-all duration-300 ease-in-out border-none cursor-pointer text-base shadow-md flex items-center justify-center"; // Revertido px, py, text-base, shadow-md
 
     const primaryClasses =
       "bg-primary text-white shadow-primary/30 hover:bg-primary-dark hover:translate-y-[-3px] hover:shadow-primary/40";

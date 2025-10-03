@@ -1,7 +1,5 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
 import { CheckCircle } from "lucide-react";
@@ -19,70 +17,39 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const { availableFunctions } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newCustomItemName, setNewCustomItemName,
-    newCustomItemDescription, setNewCustomItemDescription,
-    newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
-    currentNewFunctionSelection, setCurrentNewFunctionSelection,
-    addFunctionToNewMaterial, removeFunctionFromNewMaterial,
-    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks,
-    newCustomItemCurrentLink, setNewCustomItemCurrentLink,
-    addNewCustomPurchaseLink, removeNewCustomPurchaseLink,
-    newCustomItemTraceQuantity, setNewCustomItemTraceQuantity,
-    newCustomItemTraceUnit, setNewCustomItemTraceUnit,
-    newCustomItemBaseQuantity, setNewCustomItemBaseQuantity,
-    newCustomItemBaseUnit, setNewCustomItemBaseUnit,
-    newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemType,
     addCustomMaterial,
-    setIsAddFunctionModalOpen,
   } = modalState;
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const handleFormSubmit = async (materialPayload: MaterialPayload) => {
+    const payloadWithType = { ...materialPayload, type: materialPayload.type || newCustomItemType };
+    await addCustomMaterial(payloadWithType);
+  };
 
   return (
     <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
-      <DialogContent className="w-[95%] max-w-lg p-8 flex flex-col max-h-[90vh]"> {/* Aumentado max-w e padding */}
+      <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]"> {/* Revertido w, max-w, p */}
         <DialogHeader>
-          <DialogTitle className="text-xl font-medium text-primary">Adicionar Novo Material ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle> {/* Aumentado text-xl */}
+          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle> {/* Revertido text-lg */}
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
-            name={newCustomItemName}
-            setName={setNewCustomItemName}
-            description={newCustomItemDescription}
-            setDescription={setNewCustomItemDescription}
-            functionDescriptions={newCustomItemFunctionDescriptions}
-            setFunctionDescriptions={setNewCustomItemFunctionDescriptions} // Adicionado
-            currentFunctionSelection={currentNewFunctionSelection}
-            setCurrentFunctionSelection={setCurrentNewFunctionSelection}
-            addFunction={addFunctionToNewMaterial}
-            removeFunction={removeFunctionFromNewMaterial}
-            purchaseLinks={newCustomItemPurchaseLinks}
-            setPurchaseLinks={setNewCustomItemPurchaseLinks} // Adicionado
-            currentLink={newCustomItemCurrentLink}
-            setCurrentLink={setNewCustomItemCurrentLink}
-            addLink={addNewCustomPurchaseLink}
-            removeLink={removeNewCustomPurchaseLink}
-            traceQuantity={newCustomItemTraceQuantity}
-            setTraceQuantity={setNewCustomItemTraceQuantity}
-            traceUnit={newCustomItemTraceUnit}
-            setTraceUnit={setNewCustomItemTraceUnit}
-            baseQuantity={newCustomItemBaseQuantity}
-            setBaseQuantity={setNewCustomItemBaseQuantity}
-            baseUnit={newCustomItemBaseUnit}
-            setBaseUnit={setNewCustomItemBaseUnit}
-            fullPrice={newCustomItemFullPrice}
-            setFullPrice={setNewCustomItemFullPrice}
-            type={newCustomItemType}
-            setType={() => {}} // Type is set when opening, not editable here
+            ref={formRef}
+            initialMaterial={null}
+            onSubmit={handleFormSubmit}
+            onCancel={() => setIsCustomMaterialModalOpen(false)}
+            isNewMaterial={true}
             availableFunctions={availableFunctions}
-            onOpenAddFunctionModal={() => setIsAddFunctionModalOpen(true)}
           />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
             Cancelar
           </Button>
-          <AppButton onClick={addCustomMaterial}>
-            <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
+          <AppButton type="submit" form={formRef.current?.id} onClick={() => formRef.current?.requestSubmit()}>
+            <CheckCircle className="h-3 w-3 mr-2" /> Adicionar Material {/* Revertido h-3 w-3 */}
           </AppButton>
         </DialogFooter>
       </DialogContent>

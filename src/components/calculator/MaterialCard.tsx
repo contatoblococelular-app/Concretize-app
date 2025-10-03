@@ -6,7 +6,7 @@ import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { cn } from "@/lib/utils";
-import { Checkbox } from "@/components/ui/checkbox"; // Importar Checkbox
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface MaterialCardProps {
   material: Material;
@@ -26,7 +26,7 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
     additives.some((m) => m.id === material.id);
 
   const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent triggering parent onClick
+    e.stopPropagation();
     if (window.confirm(`Tem certeza que deseja excluir o material "${material.name}" permanentemente?`)) {
       await permanentlyDeleteItem(material);
     }
@@ -36,9 +36,9 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
     <div
       key={material.id}
       className={cn(
-        "relative flex items-center justify-between p-3 border rounded-md bg-card hover:bg-accent transition-colors duration-200 group", // Aumentado p-3, adicionado 'group' para hover
+        "relative flex items-center justify-between p-2 border rounded-sm bg-card hover:bg-accent transition-colors duration-200 group", // Revertido p, rounded-sm
         isActive ? "border-primary bg-primary/10" : "border-gray-200",
-        material.is_deleted && "opacity-50 grayscale" // Apply grayscale and opacity if deleted
+        material.is_deleted && "opacity-50 grayscale"
       )}
     >
       <div className="flex items-center flex-grow min-w-0">
@@ -46,11 +46,11 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
           id={`material-${material.id}`}
           checked={isActive}
           onCheckedChange={() => toggleMaterialInActiveList(material)}
-          className="mr-3 h-5 w-5" // Aumentado mr-3, h-5 w-5
+          className="mr-2 h-4 w-4" // Revertido mr-2, h-4 w-4
         />
         <label
           htmlFor={`material-${material.id}`}
-          className="flex-grow text-base font-medium text-foreground cursor-pointer truncate" // Aumentado text-base
+          className="flex-grow text-sm font-medium text-foreground cursor-pointer truncate" // Revertido text-sm
           title={material.name}
         >
           {material.name}
@@ -61,23 +61,23 @@ const MaterialCard: React.FC<MaterialCardProps> = ({ material, materialActions, 
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9 rounded-full text-muted-foreground hover:bg-accent/80" // Aumentado h-9 w-9
+          className="h-8 w-8 rounded-full text-muted-foreground hover:bg-accent/80" // Revertido h-8 w-8
           onClick={(e) => {
-            e.stopPropagation(); // Prevent triggering parent onClick
+            e.stopPropagation();
             openEditMaterialModal(material);
           }}
           title="Editar material"
         >
-          <Pencil className="h-5 w-5" /> {/* Aumentado h-5 w-5 */}
+          <Pencil className="h-4 w-4" /> {/* Revertido h-4 w-4 */}
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9 rounded-full text-destructive hover:bg-destructive/10" // Aumentado h-9 w-9
+          className="h-8 w-8 rounded-full text-destructive hover:bg-destructive/10" // Revertido h-8 w-8
           onClick={handleDelete}
           title="Excluir material permanentemente"
         >
-          <Trash2 className="h-5 w-5" /> {/* Aumentado h-5 w-5 */}
+          <Trash2 className="h-4 w-4" /> {/* Revertido h-4 w-4 */}
         </Button>
       </div>
     </div>

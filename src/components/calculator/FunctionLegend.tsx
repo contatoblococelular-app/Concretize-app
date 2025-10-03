@@ -9,15 +9,15 @@ interface FunctionLegendProps {
 const FunctionLegend: React.FC<FunctionLegendProps> = ({ availableFunctions }) => {
   return (
     <div className="bg-card rounded-lg shadow-md p-6 mt-8 border border-border">
-      <h3 className="text-xl font-semibold text-primary mb-4">Legenda de Funções</h3>
+      <h3 className="text-lg font-semibold text-primary mb-4">Legenda de Funções</h3> {/* Revertido text-lg */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {availableFunctions.map(func => {
           const functionData = functionIconMap[func];
           if (!functionData) return null;
           const IconComponent = functionData.icon;
           return (
-            <div key={func} className="flex items-center text-base text-muted-foreground"> {/* Aumentado text-base */}
-              <IconComponent size={18} className={cn("mr-2", functionData.colorClass)} /> {/* Aumentado size */}
+            <div key={func} className="flex items-center text-sm text-muted-foreground"> {/* Revertido text-sm */}
+              <IconComponent size={16} className={cn("mr-2", functionData.colorClass)} /> {/* Revertido size */}
               {func}
             </div>
           );

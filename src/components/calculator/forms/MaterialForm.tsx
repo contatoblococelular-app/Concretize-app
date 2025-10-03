@@ -13,19 +13,18 @@ import { cn } from "@/lib/utils";
 interface MaterialFormProps {
   initialMaterial?: Material | null;
   onSubmit: (material: MaterialPayload) => void;
-  onCancel: () => void;
+  onCancel: () => void; // Mantido para consistência, mas não usado internamente
   isNewMaterial: boolean;
-  availableFunctions: string[]; // NOVA PROPRIEDADE
+  availableFunctions: string[];
 }
 
-const MaterialForm: React.FC<MaterialFormProps> = ({
+const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
   initialMaterial,
   onSubmit,
-  onCancel,
+  onCancel, // Não usado internamente, mas mantido na interface
   isNewMaterial,
-  availableFunctions, // NOVA PROPRIEDADE
-}) => {
-  // Initialize state with default values or values from initialMaterial
+  availableFunctions,
+}, ref) => {
   const [name, setName] = useState(initialMaterial?.name || "");
   const [description, setDescription] = useState(initialMaterial?.description || "");
   const [traceQuantity, setTraceQuantity] = useState(initialMaterial?.traceQuantity ?? 0);
@@ -41,7 +40,6 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   const [isDefault, setIsDefault] = useState(initialMaterial?.isDefault ?? false);
   const [isDeleted, setIsDeleted] = useState(initialMaterial?.is_deleted ?? false);
 
-  // Effect to update form fields if initialMaterial changes (e.g., when opening modal for different material)
   useEffect(() => {
     setName(initialMaterial?.name || "");
     setDescription(initialMaterial?.description || "");
@@ -82,7 +80,7 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const materialPayload: MaterialPayload = {
-      id: initialMaterial?.id, // Keep ID for updates
+      id: initialMaterial?.id,
       name,
       description,
       traceQuantity,
@@ -95,14 +93,14 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       purchaseLinks,
       isDefault,
       is_deleted: isDeleted,
-      created_at: initialMaterial?.created_at, // Preserve original creation date if updating
+      created_at: initialMaterial?.created_at,
       updated_at: new Date().toISOString(),
     };
     onSubmit(materialPayload);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+    <form ref={ref} onSubmit={handleSubmit} className="grid gap-4 py-4">
       <div className="grid grid-cols-4 items-center gap-4">
         <Label htmlFor="materialName" className="text-right">Nome</Label>
         <Input id="materialName" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" required />
@@ -177,7 +175,7 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
         <div className="col-span-3 space-y-2">
           {functionDescriptions.map((func, index) => (
             <div key={index} className="flex items-center gap-2 bg-secondary p-2 rounded-md">
-              {functionIconMap[func] && React.createElement(functionIconMap[func], { className: "h-4 w-4 text-primary" })}
+              {functionIconMap[func] && React.createElement(functionIconMap[func].icon, { className: cn("h-4 w-4", functionIconMap[func].colorClass) })}
               <span className="flex-grow text-sm">{func}</span>
               <Button variant="ghost" size="icon" onClick={() => handleRemoveFunctionDescription(func)}>
                 <X className="h-4 w-4" />
@@ -264,13 +262,10 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
           </div>
         </div>
       )}
-
-      <div className="flex justify-end gap-2 mt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-        <Button type="submit">Salvar Alterações</Button>
-      </div>
     </form>
   );
-};
+});
+
+MaterialForm.displayName = 'MaterialForm';
 
 export default MaterialForm;

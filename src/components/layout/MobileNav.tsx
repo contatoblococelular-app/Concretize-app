@@ -3,13 +3,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { Menu, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NavigateFunction } from "react-router-dom"; // Importando NavigateFunction
+import { NavigateFunction } from "react-router-dom";
 
 interface MobileNavProps {
   cartCount: number;
   toggleCart: () => void;
   smoothScroll: (id: string) => void;
-  navigate: NavigateFunction; // Adicionando a prop navigate
+  navigate: NavigateFunction;
 }
 
 const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScroll, navigate }) => {
@@ -17,24 +17,24 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
 
   const handleLinkClick = (id: string) => {
     if (id === "home") {
-      navigate("/"); // Navega para a página principal
+      navigate("/");
     } else {
       smoothScroll(id);
     }
-    setIsOpen(false); // Fecha o sheet após clicar em um link
+    setIsOpen(false);
   };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="lg:hidden">
-          <Menu className="h-7 w-7" /> {/* Aumentado h-7 w-7 */}
+          <Menu className="h-6 w-6" /> {/* Revertido h-6 w-6 */}
           <span className="sr-only">Toggle navigation menu</span>
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="w-[250px] sm:w-[300px] p-6">
         <SheetHeader className="mb-8">
-          <SheetTitle className="text-3xl font-bold text-foreground">Concretize</SheetTitle> {/* Aumentado text-3xl */}
+          <SheetTitle className="text-2xl font-bold text-foreground">Concretize</SheetTitle> {/* Revertido text-2xl */}
         </SheetHeader>
         <nav className="flex flex-col gap-6">
           <a
@@ -43,7 +43,7 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
               e.preventDefault();
               handleLinkClick("home");
             }}
-            className="text-xl font-medium text-muted-foreground hover:text-primary transition-colors" // Aumentado text-xl
+            className="text-lg font-medium text-muted-foreground hover:text-primary transition-colors" // Revertido text-lg
           >
             Início
           </a>
@@ -53,7 +53,7 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
               e.preventDefault();
               handleLinkClick("features");
             }}
-            className="text-xl font-medium text-muted-foreground hover:text-primary transition-colors" // Aumentado text-xl
+            className="text-lg font-medium text-muted-foreground hover:text-primary transition-colors" // Revertido text-lg
           >
             Vantagens
           </a>
@@ -63,7 +63,7 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
               e.preventDefault();
               handleLinkClick("products");
             }}
-            className="text-xl font-medium text-muted-foreground hover:text-primary transition-colors" // Aumentado text-xl
+            className="text-lg font-medium text-muted-foreground hover:text-primary transition-colors" // Revertido text-lg
           >
             Produtos
           </a>
@@ -73,7 +73,7 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
               e.preventDefault();
               handleLinkClick("testimonials");
             }}
-            className="text-xl font-medium text-muted-foreground hover:text-primary transition-colors" // Aumentado text-xl
+            className="text-lg font-medium text-muted-foreground hover:text-primary transition-colors" // Revertido text-lg
           >
             Depoimentos
           </a>
@@ -83,18 +83,18 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
               e.preventDefault();
               handleLinkClick("contact");
             }}
-            className="text-xl font-medium text-muted-foreground hover:text-primary transition-colors" // Aumentado text-xl
+            className="text-lg font-medium text-muted-foreground hover:text-primary transition-colors" // Revertido text-lg
           >
             Contato
           </a>
-          <div className="relative mt-4 cursor-pointer text-xl text-muted-foreground transition-colors hover:text-primary flex items-center gap-2" onClick={() => { toggleCart(); setIsOpen(false); }}>
-            <div className="relative"> {/* Adicionado um div relativo para posicionar o badge */}
-              <ShoppingCart className="h-7 w-7" /> {/* Aumentado h-7 w-7 */}
-              <span className="absolute -right-3 -top-3 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-sm font-bold text-white"> {/* Aumentado h-6 w-6, text-sm, -right-3 -top-3 */}
+          <div className="relative mt-4 cursor-pointer text-lg text-muted-foreground transition-colors hover:text-primary flex items-center gap-2" onClick={() => { toggleCart(); setIsOpen(false); }}>
+            <div className="relative">
+              <ShoppingCart className="h-6 w-6" /> {/* Revertido h-6 w-6 */}
+              <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white"> {/* Revertido h-5 w-5, text-xs, -right-2 -top-2 */}
                 {cartCount}
               </span>
             </div>
-            <span className="text-xl font-medium">Carrinho</span> {/* Aumentado text-xl */}
+            <span className="text-lg font-medium">Carrinho</span> {/* Revertido text-lg */}
           </div>
         </nav>
       </SheetContent>
