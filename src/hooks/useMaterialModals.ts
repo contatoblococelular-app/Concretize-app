@@ -1,22 +1,20 @@
 import { useState, useCallback } from "react";
-import { Material, CustomMaterial } from "@/types/materials";
-import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client"; // Importar supabase
 
 export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
   const {
     userId,
     availableFunctions, setAvailableFunctions,
-    activeMaterialIds,
-    basicMaterials, aggregates, additives,
-    allUserCustomMaterials, setAllUserCustomMaterials,
-    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
+    basicMaterials, aggregates, additives, // Used for determining editingMaterialSource
+    allUserCustomMaterials, // Used for checking name existence
     fetchUserData, // Import fetchUserData
+    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
   } = calculatorState;
 
-  const { saveEditedMaterial, generateId } = materialActions; // handleAddMaterial removido
+  const { toggleMaterialInActiveList, saveEditedMaterial, generateId } = materialActions;
 
   // Modal State for adding *custom* materials
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
@@ -55,7 +53,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   const [newFunctionInput, setNewFunctionInput] = useState<string>("");
 
   // --- Custom Material Modal Actions ---
-  const handleAddCustomMaterialToCategory = useCallback((type: Material['type'] = 'materiaisBasicos') => { // Adicionado valor padrão
+  const handleAddCustomMaterialToCategory = useCallback((type: Material['type'] = 'materiaisBasicos') => {
     if (!userId) {
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
@@ -96,51 +94,48 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
 
-    const newItem: CustomMaterial = {
+    const newItem: MaterialPayload = {
       id: generateId(newCustomItemName.trim()),
-      user_id: userId, // Link to current user
+      user_id: userId,
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
-      functionDescriptions: newCustomItemFunctionDescriptions.length > 0 ? newCustomItemFunctionDescriptions : undefined,
+      functionDescriptions: newCustomItemFunctionDescriptions,
+      purchaseLinks: newCustomItemPurchaseLinks,
       traceQuantity: newCustomItemTraceQuantity,
       traceUnit: newCustomItemTraceUnit,
       baseQuantity: newCustomItemBaseQuantity,
       baseUnit: newCustomItemBaseUnit,
       fullPrice: newCustomItemFullPrice,
-      calculatedCost: 0,
       type: newCustomItemType,
       isDefault: false,
-      proportion: '0.00%',
       is_deleted: false,
-      purchaseLinks: newCustomItemPurchaseLinks,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    console.log("[addCustomMaterial] Attempting to add new item:", newItem);
-    // Save to Supabase
-    await saveCustomMaterialToSupabase(newItem);
-    console.log("[addCustomMaterial] saveCustomMaterialToSupabase completed. Fetching user data...");
-    // After saving, refetch all user data to ensure all lists are synchronized
-    await fetchUserData();
-    console.log("[addCustomMaterial] fetchUserData completed. Current allUserCustomMaterials (from context):", calculatorState.allUserCustomMaterials);
+    try {
+      await saveCustomMaterialToSupabase(newItem);
+      await fetchUserData(); // Refetch all data to ensure consistency
+      toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
+      setIsCustomMaterialModalOpen(false);
+      // Reset form fields after adding
+      setNewCustomItemName('');
+      setNewCustomItemTraceQuantity(1);
+      setNewCustomItemTraceUnit('kg');
+      setNewCustomItemBaseQuantity(1);
+      setNewCustomItemBaseUnit('kg');
+      setNewCustomItemFullPrice(0);
+      setNewCustomItemDescription('');
+      setNewCustomItemFunctionDescriptions([]);
+      setNewCustomItemPurchaseLinks([]);
+      setNewCustomItemCurrentLink("");
+      setCurrentNewFunctionSelection("");
+    } catch (error: any) {
+      console.error("Error adding custom material:", error.message);
+      toast.error("Erro ao adicionar material personalizado.");
+    }
 
-    setIsCustomMaterialModalOpen(false);
-    toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
-    // Reset form fields after adding
-    setNewCustomItemName('');
-    setNewCustomItemTraceQuantity(1);
-    setNewCustomItemTraceUnit('kg');
-    setNewCustomItemBaseQuantity(1);
-    setNewCustomItemBaseUnit('kg');
-    setNewCustomItemFullPrice(0);
-    setNewCustomItemDescription('');
-    setNewCustomItemFunctionDescriptions([]);
-    setNewCustomItemPurchaseLinks([]);
-    setNewCustomItemCurrentLink("");
-    setCurrentNewFunctionSelection("");
-
-  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData, calculatorState.allUserCustomMaterials]);
+  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData]);
 
   const addFunctionToNewMaterial = useCallback(() => {
     if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
@@ -166,7 +161,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
-    if (!userId && !material.isDefault) { // Allow editing default materials even if not logged in
+    if (!userId && !material.isDefault) {
       toast.error("Você precisa estar logado para editar materiais personalizados.");
       return;
     }
@@ -184,7 +179,6 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setEditMaterialType(material.type);
     setCurrentEditFunctionSelection("");
 
-    // Determine source for display/logic
     if (basicMaterials.some(m => m.id === material.id) || aggregates.some(m => m.id === material.id) || additives.some(m => m.id === material.id)) {
       setEditingMaterialSource('active');
     } else if (allUserCustomMaterials.some(m => m.id === material.id && m.is_deleted)) {
@@ -196,7 +190,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials]);
 
   const saveEditedMaterialHandler = useCallback(async () => {
-    if (!userId && !editingMaterial?.isDefault) { // Allow saving edits to default materials without login (will create custom copy)
+    if (!userId && !editingMaterial?.isDefault) {
       toast.error("Você precisa estar logado para salvar alterações em materiais personalizados.");
       return;
     }
@@ -219,17 +213,22 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseUnit: editMaterialBaseUnit,
       fullPrice: editMaterialFullPrice,
       description: editMaterialDescription.trim(),
-      functionDescriptions: editMaterialFunctionDescriptions.length > 0 ? editMaterialFunctionDescriptions : undefined,
+      functionDescriptions: editMaterialFunctionDescriptions,
       purchaseLinks: editMaterialPurchaseLinks,
       type: editMaterialType,
     };
 
-    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource); // Pass editingMaterialSource
-
-    setIsEditMaterialModalOpen(false);
-    setEditingMaterial(null);
-    setEditingMaterialSource(null);
-  }, [userId, editingMaterial, editingMaterialSource, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialPurchaseLinks, editMaterialType, saveEditedMaterial]);
+    try {
+      await saveEditedMaterial(editingMaterial, updatedFields);
+      // fetchUserData is called inside saveEditedMaterial now
+      setIsEditMaterialModalOpen(false);
+      setEditingMaterial(null);
+      setEditingMaterialSource(null);
+    } catch (error: any) {
+      console.error("Error saving edited material handler:", error.message);
+      toast.error("Erro ao salvar alterações do material.");
+    }
+  }, [userId, editingMaterial, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialPurchaseLinks, editMaterialType, saveEditedMaterial]);
 
   const addFunctionToEditMaterial = useCallback(() => {
     if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {
@@ -244,7 +243,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   const addEditPurchaseLink = useCallback(() => {
     if (editMaterialCurrentLink.trim() && !editMaterialPurchaseLinks.includes(editMaterialCurrentLink.trim())) {
-      setEditMaterialPurchaseLinks(prev => [...prev, editMaterialCurrentLink.trim()]); // Fixed typo here
+      setEditMaterialPurchaseLinks(prev => [...prev, editMaterialCurrentLink.trim()]);
       setEditMaterialCurrentLink("");
     }
   }, [editMaterialCurrentLink, editMaterialPurchaseLinks]);
@@ -265,8 +264,6 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
     const normalizedNewFunction = newFunctionInput.trim();
     if (!availableFunctions.includes(normalizedNewFunction)) {
-      // For now, functions are global. If you want user-specific functions,
-      // you'd need a new Supabase table for them.
       setAvailableFunctions(prev => [...prev, normalizedNewFunction]);
       toast.success(`Função "${normalizedNewFunction}" adicionada!`);
     } else {

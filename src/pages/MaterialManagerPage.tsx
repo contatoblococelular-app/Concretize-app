@@ -1,16 +1,17 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, SquarePlus, RefreshCw, FileText, Upload } from "lucide-react"; // Adicionado FileText e Upload
+import { ArrowLeft, SquarePlus, RefreshCw, FileText, Upload } from "lucide-react";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialTable from "@/components/MaterialTable";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import { toast } from "sonner";
+import { isUUID } from "@/lib/utils";
 
 const MaterialManagerPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -18,34 +19,26 @@ const MaterialManagerPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
 
   const { dataLoading, availableFunctions, allUserCustomMaterials, resetMaterialLibrary, userId, batchUpsertCustomMaterialsToSupabase, fetchUserData } = calculatorState;
-  const { permanentlyDeleteItem } = materialActions; // This now expects (id, type)
+  const { permanentlyDeleteItem } = materialActions;
   const { openEditMaterialModal, handleAddCustomMaterialToCategory } = materialModals;
 
   const combinedMaterials: (Material | CustomMaterial)[] = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
 
-    // 1. Adiciona todos os materiais padrão ao mapa, inicialmente marcados como padrão
     allDefaultMaterials.forEach(material => {
       materialsMap.set(material.id, { ...material, isDefault: true });
     });
 
-    // 2. Processa todos os materiais personalizados do usuário
     allUserCustomMaterials.forEach(customMat => {
       if (customMat.is_deleted) {
-        // Se um material personalizado estiver marcado como excluído, remove seu material padrão correspondente (se existir)
-        // Isso efetivamente "tombstones" o material padrão para este usuário.
         materialsMap.delete(customMat.id);
       } else {
-        // Se um material personalizado estiver ativo, adiciona/sobrescreve-o no mapa.
-        // Isso lida tanto com materiais padrão personalizados quanto com materiais personalizados totalmente novos.
-        // Marca-o como não padrão, pois agora é gerenciado pelo usuário.
         materialsMap.set(customMat.id, { ...customMat, isDefault: false });
       }
     });
 
-    // Converte os valores do mapa para um array e ordena por nome
     return Array.from(materialsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [allUserCustomMaterials]); // A dependência em allUserCustomMaterials garante o recálculo quando os dados mudam
+  }, [allUserCustomMaterials]);
 
   const handleResetLibrary = () => {
     if (window.confirm("Tem certeza que deseja resetar sua biblioteca? Todas as suas personalizações (edições, adições e exclusões) serão perdidas e os materiais padrão serão restaurados.")) {
@@ -61,7 +54,7 @@ const MaterialManagerPage: React.FC = () => {
 
     const headers = [
       "id", "name", "description", "functionDescriptions", "purchaseLinks",
-      "traceQuantity", "traceUnit", "baseQuantity", "baseUnit", "fullPrice", "type"
+      "traceQuantity", "traceUnit", "baseQuantity", "baseUnit", "fullPrice", "type", "isDefault", "is_deleted", "created_at", "updated_at"
     ];
 
     const csvRows = combinedMaterials.map(material => {
@@ -69,18 +62,21 @@ const MaterialManagerPage: React.FC = () => {
         material.id,
         material.name,
         material.description,
-        material.functionDescriptions ? material.functionDescriptions.join('|') : '',
-        material.purchaseLinks ? material.purchaseLinks.join('|') : '',
+        (material.functionDescriptions && material.functionDescriptions.length > 0) ? material.functionDescriptions.join('|') : '',
+        (material.purchaseLinks && material.purchaseLinks.length > 0) ? material.purchaseLinks.join('|') : '',
         material.traceQuantity,
         material.traceUnit,
         material.baseQuantity,
         material.baseUnit,
         material.fullPrice,
-        material.type
+        material.type,
+        material.isDefault,
+        material.is_deleted,
+        (material as CustomMaterial).created_at || '', // Cast to CustomMaterial to access created_at
+        (material as CustomMaterial).updated_at || '', // Cast to CustomMaterial to access updated_at
       ];
-      // Basic CSV escaping for fields that might contain commas
       return row.map(field => {
-        if (typeof field === 'string' && field.includes(',')) {
+        if (typeof field === 'string' && (field.includes(',') || field.includes('"') || field.includes('\n'))) {
           return `"${field.replace(/"/g, '""')}"`;
         }
         return field;
@@ -119,7 +115,7 @@ const MaterialManagerPage: React.FC = () => {
           return;
         }
 
-        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '')).filter(h => h);
         const requiredHeaders = ["name", "traceQuantity", "traceUnit", "baseQuantity", "baseUnit", "fullPrice", "type"];
         const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
 
@@ -128,15 +124,15 @@ const MaterialManagerPage: React.FC = () => {
           return;
         }
 
-        const importedMaterials: CustomMaterial[] = [];
+        const importedMaterials: MaterialPayload[] = [];
         for (let i = 1; i < lines.length; i++) {
           const values = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim().replace(/^"|"$/g, ''));
-          const materialData: Partial<CustomMaterial> = {};
+          const materialData: Partial<MaterialPayload> = {};
           headers.forEach((header, index) => {
             const value = values[index];
             switch (header) {
               case 'id':
-                materialData.id = value || undefined;
+                materialData.id = (value && isUUID(value)) ? value : undefined;
                 break;
               case 'name':
               case 'description':
@@ -145,16 +141,28 @@ const MaterialManagerPage: React.FC = () => {
                 materialData[header] = value;
                 break;
               case 'type':
-                materialData[header] = value as Material['type']; // Adicionado asserção de tipo
+                materialData[header] = value as Material['type'];
                 break;
               case 'functionDescriptions':
               case 'purchaseLinks':
-                materialData[header] = value ? value.split('|').map(s => s.trim()).filter(s => s) : undefined;
+                materialData[header] = value
+                  ? value.split('|')
+                      .map(s => s ? String(s).trim() : '')
+                      .filter(s => s !== '')
+                  : [];
                 break;
               case 'traceQuantity':
               case 'baseQuantity':
               case 'fullPrice':
                 materialData[header] = parseFloat(value) || 0;
+                break;
+              case 'isDefault':
+              case 'is_deleted':
+                materialData[header] = value.toLowerCase() === 'true';
+                break;
+              case 'created_at':
+              case 'updated_at':
+                materialData[header] = value || undefined;
                 break;
             }
           });
@@ -171,25 +179,23 @@ const MaterialManagerPage: React.FC = () => {
           }
 
           importedMaterials.push({
-            id: materialData.id || `imported-${Date.now()}-${i}`,
+            id: materialData.id,
             user_id: userId,
             name: materialData.name,
             description: materialData.description || '',
-            functionDescriptions: materialData.functionDescriptions,
-            purchaseLinks: materialData.purchaseLinks,
+            functionDescriptions: materialData.functionDescriptions ?? [],
+            purchaseLinks: materialData.purchaseLinks ?? [],
             traceQuantity: materialData.traceQuantity,
             traceUnit: materialData.traceUnit || 'kg',
             baseQuantity: materialData.baseQuantity,
             baseUnit: materialData.baseUnit || 'kg',
             fullPrice: materialData.fullPrice,
-            calculatedCost: 0,
             type: materialData.type as Material['type'],
-            isDefault: false,
-            proportion: '0.00%',
-            is_deleted: false,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
+            isDefault: materialData.isDefault ?? false,
+            is_deleted: materialData.is_deleted ?? false,
+            created_at: materialData.created_at,
+            updated_at: materialData.updated_at,
+          } as MaterialPayload);
         }
 
         if (importedMaterials.length > 0) {
@@ -262,7 +268,7 @@ const MaterialManagerPage: React.FC = () => {
         <MaterialTable
           allMaterials={combinedMaterials}
           onEdit={openEditMaterialModal}
-          onPermanentlyDelete={(id, type) => permanentlyDeleteItem(id, type)}
+          onPermanentlyDelete={permanentlyDeleteItem}
         />
 
         <FunctionLegend availableFunctions={availableFunctions} />

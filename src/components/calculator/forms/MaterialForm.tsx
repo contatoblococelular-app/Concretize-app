@@ -14,11 +14,13 @@ interface MaterialFormProps {
   description: string;
   setDescription: (value: string) => void;
   functionDescriptions: string[];
+  setFunctionDescriptions: (value: string[]) => void; // Adicionado
   currentFunctionSelection: string;
   setCurrentFunctionSelection: (value: string) => void;
   addFunction: () => void;
   removeFunction: (func: string) => void;
   purchaseLinks: string[];
+  setPurchaseLinks: (value: string[]) => void; // Adicionado
   currentLink: string;
   setCurrentLink: (value: string) => void;
   addLink: () => void;
@@ -42,10 +44,10 @@ interface MaterialFormProps {
 const MaterialForm: React.FC<MaterialFormProps> = ({
   name, setName,
   description, setDescription,
-  functionDescriptions,
+  functionDescriptions, setFunctionDescriptions, // Usando a nova prop
   currentFunctionSelection, setCurrentFunctionSelection,
   addFunction, removeFunction,
-  purchaseLinks,
+  purchaseLinks, setPurchaseLinks, // Usando a nova prop
   currentLink, setCurrentLink,
   addLink, removeLink,
   traceQuantity, setTraceQuantity,
