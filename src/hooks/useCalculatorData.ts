@@ -108,8 +108,10 @@ export const useCalculatorData = () => {
     // If it's an update, ensure 'id' is present for the upsert to match.
     if (!isUpdating) {
       delete snakeCaseMaterial.id; 
+      console.log("[saveCustomMaterialToSupabase] ID removed for new insert/customization. Supabase will generate.");
     } else {
       snakeCaseMaterial.id = material.id; // Ensure ID is explicitly set for existing materials
+      console.log("[saveCustomMaterialToSupabase] ID preserved for update:", snakeCaseMaterial.id);
     }
 
     console.log("[saveCustomMaterialToSupabase] snakeCaseMaterial.function_descriptions before Supabase call:", snakeCaseMaterial.function_descriptions);
@@ -210,7 +212,7 @@ export const useCalculatorData = () => {
       console.error("[deleteCustomMaterialFromSupabase] Supabase delete custom material error:", error.message);
       throw new Error(error.message);
     } else {
-      console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
+      toast.success("Material deleted successfully:", materialId);
     }
   }, [userId]);
 

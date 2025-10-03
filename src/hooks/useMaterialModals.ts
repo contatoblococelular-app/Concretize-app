@@ -234,6 +234,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     };
 
     console.log("[saveEditedMaterialHandler] updatedFields.functionDescriptions before calling saveEditedMaterial:", updatedFields.functionDescriptions);
+    console.log("[saveEditedMaterialHandler] editingMaterial.id:", editingMaterial.id);
+
 
     try {
       await saveEditedMaterial(editingMaterial, updatedFields);
