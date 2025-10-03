@@ -11,14 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Pencil, Trash2, Link as LinkIcon, Circle } from "lucide-react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 
 interface MaterialTableProps {
   allMaterials: (Material | CustomMaterial)[];
   onEdit: (material: Material) => void;
-  onPermanentlyDelete: (material: Material) => void;
+  onPermanentlyDelete: (material: MaterialPayload) => void; // Alterado para MaterialPayload
 }
 
 const MaterialTable: React.FC<MaterialTableProps> = ({

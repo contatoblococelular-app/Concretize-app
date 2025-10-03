@@ -1,12 +1,12 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Undo2, Trash2 } from "lucide-react"; // Import Trash2 for the delete button
-import { Material } from "@/types/materials";
+import { Material, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 
 interface DeletedMaterialButtonProps {
   material: Material;
   onRestore: (id: string) => void;
-  onPermanentlyDelete: (id: string) => void;
+  onPermanentlyDelete: (material: MaterialPayload) => void; // Alterado para MaterialPayload
 }
 
 const DeletedMaterialButton: React.FC<DeletedMaterialButtonProps> = ({
@@ -35,7 +35,7 @@ const DeletedMaterialButton: React.FC<DeletedMaterialButtonProps> = ({
           className="h-8 w-8 border-destructive text-destructive hover:bg-destructive hover:text-white"
           onClick={() => {
             console.log("[DeletedMaterialButton] Permanently delete clicked for ID:", material.id);
-            onPermanentlyDelete(material.id);
+            onPermanentlyDelete(material); // CORREÇÃO: Passar o objeto material completo
           }}
         >
           <Trash2 className="h-4 w-4" />

@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { Material, CustomMaterial } from "@/types/materials";
-import { useCalculatorState } from "@/contexts/CalculatorContext"; // Updated import
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client"; // Importar supabase
@@ -15,7 +15,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
   } = calculatorState;
 
-  const { handleAddMaterial, saveEditedMaterial, generateId } = materialActions;
+  const { toggleMaterialInActiveList, saveEditedMaterial, generateId } = materialActions; // CORREÇÃO: Usar toggleMaterialInActiveList
 
   // Modal State for adding *custom* materials
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
@@ -120,7 +120,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     await saveCustomMaterialToSupabase(newItem);
     // Update local state after successful Supabase save
     setAllUserCustomMaterials(prev => [...prev, newItem]);
-    handleAddMaterial(newItem); // Add to active list in local state
+    toggleMaterialInActiveList(newItem); // CORREÇÃO: Usar toggleMaterialInActiveList
 
     setIsCustomMaterialModalOpen(false);
     toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
@@ -137,7 +137,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setNewCustomItemCurrentLink("");
     setCurrentNewFunctionSelection("");
 
-  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, handleAddMaterial, allUserCustomMaterials, setAllUserCustomMaterials, generateId, saveCustomMaterialToSupabase]);
+  }, [userId, newCustomItemName, newCustomItemBaseQuantity, newCustomItemFullPrice, newCustomItemTraceQuantity, newCustomItemTraceUnit, newCustomItemBaseUnit, newCustomItemDescription, newCustomItemFunctionDescriptions, newCustomItemPurchaseLinks, newCustomItemType, toggleMaterialInActiveList, allUserCustomMaterials, setAllUserCustomMaterials, generateId, saveCustomMaterialToSupabase]);
 
   const addFunctionToNewMaterial = useCallback(() => {
     if (currentNewFunctionSelection && !newCustomItemFunctionDescriptions.includes(currentNewFunctionSelection)) {
@@ -221,12 +221,12 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       type: editMaterialType,
     };
 
-    await saveEditedMaterial(editingMaterial, updatedFields, editingMaterialSource);
+    await saveEditedMaterial(editingMaterial, updatedFields); // Removido editingMaterialSource, pois a lógica de cópia/atualização está em saveEditedMaterial
 
     setIsEditMaterialModalOpen(false);
     setEditingMaterial(null);
     setEditingMaterialSource(null);
-  }, [userId, editingMaterial, editingMaterialSource, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialPurchaseLinks, editMaterialType, saveEditedMaterial]);
+  }, [userId, editingMaterial, editMaterialName, editMaterialTraceQuantity, editMaterialTraceUnit, editMaterialBaseQuantity, editMaterialBaseUnit, editMaterialFullPrice, editMaterialDescription, editMaterialFunctionDescriptions, editMaterialPurchaseLinks, editMaterialType, saveEditedMaterial]);
 
   const addFunctionToEditMaterial = useCallback(() => {
     if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {

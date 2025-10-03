@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials"; // Import MaterialPayload
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 
@@ -110,7 +110,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
   }, [userId, setAllUserCustomMaterials, saveCustomMaterialToSupabase, setBasicMaterials, setAggregates, setAdditives]);
 
-  const permanentlyDeleteItem = useCallback(async (material: Material) => {
+  const permanentlyDeleteItem = useCallback(async (material: MaterialPayload) => { // Alterado para MaterialPayload
     if (!userId) {
       toast.error("Você precisa estar logado para excluir materiais.");
       return;
@@ -124,7 +124,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         user_id: userId,
         isDefault: false,
         is_deleted: true,
-        created_at: new Date().toISOString(),
+        created_at: material.created_at || new Date().toISOString(), // Use existing or new date
         updated_at: new Date().toISOString(),
       };
       await saveCustomMaterialToSupabase(tombstone);

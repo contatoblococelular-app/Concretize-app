@@ -37,11 +37,11 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
     setIsAddFunctionModalOpen,
   } = modalState;
 
-  const { permanentlyDeleteCustomItem } = materialActions;
+  const { permanentlyDeleteItem } = materialActions;
 
   const handlePermanentDelete = () => {
     if (editingMaterial) {
-      permanentlyDeleteCustomItem(editingMaterial.id);
+      permanentlyDeleteItem(editingMaterial); // CORREÇÃO: Passar o objeto material completo
       setIsEditMaterialModalOpen(false);
     }
   };
