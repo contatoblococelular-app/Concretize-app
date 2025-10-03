@@ -55,6 +55,7 @@ export const useCalculatorData = () => {
 
   useEffect(() => {
     if (user !== undefined) {
+      console.log("[useCalculatorData] User state changed, calling fetchUserData. User:", user ? user.id : 'null'); // Added log
       fetchUserData();
     }
   }, [user, fetchUserData]);
@@ -80,7 +81,6 @@ export const useCalculatorData = () => {
       return;
     }
     
-    // Determine if it's an update (material has a valid UUID ID) or an insert (no ID or non-UUID ID)
     const isUpdating = material.id && isUUID(material.id);
 
     const cleanedMaterial: MaterialPayload = {
@@ -101,26 +101,24 @@ export const useCalculatorData = () => {
       updated_at: new Date().toISOString(),
     };
 
-    console.log("[saveCustomMaterialToSupabase] cleanedMaterial.functionDescriptions before snake_case:", cleanedMaterial.functionDescriptions);
-
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
-    // If it's an insert (new material or default being customized), remove 'id' so Supabase generates a new UUID.
-    // If it's an update, ensure 'id' is present for the upsert to match.
-    if (!isUpdating) {
-      delete snakeCaseMaterial.id; 
-      console.log("[saveCustomMaterialToSupabase] ID removed for new insert/customization. Supabase will generate.");
+    let query;
+    if (isUpdating) {
+      // For updating, ensure the ID is present and use upsert with onConflict
+      snakeCaseMaterial.id = material.id;
+      query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });
+      console.log("[saveCustomMaterialToSupabase] Preparing to UPDATE material with ID:", material.id);
     } else {
-      snakeCaseMaterial.id = material.id; // Ensure ID is explicitly set for existing materials
-      console.log("[saveCustomMaterialToSupabase] ID preserved for update:", snakeCaseMaterial.id);
+      // For inserting a new material, remove the ID so Supabase generates one
+      delete snakeCaseMaterial.id;
+      query = supabase.from('custom_materials').insert(snakeCaseMaterial); // Use insert for new materials
+      console.log("[saveCustomMaterialToSupabase] Preparing to INSERT new material (ID will be generated).");
     }
 
-    console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2)); // Log final payload
+    console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
 
-    const { data, error } = await supabase
-      .from('custom_materials')
-      .upsert(snakeCaseMaterial, { onConflict: 'id' }) // Use upsert with onConflict: 'id'
-      .select(); // Always select to get the affected rows
+    const { data, error } = await query.select(); // Always select to get the affected rows
 
     if (error) {
       toast.error("Erro ao salvar material personalizado.");
@@ -262,20 +260,6 @@ export const useCalculatorData = () => {
       console.warn("[saveTraceToSupabase] No data returned or no rows affected by save trace operation. Payload:", JSON.stringify(snakeCaseTrace, null, 2));
       toast.error("Falha ao salvar traço: Nenhuma alteração aplicada ou ID inválido.");
       throw new Error("No rows affected by save trace operation or invalid ID.");
-    }
-  }, [userId]);
-
-  console.log("[useCalculatorData] Defining deleteTraceFromSupabase...");
-  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
-    if (!userId) return;
-    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
-    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
-    if (error) {
-      toast.error("Erro ao deletar traço salvo.");
-      console.error("[deleteTraceFromSupabase] Supabase delete trace error:", error.message);
-      throw new Error(error.message);
-    } else {
-      console.log("[deleteTraceFromSupabase] Trace deleted successfully:", traceId);
     }
   }, [userId]);
 

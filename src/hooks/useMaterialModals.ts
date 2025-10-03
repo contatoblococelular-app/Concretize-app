@@ -128,6 +128,8 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       updated_at: new Date().toISOString(),
     };
 
+    console.log("[addCustomMaterial] Material payload being sent to Supabase:", JSON.stringify(newItem, null, 2)); // Added log
+
     try {
       await saveCustomMaterialToSupabase(newItem);
       await fetchUserData(); // Refetch all data to ensure consistency

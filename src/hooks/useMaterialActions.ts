@@ -98,17 +98,14 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       materialToSave.id = editingMaterial.id;
     }
 
+    console.log("[saveEditedMaterial] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2)); // Added log
+
     try {
       await saveCustomMaterialToSupabase(materialToSave);
       await fetchUserData();
       
-      // --- CORREÇÃO CRÍTICA: Removendo qualquer referência a 'editingMaterial' nesta linha ---
-      // A linha original era: toast.success(`Material "${editingMaterial.name}" atualizado com sucesso.`);
-      // Isso causava o erro porque 'editingMaterial' não estava no escopo da função anônima do toast.
-      // Agora, usamos 'materialToSave.name', que é uma variável local válida.
       const materialNameForToast = materialToSave.name || "Material";
       toast.success(`Material "${materialNameForToast}" atualizado com sucesso.`);
-      // --- FIM DA CORREÇÃO ---
       
     } catch (error: any) {
       console.error("Error saving edited material:", error.message);
