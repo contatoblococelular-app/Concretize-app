@@ -1,252 +1,257 @@
-"use client";
-
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useMemo, useRef, useCallback } from "react"; // Importar useCallback
+import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
-import MaterialLibrarySection from "@/components/calculator/MaterialLibrarySection";
-import EditMaterialModal from "@/components/calculator/EditMaterialModal";
-import AddMaterialModal from "@/components/calculator/AddMaterialModal";
-import { CustomMaterial, Material } from "@/types/materials";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "react-hot-toast";
-import { Calculator } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useTraceManagement } from "@/hooks/useTraceManagement";
+import ProjectInfoSection from "@/components/calculator/ProjectInfoSection";
+import MaterialInputSection from "@/components/calculator/MaterialInputSection";
+import CalculationResultsSection from "@/components/calculator/CalculationResultsSection";
+import SavedTracesSection from "@/components/calculator/SavedTracesSection";
+import MaterialModals from "@/components/calculator/MaterialModals";
+import FunctionLegend from "@/components/calculator/FunctionLegend";
+import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
+import MaterialLibrarySection from "@/components/calculator/MaterialLibrarySection"; // Importar o novo componente
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { calculateMaterialProportions, calculateTotalCost } from "@/utils/calculator";
-import { Textarea } from "@/components/ui/textarea";
+import { Redo, X } from "lucide-react";
+import html2canvas from "html2canvas";
+import { toast } from "sonner";
+import { AspectRatio } from "@/components/ui/aspect-ratio"; // Importar AspectRatio
 
 const CalculatorPage: React.FC = () => {
+  const navigate = useNavigate();
   const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
-  const modalState = useMaterialModals(calculatorState, materialActions);
+  const materialModals = useMaterialModals(calculatorState, materialActions);
+  const traceManagement = useTraceManagement(calculatorState);
+  const chartRef = useRef<HTMLDivElement>(null);
 
   const {
-    formSize,
-    setFormSize,
-    basicMaterials,
-    setBasicMaterials,
-    aggregates,
-    setAggregates,
-    additives,
-    setAdditives,
+    projectName, setProjectName,
+    projectDate, setProjectDate,
+    formSize, setFormSize,
+    observations, setObservations,
+    basicMaterials, setBasicMaterials, // Adicionado setBasicMaterials
+    aggregates, setAggregates,     // Adicionado setAggregates
+    additives, setAdditives,       // Adicionado setAdditives
+    availableFunctions,
     activeMaterialIds,
-    setActiveMaterialIds,
+    massaBaseTotal,
+    resumoPropAreia,
+    resumoPropGesso,
+    resumoPropFilito,
+    totalTraceCost,
+    dataLoading,
+    allUserCustomMaterials,
+    userId, // Get userId from calculatorState
   } = calculatorState;
 
-  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<CustomMaterial[]>([]);
-  const [projectName, setProjectName] = useState("");
-  const [projectDate, setProjectDate] = useState("");
-  const [observations, setObservations] = useState("");
+  const {
+    toggleMaterialInActiveList, // Corrected name
+    softDeleteAndRemoveActiveItem, // For soft delete
+    permanentlyDeleteItem, // For permanent delete (used in MaterialManagerPage)
+    handleMaterialValueChange,
+  } = materialActions;
 
-  const fetchUserCustomMaterials = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const { data, error } = await supabase
-        .from('custom_materials')
-        .select('*')
-        .eq('user_id', user.id);
+  const {
+    handleAddCustomMaterialToCategory,
+    openEditMaterialModal,
+  } = materialModals;
 
-      if (error) {
-        console.error("Error fetching custom materials:", error);
-        toast.error("Erro ao carregar materiais personalizados.");
-      } else {
-        setAllUserCustomMaterials(data as CustomMaterial[]);
-      }
-    } else {
-      setAllUserCustomMaterials([]);
-    }
-  }, []);
+  const {
+    resetForm,
+    saveTrace,
+    loadTrace,
+    deleteSavedTrace,
+    clearAllSavedTraces,
+    generatePDF,
+    setTraceAsDefault,
+    saveCurrentTraceAsDefault,
+  } = traceManagement;
 
-  useEffect(() => {
-    fetchUserCustomMaterials();
+  const radarChartData = useMemo(() => {
+    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+    const functionCounts: { [key: string]: number } = {};
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-        fetchUserCustomMaterials();
+    allMaterials.forEach(material => {
+      if (material.functionDescriptions) {
+        material.functionDescriptions.forEach(func => {
+          if (functionCounts[func]) {
+            functionCounts[func]++;
+          } else {
+            functionCounts[func] = 1;
+          }
+        });
       }
     });
 
-    return () => subscription.unsubscribe();
-  }, [fetchUserCustomMaterials]);
+    const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
+    return Object.entries(functionCounts).map(([subject, score]) => ({
+      subject,
+      A: score,
+      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
+    }));
+  }, [basicMaterials, aggregates, additives]);
 
-  // Effect to synchronize active materials with the full list of custom materials
-  useEffect(() => {
-    const updateActiveMaterials = (
-      currentActive: Material[],
-      allCustom: CustomMaterial[]
-    ): Material[] => {
-      return currentActive
-        .map((activeMat) => {
-          const updatedMat = allCustom.find((cm) => cm.id === activeMat.id);
-          if (updatedMat && !updatedMat.is_deleted) {
-            // Preserve user-entered traceQuantity if it exists, otherwise use updated value
-            return {
-              ...updatedMat,
-              trace_quantity: activeMat.trace_quantity, // Keep the user-set quantity
-              calculatedCost: activeMat.calculatedCost,
-              proportion: activeMat.proportion,
-            };
-          }
-          return null;
-        })
-        .filter(Boolean) as Material[];
-    };
+  const handleGeneratePDF = async () => {
+    if (!chartRef.current) {
+      generatePDF();
+      return;
+    }
 
-    setBasicMaterials((prev) => updateActiveMaterials(prev, allUserCustomMaterials));
-    setAggregates((prev) => updateActiveMaterials(prev, allUserCustomMaterials));
-    setAdditives((prev) => updateActiveMaterials(prev, allUserCustomMaterials));
-  }, [allUserCustomMaterials, setBasicMaterials, setAggregates, setAdditives]);
+    try {
+      const canvas = await html2canvas(chartRef.current, {
+        backgroundColor: null,
+      });
+      const chartImageDataUrl = canvas.toDataURL('image/png');
+      generatePDF(chartImageDataUrl);
+    } catch (error) {
+      console.error("Error generating chart image:", error);
+      toast.error("Erro ao gerar a imagem do gráfico. O PDF será gerado sem ele.");
+      generatePDF();
+    }
+  };
 
-  const handleDeselectAll = () => {
+  const handleDeselectAllMaterials = useCallback(() => {
     setBasicMaterials([]);
     setAggregates([]);
     setAdditives([]);
-    setActiveMaterialIds(new Set());
-  };
+    toast.info("Todos os materiais foram desmarcados da calculadora.");
+  }, [setBasicMaterials, setAggregates, setAdditives]);
 
-  const handleAddCustomMaterial = (type: Material['type']) => {
-    modalState.openAddMaterialModal(type);
-  };
-
-  const allActiveMaterials = [...basicMaterials, ...aggregates, ...additives];
-  const { materialsWithProportions, totalCost } = calculateMaterialProportions(allActiveMaterials, formSize);
+  if (dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        Carregando seus dados...
+      </div>
+    );
+  }
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold text-center mb-8 text-primary flex items-center justify-center gap-3">
-        <Calculator className="h-8 w-8" /> Calculadora de Traços
-      </h1>
+    <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
+      <div className="container mx-auto px-4 py-8 max-w-5xl">
+        <header className="mb-8 flex flex-col sm:flex-row items-center justify-center">
+          <div className="w-20 h-20 mr-0 sm:mr-5 mb-4 sm:mb-0 flex items-center justify-center">
+            <img src="https://i.postimg.cc/Wb34rfD0/concretize.png" alt="Concretize Logo" className="max-w-full max-h-full object-contain" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-3xl font-bold text-primary">Calculadora de Traço de Concreto</h1>
+            <p className="text-muted-foreground">Concretize - Soluções Construtivas</p>
+          </div>
+        </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        {/* Project Details Card */}
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle className="text-lg">Detalhes do Projeto</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div>
-              <Label htmlFor="projectName">Nome do Projeto</Label>
-              <Input
-                id="projectName"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Ex: Laje da Cozinha"
-              />
-            </div>
-            <div>
-              <Label htmlFor="projectDate">Data do Projeto</Label>
-              <Input
-                id="projectDate"
-                type="date"
-                value={projectDate}
-                onChange={(e) => setProjectDate(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="formSize">Tamanho da Forma (m³)</Label>
-              <Input
-                id="formSize"
-                type="number"
-                value={formSize}
-                onChange={(e) => setFormSize(parseFloat(e.target.value) || 0)}
-                placeholder="0.00"
-                min="0"
-                step="0.01"
-              />
-            </div>
-            <div>
-              <Label htmlFor="observations">Observações</Label>
-              <Textarea
-                id="observations"
-                value={observations}
-                onChange={(e) => setObservations(e.target.value)}
-                placeholder="Adicione quaisquer observações aqui..."
-              />
-            </div>
-            <Button className="w-full">Salvar Traço</Button>
-          </CardContent>
-        </Card>
+        <ProjectInfoSection
+          projectName={projectName}
+          setProjectName={setProjectName}
+          projectDate={projectDate}
+          setProjectDate={setProjectDate}
+          formSize={formSize}
+          setFormSize={setFormSize}
+          observations={observations}
+          setObservations={setObservations}
+          massaBaseTotal={massaBaseTotal}
+          resetForm={resetForm}
+          saveTrace={saveTrace}
+          onSaveAsDefault={saveCurrentTraceAsDefault}
+        />
 
-        {/* Material Library Section */}
-        <div className="lg:col-span-2">
+        {/* Seção de Traços Salvos */}
+        <div className="mt-8 mb-8">
+          <SavedTracesSection
+            savedTraces={calculatorState.savedTraces}
+            onLoadTrace={loadTrace}
+            onDeleteSavedTrace={deleteSavedTrace}
+            onClearAllSavedTraces={clearAllSavedTraces}
+            onSetAsDefault={setTraceAsDefault}
+          />
+        </div>
+
+        {/* Novo Mural de Materiais */}
+        <div className="mt-8 mb-8">
           <MaterialLibrarySection
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
-            onAddCustomMaterial={handleAddCustomMaterial}
-            onDeselectAll={handleDeselectAll}
+            onAddCustomMaterial={handleAddCustomMaterialToCategory}
+            onDeselectAll={handleDeselectAllMaterials}
           />
         </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
+          {/* Coluna Esquerda: Materiais Básicos e Agregados */}
+          <div className="flex flex-col gap-6">
+            <MaterialInputSection
+              title="Materiais Básicos"
+              materials={basicMaterials}
+              onMaterialValueChange={handleMaterialValueChange}
+              onRemoveItem={toggleMaterialInActiveList}
+              onOpenEditMaterialModal={openEditMaterialModal}
+              onAddCustomMaterial={handleAddCustomMaterialToCategory}
+              type="materiaisBasicos"
+            />
+
+            <MaterialInputSection
+              title="Agregados"
+              materials={aggregates}
+              onMaterialValueChange={handleMaterialValueChange}
+              onRemoveItem={toggleMaterialInActiveList}
+              onOpenEditMaterialModal={openEditMaterialModal}
+              onAddCustomMaterial={handleAddCustomMaterialToCategory}
+              type="agregados"
+            />
+          </div>
+
+          {/* Coluna Direita: Aditivos */}
+          <div className="flex flex-col gap-6">
+            <MaterialInputSection
+              title="Aditivos"
+              materials={additives}
+              onMaterialValueChange={handleMaterialValueChange}
+              onRemoveItem={toggleMaterialInActiveList}
+              onOpenEditMaterialModal={openEditMaterialModal}
+              onAddCustomMaterial={handleAddCustomMaterialToCategory}
+              type="aditivos"
+            />
+          </div>
+        </div>
+
+        {/* Seção de resultados do cálculo e o Gráfico de Radar lado a lado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+          <div>
+            <CalculationResultsSection
+              basicMaterials={basicMaterials}
+              aggregates={aggregates}
+              additives={additives}
+              resumoPropAreia={resumoPropAreia}
+              resumoPropGesso={resumoPropGesso}
+              resumoPropFilito={resumoPropFilito}
+              totalTraceCost={totalTraceCost}
+              onGeneratePDF={handleGeneratePDF}
+            />
+          </div>
+
+          {/* Seção do Gráfico de Radar */}
+          <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
+            {radarChartData.length > 0 ? (
+              <AspectRatio ratio={1 / 1} className="w-full">
+                <ResultsRadarChart data={radarChartData} ref={chartRef} />
+              </AspectRatio>
+            ) : (
+              <div className="text-muted-foreground text-center p-4">
+                Adicione materiais com funções para visualizar o perfil funcional do traço.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <FunctionLegend availableFunctions={availableFunctions} />
+
+        <footer className="text-center text-muted-foreground text-sm mt-8">
+          <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
+          <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
+        </footer>
       </div>
 
-      {/* Active Materials and Results */}
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle className="text-lg">Materiais Ativos e Resultados</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {allActiveMaterials.length === 0 ? (
-            <p className="text-center text-muted-foreground">Selecione materiais no mural para começar a calcular.</p>
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Material</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead className="text-right">Quantidade de Traço</TableHead>
-                    <TableHead className="text-right">Proporção</TableHead>
-                    <TableHead className="text-right">Custo Calculado</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {materialsWithProportions.map((material) => (
-                    <TableRow key={material.id}>
-                      <TableCell className="font-medium">{material.name}</TableCell>
-                      <TableCell>{material.type}</TableCell>
-                      <TableCell className="text-right">
-                        <Input
-                          type="number"
-                          value={material.trace_quantity}
-                          onChange={(e) => materialActions.updateMaterialTraceQuantity(material.id, parseFloat(e.target.value) || 0)}
-                          className="w-24 text-right inline-block"
-                          min="0"
-                          step="0.01"
-                        />{" "}
-                        {material.trace_unit}
-                      </TableCell>
-                      <TableCell className="text-right">{material.proportion}</TableCell>
-                      <TableCell className="text-right">R$ {material.calculatedCost.toFixed(2)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <Separator className="my-4" />
-              <div className="flex justify-end items-center text-lg font-semibold">
-                <span>Custo Total Estimado:</span>
-                <span className="ml-4 text-primary">R$ {totalCost.toFixed(2)}</span>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Modals */}
-      <AddMaterialModal
-        isOpen={modalState.addMaterialModalOpen}
-        onClose={modalState.closeAddMaterialModal}
-        materialType={modalState.materialTypeToAdd}
-      />
-      <EditMaterialModal
-        isOpen={modalState.editMaterialModalOpen}
-        onClose={modalState.closeEditMaterialModal}
-        material={modalState.materialToEdit}
-      />
+      <MaterialModals modalState={materialModals} calculatorState={calculatorState} materialActions={materialActions} />
     </div>
   );
 };
