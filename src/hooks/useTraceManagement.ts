@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { useCalculatorState } from "./useCalculatorState";
 import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconSVGMap } from "@/utils/functionIconSVGs"; // Importando os SVGs
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -24,8 +24,6 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     resumoPropFilito,
     totalTraceCost,
     calculateTrace, // Need to call this before PDF generation
-    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
-    deleteCustomMaterialFromSupabase, // Importar função de deletar material do useCalculatorState
     saveTraceToSupabase, // Importar função de salvar traço do useCalculatorState
     deleteTraceFromSupabase, // Importar função de deletar traço do useCalculatorState
     fetchUserData, // Importar para recarregar dados
