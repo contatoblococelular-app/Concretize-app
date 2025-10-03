@@ -29,7 +29,16 @@ export const useCalculatorData = () => {
           .select('*')
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
-        userCustomMaterials = customMaterialsData || [];
+        
+        // NEW: Ensure units and arrays are always valid strings/arrays when fetching
+        userCustomMaterials = (customMaterialsData || []).map(m => ({
+          ...m,
+          traceUnit: m.trace_unit || 'kg',
+          baseUnit: m.base_unit || 'kg',
+          functionDescriptions: m.function_descriptions || [],
+          purchaseLinks: m.purchase_links || [],
+        })) as CustomMaterial[]; // Cast to CustomMaterial[] after mapping
+        
         console.log("[useCalculatorData] Fetched custom materials from Supabase:", userCustomMaterials);
         setAllUserCustomMaterials(userCustomMaterials);
         console.log("[useCalculatorData] allUserCustomMaterials state after fetch:", userCustomMaterials); // NEW LOG
