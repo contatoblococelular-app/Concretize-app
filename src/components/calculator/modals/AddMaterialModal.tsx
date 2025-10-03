@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
@@ -7,7 +7,6 @@ import MaterialForm from "../forms/MaterialForm";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { MaterialPayload } from "@/types/materials";
-import { toast } from "sonner"; // Import toast for validation
 
 interface AddMaterialModalProps {
   modalState: ReturnType<typeof useMaterialModals>;
@@ -18,25 +17,23 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const { availableFunctions } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
+    newCustomItemName, setNewCustomItemName,
+    newCustomItemDescription, setNewCustomItemDescription,
+    newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
+    currentNewFunctionSelection, setCurrentNewFunctionSelection,
+    addFunctionToNewMaterial, removeFunctionFromNewMaterial,
+    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks,
+    newCustomItemCurrentLink, setNewCustomItemCurrentLink,
+    addNewCustomPurchaseLink, removeNewCustomPurchaseLink,
+    newCustomItemTraceQuantity, setNewCustomItemTraceQuantity,
+    newCustomItemTraceUnit, setNewCustomItemTraceUnit,
+    newCustomItemBaseQuantity, setNewCustomItemBaseQuantity,
+    newCustomItemBaseUnit, setNewCustomItemBaseUnit,
+    newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemType,
     addCustomMaterial,
+    setIsAddFunctionModalOpen,
   } = modalState;
-
-  const formRef = useRef<HTMLFormElement>(null);
-
-  const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    if (!materialPayload.name.trim()) {
-      toast.error('Por favor, insira um nome para o material.');
-      return;
-    }
-    if (materialPayload.baseQuantity <= 0 || materialPayload.fullPrice < 0) {
-      toast.error('Quantidade base e preço cheio devem ser valores válidos.');
-      return;
-    }
-    
-    const payloadWithType = { ...materialPayload, type: materialPayload.type || newCustomItemType };
-    await addCustomMaterial(payloadWithType);
-  };
 
   return (
     <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
@@ -46,21 +43,44 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
-            ref={formRef}
-            initialMaterial={null}
-            onSubmit={handleFormSubmit}
-            onCancel={() => setIsCustomMaterialModalOpen(false)}
-            isNewMaterial={true}
+            name={newCustomItemName}
+            setName={setNewCustomItemName}
+            description={newCustomItemDescription}
+            setDescription={setNewCustomItemDescription}
+            functionDescriptions={newCustomItemFunctionDescriptions}
+            setFunctionDescriptions={setNewCustomItemFunctionDescriptions} // Adicionado
+            currentFunctionSelection={currentNewFunctionSelection}
+            setCurrentFunctionSelection={setCurrentNewFunctionSelection}
+            addFunction={addFunctionToNewMaterial}
+            removeFunction={removeFunctionFromNewMaterial}
+            purchaseLinks={newCustomItemPurchaseLinks}
+            setPurchaseLinks={setNewCustomItemPurchaseLinks} // Adicionado
+            currentLink={newCustomItemCurrentLink}
+            setCurrentLink={setNewCustomItemCurrentLink}
+            addLink={addNewCustomPurchaseLink}
+            removeLink={removeNewCustomPurchaseLink}
+            traceQuantity={newCustomItemTraceQuantity}
+            setTraceQuantity={setNewCustomItemTraceQuantity}
+            traceUnit={newCustomItemTraceUnit}
+            setTraceUnit={setNewCustomItemTraceUnit}
+            baseQuantity={newCustomItemBaseQuantity}
+            setBaseQuantity={setNewCustomItemBaseQuantity}
+            baseUnit={newCustomItemBaseUnit}
+            setBaseUnit={setNewCustomItemBaseUnit}
+            fullPrice={newCustomItemFullPrice}
+            setFullPrice={setNewCustomItemFullPrice}
+            type={newCustomItemType}
+            setType={() => {}} // Type is set when opening, not editable here
             availableFunctions={availableFunctions}
-            initialType={newCustomItemType} // Pass the initial type to the form
+            onOpenAddFunctionModal={() => setIsAddFunctionModalOpen(true)}
           />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
             Cancelar
           </Button>
-          <AppButton type="submit" form={formRef.current?.id} onClick={() => formRef.current?.requestSubmit()}>
-            <CheckCircle className="h-3 w-3 mr-2" /> Adicionar Material
+          <AppButton onClick={addCustomMaterial}>
+            <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
           </AppButton>
         </DialogFooter>
       </DialogContent>

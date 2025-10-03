@@ -66,19 +66,19 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
           <img
             src="https://i.imgur.com/lsiDvgt.png"
             alt="Logo Concreto Celular Pro"
-            className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105" // Revertido h-[50px]
+            className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
           <div className="flex flex-col">
-            <div className="text-2xl font-bold text-foreground">Concretize</div> {/* Revertido text-2xl */}
-            <div className="text-sm font-light text-muted-foreground">Soluções Construtivas</div> {/* Revertido text-sm */}
+            <div className="text-2xl font-bold text-foreground">Concretize</div>
+            <div className="text-sm font-light text-muted-foreground">Soluções Construtivas</div>
           </div>
         </div>
 
         {isMobile ? (
           <div className="flex items-center gap-4">
             {user && profile && (
-              <div className="flex items-center text-muted-foreground text-sm"> {/* Revertido text-sm */}
-                <UserCircle className="h-5 w-5 mr-1" /> {/* Revertido h-5 w-5 */}
+              <div className="flex items-center text-muted-foreground text-sm">
+                <UserCircle className="h-5 w-5 mr-1" />
                 {profile.username}
               </div>
             )}
@@ -87,75 +87,75 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
         ) : (
           <nav>
             <ul className="flex list-none items-center">
-              <li className="ml-8"> {/* Revertido ml-8 */}
+              <li className="ml-8">
                 <a
                   href="/"
                   onClick={handleHomeClick}
-                  className="relative font-semibold text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full text-base" // Revertido text-base
+                  className="relative font-medium text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
                 >
                   Início
                 </a>
               </li>
-              <li className="ml-8"> {/* Revertido ml-8 */}
+              <li className="ml-8">
                 <a
                   href="#features"
                   onClick={(e) => {
                     e.preventDefault();
                     smoothScroll("features");
                   }}
-                  className="relative font-semibold text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full text-base" // Revertido text-base
+                  className="relative font-medium text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
                 >
                   Vantagens
                 </a>
               </li>
-              <li className="ml-8"> {/* Revertido ml-8 */}
+              <li className="ml-8">
                 <a
                   href="#products"
                   onClick={(e) => {
                     e.preventDefault();
                     smoothScroll("products");
                   }}
-                  className="relative font-semibold text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full text-base" // Revertido text-base
+                  className="relative font-medium text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
                 >
                   Produtos
                 </a>
               </li>
-              <li className="ml-8"> {/* Revertido ml-8 */}
+              <li className="ml-8">
                 <a
                   href="#testimonials"
                   onClick={(e) => {
                     e.preventDefault();
                     smoothScroll("testimonials");
                   }}
-                  className="relative font-semibold text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full text-base" // Revertido text-base
+                  className="relative font-medium text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
                 >
                   Depoimentos
                 </a>
               </li>
-              <li className="ml-8"> {/* Revertido ml-8 */}
+              <li className="ml-8">
                 <a
                   href="#contact"
                   onClick={(e) => {
                     e.preventDefault();
                     smoothScroll("contact");
                   }}
-                  className="relative font-semibold text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full text-base" // Revertido text-base
+                  className="relative font-medium text-muted-foreground transition-colors hover:text-primary after:absolute after:bottom-[-5px] after:left-0 after:h-[2px] after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
                 >
                   Contato
                 </a>
               </li>
-              <li className="relative ml-5 cursor-pointer text-base text-muted-foreground transition-colors hover:text-primary" onClick={toggleCart}>
-                <ShoppingCart className="h-5 w-5" /> {/* Revertido h-5 w-5 */}
-                <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white"> {/* Revertido h-5 w-5, text-xs, -right-2 -top-2 */}
+              <li className="relative ml-5 cursor-pointer text-xl text-muted-foreground transition-colors hover:text-primary" onClick={toggleCart}>
+                <ShoppingCart className="h-5 w-5" />
+                <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white">
                   {cartCount}
                 </span>
               </li>
               {user && profile && (
                 <li className="ml-8 flex items-center gap-2">
-                  <UserCircle className="h-5 w-5 text-muted-foreground" /> {/* Revertido h-5 w-5 */}
-                  <span className="font-medium text-muted-foreground text-sm">{profile.username}</span> {/* Revertido text-sm */}
+                  <UserCircle className="h-5 w-5 text-muted-foreground" />
+                  <span className="font-medium text-muted-foreground">{profile.username}</span>
                   <Button variant="ghost" size="icon" onClick={handleLogout} className="ml-2">
-                    <LogOut className="h-5 w-5 text-muted-foreground hover:text-primary" /> {/* Revertido h-5 w-5 */}
+                    <LogOut className="h-5 w-5 text-muted-foreground hover:text-primary" />
                   </Button>
                 </li>
               )}

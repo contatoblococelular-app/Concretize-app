@@ -10,8 +10,8 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
+import MaterialWall from "@/components/calculator/MaterialWall";
 import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
-import MaterialLibrarySection from "@/components/calculator/MaterialLibrarySection"; // Importar o novo componente
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
@@ -80,7 +80,7 @@ const CalculatorPage: React.FC = () => {
             functionCounts[func]++;
           } else {
             functionCounts[func] = 1;
-          } // <--- Chave de fechamento adicionada aqui
+          }
         });
       }
     });
@@ -129,14 +129,14 @@ const CalculatorPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+      <div className="container mx-auto px-4 py-8 max-w-5xl">
         <header className="mb-8 flex flex-col sm:flex-row items-center justify-center">
-          <div className="w-24 h-24 mr-0 sm:mr-5 mb-4 sm:mb-0 flex items-center justify-center">
+          <div className="w-20 h-20 mr-0 sm:mr-5 mb-4 sm:mb-0 flex items-center justify-center">
             <img src="https://i.postimg.cc/Wb34rfD0/concretize.png" alt="Concretize Logo" className="max-w-full max-h-full object-contain" />
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-primary">Calculadora de Traço de Concreto</h1>
-            <p className="text-lg text-muted-foreground">Concretize - Soluções Construtivas</p>
+            <h1 className="text-3xl font-bold text-primary">Calculadora de Traço de Concreto</h1>
+            <p className="text-muted-foreground">Concretize - Soluções Construtivas</p>
           </div>
         </header>
 
@@ -168,11 +168,15 @@ const CalculatorPage: React.FC = () => {
 
         {/* Novo Mural de Materiais */}
         <div className="mt-8 mb-8">
-          <MaterialLibrarySection
+          <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
+            onToggleMaterial={toggleMaterialInActiveList}
+            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Now expects MaterialPayload
+            onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
+            userId={userId} // Pass userId here
           />
         </div>
 
@@ -245,7 +249,7 @@ const CalculatorPage: React.FC = () => {
 
         <FunctionLegend availableFunctions={availableFunctions} />
 
-        <footer className="text-center text-muted-foreground text-base mt-8">
+        <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
           <p className="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
         </footer>

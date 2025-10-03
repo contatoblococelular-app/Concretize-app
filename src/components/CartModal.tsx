@@ -31,7 +31,7 @@ const CartModal: React.FC<CartModalProps> = ({
 }) => {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-[90%] max-w-md p-6 md:max-w-xl md:p-8 animate-[slideIn_0.3s_ease-out]">
+      <DialogContent className="w-[90%] max-w-md p-6 md:max-w-2xl md:p-8 animate-[slideIn_0.3s_ease-out]">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-foreground md:text-3xl">
             Seu Carrinho de Compras
@@ -39,7 +39,7 @@ const CartModal: React.FC<CartModalProps> = ({
         </DialogHeader>
         <div id="cart-items" className="max-h-[60vh] overflow-y-auto pr-4">
           {cartItems.length === 0 ? (
-            <p className="py-4 text-muted-foreground text-base">Seu carrinho está vazio.</p>
+            <p className="py-4 text-muted-foreground">Seu carrinho está vazio.</p>
           ) : (
             cartItems.map((item) => (
               <div
@@ -56,7 +56,7 @@ const CartModal: React.FC<CartModalProps> = ({
                   <div className="mt-3 flex items-center">
                     <AppButton
                       variant="primary"
-                      className="h-8 w-8 rounded-full p-0 text-base sm:h-9 sm:w-9 sm:text-lg"
+                      className="h-7 w-7 rounded-full p-0 text-base sm:h-8 sm:w-8 sm:text-lg"
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                     >
                       -
@@ -68,11 +68,11 @@ const CartModal: React.FC<CartModalProps> = ({
                       onChange={(e) =>
                         updateQuantity(item.id, parseInt(e.target.value))
                       }
-                      className="mx-3 w-12 rounded-md border border-input p-2 text-center text-base text-foreground sm:mx-3 sm:w-14"
+                      className="mx-3 w-10 rounded-md border border-input p-1 text-center text-foreground sm:mx-4 sm:w-12"
                     />
                     <AppButton
                       variant="primary"
-                      className="h-8 w-8 rounded-full p-0 text-base sm:h-9 sm:w-9 sm:text-lg"
+                      className="h-7 w-7 rounded-full p-0 text-base sm:h-8 sm:w-8 sm:text-lg"
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
                     >
                       +
@@ -81,7 +81,7 @@ const CartModal: React.FC<CartModalProps> = ({
                 </div>
                 <AppButton
                   variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive hover:text-white mt-6 sm:mt-0"
+                  className="border-destructive text-destructive hover:bg-destructive hover:text-white mt-4 sm:mt-0"
                   onClick={() => removeFromCart(item.id)}
                 >
                   Remover
