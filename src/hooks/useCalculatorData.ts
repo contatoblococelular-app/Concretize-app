@@ -114,7 +114,6 @@ export const useCalculatorData = () => {
       console.log("[saveCustomMaterialToSupabase] ID preserved for update:", snakeCaseMaterial.id);
     }
 
-    console.log("[saveCustomMaterialToSupabase] snakeCaseMaterial.function_descriptions before Supabase call:", snakeCaseMaterial.function_descriptions);
     console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2)); // Log final payload
 
     const { data, error } = await supabase
@@ -213,20 +212,6 @@ export const useCalculatorData = () => {
       throw new Error(error.message);
     } else {
       console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
-    }
-  }, [userId]);
-
-  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
-    if (!userId) return;
-    console.log("[deleteTraceFromSupabase] Deleting trace from Supabase:", traceId);
-    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
-    if (error) {
-      toast.error("Erro ao deletar traço salvo.");
-      console.error("[deleteTraceFromSupabase] Supabase delete trace error:", error.message);
-      throw new Error(error.message);
-    } else {
-      toast.success("Traço salvo excluído com sucesso!");
-      console.log("[deleteTraceFromSupabase] Trace deleted successfully:", traceId);
     }
   }, [userId]);
 

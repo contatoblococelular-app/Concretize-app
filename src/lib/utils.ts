@@ -40,22 +40,21 @@ export const toSnakeCaseKeys = <T extends Record<string, any>>(obj: T): Record<s
       snakeKey = trimmedKey.toLowerCase();
     }
 
-    let processedValue: any = originalValue; // Corrigido: Declarado como 'any'
+    let processedValue: any = originalValue;
 
     if (processedValue === undefined) {
       processedValue = null;
     } else if (processedValue !== null && typeof processedValue === 'object' && !Array.isArray(processedValue)) {
-      processedValue = toSnakeCaseKeys(processedValue);
+      processedValue = toSnakeCaseKeys(processedValue); // Recurse for nested objects
     } else if (Array.isArray(processedValue)) {
+      // For arrays, only recurse if the item itself is an object.
+      // Otherwise, keep the item as is (for primitives like strings, numbers).
       processedValue = processedValue.map(item => {
-        if (item === null || item === undefined || (typeof item === 'string' && item.trim() === '')) {
-          return null;
-        }
-        if (typeof item === 'object' && item !== null) {
+        if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
           return toSnakeCaseKeys(item);
         }
-        return String(item).trim(); 
-      }).filter(item => item !== null);
+        return item; // Return item as is (e.g., for strings in functionDescriptions)
+      }).filter(item => item !== null); // Filter out any nulls that might exist
     }
 
     newObj[snakeKey] = processedValue;
