@@ -164,6 +164,7 @@ export const useCalculatorData = () => {
   }, [userId, fetchUserData]);
 
   const saveCustomMaterialToSupabase = useCallback(async (material: MaterialPayload) => {
+    console.log("[saveCustomMaterialToSupabase] Material payload received:", JSON.stringify(material, null, 2)); // NEW LOG
     if (!userId) {
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
       return;
