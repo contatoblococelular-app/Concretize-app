@@ -115,7 +115,7 @@ export const useCalculatorData = () => {
     }
 
     console.log("[saveCustomMaterialToSupabase] snakeCaseMaterial.function_descriptions before Supabase call:", snakeCaseMaterial.function_descriptions);
-    console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2));
+    console.log("[saveCustomMaterialToSupabase] Final payload before Supabase call:", JSON.stringify(snakeCaseMaterial, null, 2)); // Log final payload
 
     const { data, error } = await supabase
       .from('custom_materials')
@@ -159,7 +159,7 @@ export const useCalculatorData = () => {
         isDefault: material.isDefault ?? false,
         is_deleted: material.is_deleted ?? false,
         created_at: material.created_at || new Date().toISOString(),
-        updated_at: material.updated_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
       };
       
       let transformedMaterial: Record<string, any> = {};
@@ -212,7 +212,7 @@ export const useCalculatorData = () => {
       console.error("[deleteCustomMaterialFromSupabase] Supabase delete custom material error:", error.message);
       throw new Error(error.message);
     } else {
-      toast.success("Material deleted successfully:", materialId);
+      console.log("[deleteCustomMaterialFromSupabase] Material deleted successfully:", materialId);
     }
   }, [userId]);
 

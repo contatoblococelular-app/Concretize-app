@@ -74,8 +74,9 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       user_id: userId,
       name: updatedFields.name || editingMaterial.name,
       description: updatedFields.description || editingMaterial.description,
-      functionDescriptions: updatedFields.functionDescriptions || editingMaterial.functionDescriptions || [],
-      purchaseLinks: updatedFields.purchaseLinks || editingMaterial.purchaseLinks || [],
+      // Usar ?? para garantir que arrays vazios sejam respeitados
+      functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions ?? [],
+      purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks ?? [],
       traceQuantity: updatedFields.traceQuantity ?? editingMaterial.traceQuantity,
       traceUnit: updatedFields.traceUnit || editingMaterial.traceUnit,
       baseQuantity: updatedFields.baseQuantity ?? editingMaterial.baseQuantity,
