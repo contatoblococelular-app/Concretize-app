@@ -131,6 +131,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     const materialToSave: MaterialPayload = {
       ...materialPayloadFromForm,
       user_id: userId!,
+      isDefault: false, // Explicitamente definido como false para materiais personalizados do usuário
       created_at: materialPayloadFromForm.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
