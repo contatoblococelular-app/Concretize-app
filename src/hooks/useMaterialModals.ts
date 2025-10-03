@@ -3,6 +3,7 @@ import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
+import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
 
 export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
   const {
@@ -87,9 +88,23 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
 
-    // Check for existing material with the same name (case-insensitive) for the current user
-    const nameExists = allUserCustomMaterials.some(m => m.name.toLowerCase() === newCustomItemName.trim().toLowerCase() && m.user_id === userId && !m.is_deleted);
-    if (nameExists) {
+    const newMaterialNameLower = newCustomItemName.trim().toLowerCase();
+
+    // Check for existing material with the same name (case-insensitive)
+    // 1. Check against active custom materials for the current user
+    const customNameExists = allUserCustomMaterials.some(m =>
+      m.name.toLowerCase() === newMaterialNameLower && m.user_id === userId && !m.is_deleted
+    );
+
+    // 2. Check against default materials that are not soft-deleted by the user
+    const defaultNameExists = allDefaultMaterials.some(defaultMat => {
+      const isSoftDeletedByUser = allUserCustomMaterials.some(customMat =>
+        customMat.id === defaultMat.id && customMat.user_id === userId && customMat.is_deleted
+      );
+      return defaultMat.name.toLowerCase() === newMaterialNameLower && !isSoftDeletedByUser;
+    });
+
+    if (customNameExists || defaultNameExists) {
       toast.error('Já existe um material ativo com este nome. Por favor, escolha outro nome.');
       return;
     }
@@ -107,7 +122,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseUnit: newCustomItemBaseUnit,
       fullPrice: newCustomItemFullPrice,
       type: newCustomItemType,
-      isDefault: false,
+      isDefault: false, // User-added materials are never 'default' in the static sense
       is_deleted: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -284,8 +299,16 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemDescription, setNewCustomItemDescription,
     newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
+    currentNewFunctionSelection, setCurrentNewFunctionSelection,
+    addFunctionToNewMaterial, removeFunctionFromNewMaterial,
     newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks,
     newCustomItemCurrentLink, setNewCustomItemCurrentLink,
+    addNewCustomPurchaseLink, removeNewCustomPurchaseLink,
+    newCustomItemTraceQuantity, setNewCustomItemTraceQuantity,
+    newCustomItemTraceUnit, setNewCustomItemTraceUnit,
+    newCustomItemBaseQuantity, setNewCustomItemBaseQuantity,
+    newCustomItemBaseUnit, setNewCustomItemBaseUnit,
+    newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemType,
     currentNewFunctionSelection, setCurrentNewFunctionSelection,
     handleAddCustomMaterialToCategory,
@@ -308,6 +331,12 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
     editMaterialPurchaseLinks, setEditMaterialPurchaseLinks,
     editMaterialCurrentLink, setEditMaterialCurrentLink,
+    addEditPurchaseLink, removeEditPurchaseLink,
+    editMaterialTraceQuantity, setEditMaterialTraceQuantity,
+    editMaterialTraceUnit, setEditMaterialTraceUnit,
+    editMaterialBaseQuantity, setEditMaterialBaseQuantity,
+    editMaterialBaseUnit, setEditMaterialBaseUnit,
+    editMaterialFullPrice, setEditMaterialFullPrice,
     editMaterialType, setEditMaterialType,
     currentEditFunctionSelection, setCurrentEditFunctionSelection,
     openEditMaterialModal,
