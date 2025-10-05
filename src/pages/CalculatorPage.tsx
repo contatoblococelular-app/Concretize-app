@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useCallback } from "react"; // Importar useCallback
+import React, { useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
-import { AspectRatio } from "@/components/ui/aspect-ratio"; // Importar AspectRatio
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,9 +31,9 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    basicMaterials, setBasicMaterials, // Adicionado setBasicMaterials
-    aggregates, setAggregates,     // Adicionado setAggregates
-    additives, setAdditives,       // Adicionado setAdditives
+    basicMaterials, setBasicMaterials,
+    aggregates, setAggregates,
+    additives, setAdditives,
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -43,13 +43,13 @@ const CalculatorPage: React.FC = () => {
     totalTraceCost,
     dataLoading,
     allUserCustomMaterials,
-    userId, // Get userId from calculatorState
+    userId,
   } = calculatorState;
 
   const {
-    toggleMaterialInActiveList, // Corrected name
-    softDeleteAndRemoveActiveItem, // For soft delete
-    permanentlyDeleteItem, // For permanent delete (used in MaterialManagerPage)
+    toggleMaterialInActiveList,
+    softDeleteAndRemoveActiveItem,
+    permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -89,7 +89,7 @@ const CalculatorPage: React.FC = () => {
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
       A: score,
-      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
+      fullMark: Math.max(maxScore + 1, 3),
     }));
   }, [basicMaterials, aggregates, additives]);
 
@@ -155,7 +155,6 @@ const CalculatorPage: React.FC = () => {
           onSaveAsDefault={saveCurrentTraceAsDefault}
         />
 
-        {/* Seção de Traços Salvos */}
         <div className="mt-8 mb-8">
           <SavedTracesSection
             savedTraces={calculatorState.savedTraces}
@@ -166,22 +165,19 @@ const CalculatorPage: React.FC = () => {
           />
         </div>
 
-        {/* Novo Mural de Materiais */}
         <div className="mt-8 mb-8">
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Now expects MaterialPayload
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
-            userId={userId} // Pass userId here
+            userId={userId}
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
-          {/* Coluna Esquerda: Materiais Básicos e Agregados */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
@@ -204,7 +200,6 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
 
-          {/* Coluna Direita: Aditivos */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
@@ -218,7 +213,6 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Seção de resultados do cálculo e o Gráfico de Radar lado a lado */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           <div>
             <CalculationResultsSection
@@ -233,7 +227,6 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
 
-          {/* Seção do Gráfico de Radar */}
           <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
             {radarChartData.length > 0 ? (
               <AspectRatio ratio={1 / 1} className="w-full">

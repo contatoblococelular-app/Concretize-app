@@ -2,33 +2,30 @@ import React from "react";
 import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, XCircle, SquarePlus, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
+import { PlusSquare, Pencil, XCircle, SquarePlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { toast } from "sonner"; // Import toast
+import { toast } from "sonner";
 
 interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onToggleMaterial: (material: Material) => void;
-  onDeleteCustomMaterial: (material: MaterialPayload) => void; // Updated signature
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
-  onDeselectAll: () => void; // Nova prop para desmarcar todos
-  userId: string | undefined; // Added userId prop
+  onDeselectAll: () => void;
+  userId: string | undefined;
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
   allUserCustomMaterials,
   activeMaterialIds,
   onToggleMaterial,
-  onDeleteCustomMaterial,
   onOpenEditMaterialModal,
   onAddCustomMaterial,
-  onDeselectAll, // Receber a nova prop
-  userId, // Receive userId
+  onDeselectAll,
+  userId,
 }) => {
-  // NEW LOG: Log the prop received by MaterialWall
   console.log("[MaterialWall] Prop 'allUserCustomMaterials' received:", allUserCustomMaterials);
 
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
@@ -36,14 +33,12 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     const deletedCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => m.is_deleted).map(m => m.id));
     const activeCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => !m.is_deleted).map(m => m.id));
 
-    // Adiciona materiais padrão, mas apenas se não tiverem sido soft-deletados ou ativamente personalizados pelo usuário
     allDefaultMaterials.forEach(material => {
       if (!deletedCustomMaterialIds.has(material.id) && !activeCustomMaterialIds.has(material.id)) {
         materialsMap.set(material.id, material);
       }
     });
 
-    // Adiciona materiais personalizados ativos (estes irão sobrescrever quaisquer padrões se os IDs colidirem, e são explicitamente não padrão)
     allUserCustomMaterials
       .filter(m => !m.is_deleted)
       .forEach(customMaterial => {
@@ -93,7 +88,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
           >
             <Pencil className="h-3 w-3" />
           </Button>
-          {/* Botão de 'desativar' (soft delete) removido */}
         </div>
       </div>
     );
@@ -113,10 +107,8 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
         </div>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
-        {/* Render Default Materials */}
         {defaultMaterials.map(renderMaterialButton)}
 
-        {/* Separator and Custom Materials Section */}
         <div className="col-span-full my-2 flex items-center">
           <div className="flex-grow border-t border-border"></div>
           <span className="mx-4 flex-shrink-0 text-sm font-semibold text-muted-foreground">Meus Materiais</span>

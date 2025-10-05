@@ -1,14 +1,15 @@
-import React from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import React, { useRef } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Material, MaterialPayload } from "@/types/materials";
 import MaterialForm from "@/components/calculator/forms/MaterialForm";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 interface EditMaterialModalProps {
   isOpen: boolean;
   onClose: () => void;
   materialToEdit: Material | null;
-  onSave: (materialPayload: MaterialPayload) => Promise<void>; // Alterado para aceitar MaterialPayload
+  onSave: (materialPayload: MaterialPayload) => Promise<void>;
   availableFunctions: string[];
 }
 
@@ -19,10 +20,13 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
   onSave,
   availableFunctions,
 }) => {
+  const formRef = useRef<HTMLFormElement>(null);
+  const formId = materialToEdit ? `edit-material-form-${materialToEdit.id}` : "new-material-form-edit-modal";
+
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
     console.log("[EditMaterialModal] handleFormSubmit called with payload:", JSON.stringify(materialPayload, null, 2));
     try {
-      await onSave(materialPayload); // Passa o payload completo diretamente
+      await onSave(materialPayload);
       toast.success("Material salvo com sucesso!");
       onClose();
     } catch (error: any) {
@@ -41,12 +45,17 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
           </DialogDescription>
         </DialogHeader>
         <MaterialForm
+          ref={formRef}
           initialMaterial={materialToEdit}
           onSubmit={handleFormSubmit}
           onCancel={onClose}
           isNewMaterial={!materialToEdit}
           availableFunctions={availableFunctions}
         />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form={formId}>Salvar Alterações</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

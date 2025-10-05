@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
@@ -17,23 +17,25 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const { availableFunctions } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newCustomItemName, setNewCustomItemName,
-    newCustomItemDescription, setNewCustomItemDescription,
-    newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
-    currentNewFunctionSelection, setCurrentNewFunctionSelection,
-    addFunctionToNewMaterial, removeFunctionFromNewMaterial,
-    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks,
-    newCustomItemCurrentLink, setNewCustomItemCurrentLink,
-    addNewCustomPurchaseLink, removeNewCustomPurchaseLink,
-    newCustomItemTraceQuantity, setNewCustomItemTraceQuantity,
-    newCustomItemTraceUnit, setNewCustomItemTraceUnit,
-    newCustomItemBaseQuantity, setNewCustomItemBaseQuantity,
-    newCustomItemBaseUnit, setNewCustomItemBaseUnit,
-    newCustomItemFullPrice, setNewCustomItemFullPrice,
     newCustomItemType,
     addCustomMaterial,
-    setIsAddFunctionModalOpen,
   } = modalState;
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const formId = "add-material-form";
+
+  const handleFormSubmit = async (materialPayload: MaterialPayload) => {
+    // A lógica de adicionar material já está em modalState.addCustomMaterial
+    // Precisamos passar os dados do formulário para ela.
+    // Como MaterialForm agora gerencia seu próprio estado e retorna o payload completo,
+    // precisamos adaptar a chamada.
+    // A função addCustomMaterial no useMaterialModals já usa os estados locais
+    // (newCustomItemName, etc.) para construir o payload.
+    // Então, o submit do formulário aqui deve apenas acionar a função addCustomMaterial.
+    // Não precisamos passar o materialPayload diretamente para addCustomMaterial,
+    // pois ela já coleta os dados dos estados do modal.
+    await addCustomMaterial();
+  };
 
   return (
     <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
@@ -43,43 +45,20 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
-            name={newCustomItemName}
-            setName={setNewCustomItemName}
-            description={newCustomItemDescription}
-            setDescription={setNewCustomItemDescription}
-            functionDescriptions={newCustomItemFunctionDescriptions}
-            setFunctionDescriptions={setNewCustomItemFunctionDescriptions} // Adicionado
-            currentFunctionSelection={currentNewFunctionSelection}
-            setCurrentFunctionSelection={setCurrentNewFunctionSelection}
-            addFunction={addFunctionToNewMaterial}
-            removeFunction={removeFunctionFromNewMaterial}
-            purchaseLinks={newCustomItemPurchaseLinks}
-            setPurchaseLinks={setNewCustomItemPurchaseLinks} // Adicionado
-            currentLink={newCustomItemCurrentLink}
-            setCurrentLink={setNewCustomItemCurrentLink}
-            addLink={addNewCustomPurchaseLink}
-            removeLink={removeNewCustomPurchaseLink}
-            traceQuantity={newCustomItemTraceQuantity}
-            setTraceQuantity={setNewCustomItemTraceQuantity}
-            traceUnit={newCustomItemTraceUnit}
-            setTraceUnit={setNewCustomItemTraceUnit}
-            baseQuantity={newCustomItemBaseQuantity}
-            setBaseQuantity={setNewCustomItemBaseQuantity}
-            baseUnit={newCustomItemBaseUnit}
-            setBaseUnit={setNewCustomItemBaseUnit}
-            fullPrice={newCustomItemFullPrice}
-            setFullPrice={setNewCustomItemFullPrice}
-            type={newCustomItemType}
-            setType={() => {}} // Type is set when opening, not editable here
+            ref={formRef}
+            initialMaterial={null} // É um novo material, então initialMaterial é null
+            onSubmit={handleFormSubmit} // O onSubmit do formulário aciona a função de adicionar
+            onCancel={() => setIsCustomMaterialModalOpen(false)}
+            isNewMaterial={true}
             availableFunctions={availableFunctions}
-            onOpenAddFunctionModal={() => setIsAddFunctionModalOpen(true)}
+            initialType={newCustomItemType}
           />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
             Cancelar
           </Button>
-          <AppButton onClick={addCustomMaterial}>
+          <AppButton type="submit" form={formId}> {/* Botão de submit para o formulário */}
             <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
           </AppButton>
         </DialogFooter>

@@ -4,7 +4,6 @@ import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/m
 import { useCalculatorData } from "@/hooks/useCalculatorData";
 import { useCalculatorCalculations } from "@/hooks/useCalculatorCalculations";
 
-// Define the type for the context value
 interface CalculatorContextType {
   projectName: string;
   setProjectName: (name: string) => void;
@@ -61,7 +60,6 @@ interface CalculatorContextType {
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Use useCalculatorData hook for Supabase interactions and core data
   const {
     userId,
     allUserCustomMaterials,
@@ -80,39 +78,30 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteTraceFromSupabase,
   } = useCalculatorData();
 
-  // Project Info State
   const [projectName, setProjectName] = useState<string>("");
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
   const [observations, setObservations] = useState<string>("");
 
-  // Material States (these will only hold ACTIVE materials)
   const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
   const [aggregates, setAggregates] = useState<Material[]>([]);
   const [additives, setAdditives] = useState<Material[]>([]);
 
-  // Effect to update active materials when allUserCustomMaterials or defaults change
   useEffect(() => {
     if (!dataLoading) {
       const materialsMap = new Map<string, Material>();
 
-      // Add default materials first
       allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
 
-      // Override with active custom materials (including soft-deleted ones for reference, but filter them out later)
       allUserCustomMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
 
-      // Function to update an active list, preserving traceQuantity
       const updateActiveList = (prevList: Material[]) => {
         return prevList
           .map(activeMaterial => {
             const updatedMaterial = materialsMap.get(activeMaterial.id);
             if (updatedMaterial && !updatedMaterial.is_deleted) {
-              // If the material still exists and is not deleted, update its properties
-              // but preserve its current traceQuantity
               return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity };
             }
-            // If material was deleted or no longer exists in the library, remove it
             return null;
           })
           .filter((m): m is Material => m !== null);
@@ -122,8 +111,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       setAggregates(prev => updateActiveList(prev));
       setAdditives(prev => updateActiveList(prev));
     }
-  }, [allUserCustomMaterials, dataLoading]); // Removed basicMaterials, aggregates, additives from dependency array to prevent infinite loops
-
+  }, [allUserCustomMaterials, dataLoading]);
 
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
@@ -133,7 +121,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
-  // Use useCalculatorCalculations hook for calculation logic
   const {
     updatedBasicMaterials,
     updatedAggregates,

@@ -75,7 +75,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
                                        );
 
     const materialToSave: MaterialPayload = {
-      user_id: userId,
+      user_id: userId, // Garantido que user_id está presente
       name: updatedFields.name ?? editingMaterial.name,
       description: updatedFields.description ?? editingMaterial.description,
       functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions ?? [],
@@ -121,7 +121,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
     const materialToUpdate: MaterialPayload = {
       ...material,
-      user_id: userId,
+      user_id: userId, // Garantido que user_id está presente
       isDefault: false,
       is_deleted: true,
       updated_at: new Date().toISOString(),
@@ -153,7 +153,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         const tombstone: MaterialPayload = {
           ...material,
           id: material.id,
-          user_id: userId,
+          user_id: userId, // Garantido que user_id está presente
           isDefault: false,
           is_deleted: true,
           created_at: material.created_at || new Date().toISOString(),

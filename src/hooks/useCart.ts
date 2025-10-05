@@ -80,7 +80,7 @@ export const useCart = () => {
       );
       clearCart();
       toggleCart();
-      toast.dismiss(); // Dismiss the loading toast
+      toast.dismiss();
     }, 2000);
   };
 

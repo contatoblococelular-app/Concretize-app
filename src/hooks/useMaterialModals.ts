@@ -3,16 +3,16 @@ import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
+import { allDefaultMaterials } from "@/data/defaultMaterials";
 
 export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
   const {
     userId,
     availableFunctions, setAvailableFunctions,
-    basicMaterials, aggregates, additives, // Used for determining editingMaterialSource
-    allUserCustomMaterials, // Used for checking name existence
-    fetchUserData, // Import fetchUserData
-    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
+    basicMaterials, aggregates, additives,
+    allUserCustomMaterials,
+    fetchUserData,
+    saveCustomMaterialToSupabase,
   } = calculatorState;
 
   const { toggleMaterialInActiveList, saveEditedMaterial, generateId } = materialActions;
@@ -35,19 +35,17 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   // Modal State for editing existing materials
   const [isEditMaterialModalOpen, setIsEditMaterialModalOpen] = useState<boolean>(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
-  // Removendo os estados locais para os campos de edição, pois o MaterialForm agora gerencia seu próprio estado
-  // e passa o payload completo.
-  const [editMaterialName, setEditMaterialName] = useState<string>(""); // Mantido para inicialização do editingMaterial
-  const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0); // Mantido para inicialização do editingMaterial
-  const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg"); // Mantido para inicialização do editingMaterial
-  const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0); // Mantido para inicialização do editingMaterial
-  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg"); // Mantido para inicialização do editingMaterial
-  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0); // Mantido para inicialização do editingMaterial
-  const [editMaterialDescription, setEditMaterialDescription] = useState<string>(""); // Mantido para inicialização do editingMaterial
-  const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]); // Mantido para inicialização do editingMaterial
-  const [editMaterialPurchaseLinks, setEditMaterialPurchaseLinks] = useState<string[]>([]); // Mantido para inicialização do editingMaterial
-  const [editMaterialCurrentLink, setEditMaterialCurrentLink] = useState<string>(""); // Mantido para inicialização do editingMaterial
-  const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos'); // Mantido para inicialização do editingMaterial
+  const [editMaterialName, setEditMaterialName] = useState<string>("");
+  const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0);
+  const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg");
+  const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0);
+  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg");
+  const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0);
+  const [editMaterialDescription, setEditMaterialDescription] = useState<string>("");
+  const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]);
+  const [editMaterialPurchaseLinks, setEditMaterialPurchaseLinks] = useState<string[]>([]);
+  const [editMaterialCurrentLink, setEditMaterialCurrentLink] = useState<string>("");
+  const [editMaterialType, setEditMaterialType] = useState<'materiaisBasicos' | 'agregados' | 'aditivos'>('materiaisBasicos');
   const [editingMaterialSource, setEditingMaterialSource] = useState<'active' | 'default' | 'deletedCustom' | null>(null);
   const [currentEditFunctionSelection, setCurrentEditFunctionSelection] = useState<string>("");
 
@@ -92,13 +90,10 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
     const newMaterialNameLower = newCustomItemName.trim().toLowerCase();
 
-    // Check for existing material with the same name (case-insensitive)
-    // 1. Check against active custom materials for the current user
     const customNameExists = allUserCustomMaterials.some(m =>
       m.name.toLowerCase() === newMaterialNameLower && m.user_id === userId && !m.is_deleted
     );
 
-    // 2. Check against default materials that are not soft-deleted by the user
     const defaultNameExists = allDefaultMaterials.some(defaultMat => {
       const isSoftDeletedByUser = allUserCustomMaterials.some(customMat =>
         customMat.id === defaultMat.id && customMat.user_id === userId && customMat.is_deleted
@@ -112,8 +107,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
 
     const newItem: MaterialPayload = {
-      // id: generateId(newCustomItemName.trim()), // REMOVED: Let Supabase generate the ID for new inserts
-      user_id: userId,
+      user_id: userId, // Garantido que user_id está presente
       name: newCustomItemName.trim(),
       description: newCustomItemDescription.trim() || `Material personalizado: ${newCustomItemName.trim()}`,
       functionDescriptions: newCustomItemFunctionDescriptions,
@@ -124,20 +118,19 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       baseUnit: newCustomItemBaseUnit,
       fullPrice: newCustomItemFullPrice,
       type: newCustomItemType,
-      isDefault: false, // User-added materials are never 'default' in the static sense
+      isDefault: false,
       is_deleted: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    console.log("[addCustomMaterial] Material payload being sent to Supabase:", JSON.stringify(newItem, null, 2)); // Added log
+    console.log("[addCustomMaterial] Material payload being sent to Supabase:", JSON.stringify(newItem, null, 2));
 
     try {
       await saveCustomMaterialToSupabase(newItem);
-      await fetchUserData(); // Refetch all data to ensure consistency
+      await fetchUserData();
       toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
       setIsCustomMaterialModalOpen(false);
-      // Reset form fields after adding
       setNewCustomItemName('');
       setNewCustomItemTraceQuantity(1);
       setNewCustomItemTraceUnit('kg');
@@ -180,14 +173,12 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
-    console.log("[openEditMaterialModal] Attempting to open modal for material:", material); // NEW LOG
+    console.log("[openEditMaterialModal] Attempting to open modal for material:", material);
     if (!userId && !material.isDefault) {
       toast.error("Você precisa estar logado para editar materiais personalizados.");
       return;
     }
     setEditingMaterial(material);
-    // Estes estados são mantidos para inicializar o `editingMaterial` no `MaterialForm`
-    // mas o `MaterialForm` agora gerencia suas próprias alterações e passa o payload completo.
     setEditMaterialName(material.name);
     setEditMaterialTraceQuantity(material.traceQuantity);
     setEditMaterialTraceUnit(material.traceUnit);
@@ -211,7 +202,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setIsEditMaterialModalOpen(true);
   }, [userId, basicMaterials, aggregates, additives, allUserCustomMaterials]);
 
-  const saveEditedMaterialHandler = useCallback(async (materialPayloadFromForm: MaterialPayload) => { // Recebe o payload completo do formulário
+  const saveEditedMaterialHandler = useCallback(async (materialPayloadFromForm: MaterialPayload) => {
     if (!userId && !editingMaterial?.isDefault) {
       toast.error("Você precisa estar logado para salvar alterações em materiais personalizados.");
       return;
@@ -222,15 +213,13 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       return;
     }
 
-    // Usa o payload diretamente do formulário
     const materialToSave: MaterialPayload = {
-      ...materialPayloadFromForm, // Usa o payload do formulário
-      user_id: userId!, // Garante que user_id seja definido
-      created_at: materialPayloadFromForm.created_at || new Date().toISOString(), // Preserva o created_at original
+      ...materialPayloadFromForm,
+      user_id: userId!, // Garantido que user_id está presente
+      created_at: materialPayloadFromForm.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    // Lógica para determinar se é uma nova customização de um material padrão
     const isNewCustomizationOfDefault = editingMaterial.isDefault && 
                                        !allUserCustomMaterials.some(m => 
                                            m.id === editingMaterial.id && 
@@ -239,9 +228,9 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
                                        );
 
     if (isNewCustomizationOfDefault) {
-      materialToSave.id = undefined; // Força a inserção para nova customização
+      materialToSave.id = undefined;
     } else {
-      materialToSave.id = editingMaterial.id; // Mantém o ID original para atualizações
+      materialToSave.id = editingMaterial.id;
     }
 
     console.log("[saveEditedMaterialHandler] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2));
@@ -253,14 +242,14 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       const materialNameForToast = materialToSave.name || "Material";
       toast.success(`Material "${materialNameForToast}" atualizado com sucesso.`);
       
-      setIsEditMaterialModalOpen(false); // Fecha o modal aqui
+      setIsEditMaterialModalOpen(false);
       setEditingMaterial(null);
       setEditingMaterialSource(null);
     } catch (error: any) {
       console.error("Error saving edited material handler:", error.message);
       toast.error("Erro ao salvar alterações do material.");
     }
-  }, [userId, editingMaterial, allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase, setIsEditMaterialModalOpen, setEditingMaterial, setEditingMaterialSource]); // Atualiza as dependências
+  }, [userId, editingMaterial, allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase, setIsEditMaterialModalOpen, setEditingMaterial, setEditingMaterialSource]);
 
   const addFunctionToEditMaterial = useCallback(() => {
     if (currentEditFunctionSelection && !editMaterialFunctionDescriptions.includes(currentEditFunctionSelection)) {
@@ -338,17 +327,17 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     // Edit Material Modal
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
     editingMaterial,
-    editMaterialName, setEditMaterialName, // Mantidos para compatibilidade de inicialização
-    editMaterialTraceQuantity, setEditMaterialTraceQuantity, // Mantidos para compatibilidade de inicialização
-    editMaterialTraceUnit, setEditMaterialTraceUnit, // Mantidos para compatibilidade de inicialização
-    editMaterialBaseQuantity, setEditMaterialBaseQuantity, // Mantidos para compatibilidade de inicialização
-    editMaterialBaseUnit, setEditMaterialBaseUnit, // Mantidos para compatibilidade de inicialização
-    editMaterialFullPrice, setEditMaterialFullPrice, // Mantidos para compatibilidade de inicialização
-    editMaterialDescription, setEditMaterialDescription, // Mantidos para compatibilidade de inicialização
-    editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions, // Mantidos para compatibilidade de inicialização
-    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks, // Mantidos para compatibilidade de inicialização
-    editMaterialCurrentLink, setEditMaterialCurrentLink, // Mantidos para compatibilidade de inicialização
-    editMaterialType, setEditMaterialType, // Mantidos para compatibilidade de inicialização
+    editMaterialName, setEditMaterialName,
+    editMaterialTraceQuantity, setEditMaterialTraceQuantity,
+    editMaterialTraceUnit, setEditMaterialTraceUnit,
+    editMaterialBaseQuantity, setEditMaterialBaseQuantity,
+    editMaterialBaseUnit, setEditMaterialBaseUnit,
+    editMaterialFullPrice, setEditMaterialFullPrice,
+    editMaterialDescription, setEditMaterialDescription,
+    editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
+    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks,
+    editMaterialCurrentLink, setEditMaterialCurrentLink,
+    editMaterialType, setEditMaterialType,
     currentEditFunctionSelection, setCurrentEditFunctionSelection,
     openEditMaterialModal,
     saveEditedMaterialHandler,

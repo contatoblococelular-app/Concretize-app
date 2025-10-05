@@ -75,7 +75,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     try {
       const savedTrace = await saveTraceToSupabase(traceData);
       if (savedTrace) {
-        await fetchUserData(); // Refetch all data to ensure consistency
+        await fetchUserData();
         resetForm();
       }
     } catch (error: any) {
@@ -102,7 +102,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     }
     try {
       await deleteTraceFromSupabase(idToDelete);
-      await fetchUserData(); // Refetch all data to ensure consistency
+      await fetchUserData();
     } catch (error: any) {
       console.error("Error deleting saved trace:", error.message);
       toast.error("Erro ao deletar traço.");
@@ -124,7 +124,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
         if (error) {
           throw error;
         }
-        await fetchUserData(); // Refetch all data to ensure consistency
+        await fetchUserData();
         toast.success("Todos os traços salvos foram excluídos.");
       } catch (error: any) {
         console.error("Erro ao excluir todos os traços:", error.message);
@@ -153,7 +153,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     const materialsToUpsert: MaterialPayload[] = allMaterialsFromTrace.map(material => ({
       ...material,
       user_id: userId,
-      isDefault: false, // It's now a user-defined default
+      isDefault: false,
       is_deleted: false,
       updated_at: new Date().toISOString(),
       created_at: (material as CustomMaterial).created_at || new Date().toISOString(),
@@ -165,7 +165,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id, user_id' });
       toast.dismiss(loadingToast);
       toast.success("Suas quantidades padrão foram atualizadas com sucesso!");
-      await fetchUserData(); // Recarrega todos os dados para refletir as mudanças
+      await fetchUserData();
     } catch (error: any) {
       toast.dismiss(loadingToast);
       console.error("Erro ao definir traço como padrão:", error.message);

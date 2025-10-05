@@ -30,7 +30,6 @@ export const useCalculatorData = () => {
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
         
-        // Ensure all fields are valid when fetching custom materials
         userCustomMaterials = (customMaterialsData || []).map(m => ({
           id: m.id,
           user_id: m.user_id,
@@ -43,7 +42,7 @@ export const useCalculatorData = () => {
           baseQuantity: m.base_quantity ?? 0,
           baseUnit: m.base_unit || 'kg',
           fullPrice: m.full_price ?? 0,
-          calculatedCost: 0, // Client-side calculation, always 0 on fetch
+          calculatedCost: 0,
           type: m.type || 'materiaisBasicos',
           isDefault: m.is_default ?? false,
           is_deleted: m.is_deleted ?? false,
@@ -61,7 +60,6 @@ export const useCalculatorData = () => {
           .eq('user_id', userId);
         if (tracesError) throw tracesError;
         
-        // Ensure all fields are valid when fetching saved traces and their materials
         userSavedTraces = (tracesData || []).map(trace => ({
           id: trace.id,
           user_id: trace.user_id,
@@ -72,6 +70,7 @@ export const useCalculatorData = () => {
           created_at: trace.created_at || new Date().toISOString(),
           basic_materials: (trace.basic_materials || []).map((m: any) => ({
             id: m.id,
+            user_id: m.user_id || userId, // Garantir user_id para materiais dentro do traço
             name: m.name || '',
             description: m.description || '',
             functionDescriptions: m.function_descriptions || [],
@@ -90,6 +89,7 @@ export const useCalculatorData = () => {
           })),
           aggregates: (trace.aggregates || []).map((m: any) => ({
             id: m.id,
+            user_id: m.user_id || userId, // Garantir user_id para materiais dentro do traço
             name: m.name || '',
             description: m.description || '',
             functionDescriptions: m.function_descriptions || [],
@@ -108,6 +108,7 @@ export const useCalculatorData = () => {
           })),
           additives: (trace.additives || []).map((m: any) => ({
             id: m.id,
+            user_id: m.user_id || userId, // Garantir user_id para materiais dentro do traço
             name: m.name || '',
             description: m.description || '',
             functionDescriptions: m.function_descriptions || [],
@@ -166,25 +167,14 @@ export const useCalculatorData = () => {
   const saveCustomMaterialToSupabase = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
-      return;
+      throw new Error("User not authenticated.");
     }
     
     const isUpdating = material.id && isUUID(material.id);
 
     const cleanedMaterial: MaterialPayload = {
-      user_id: userId,
-      name: material.name || '',
-      description: material.description || '',
-      functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
-      purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
-      traceQuantity: material.traceQuantity ?? 0,
-      traceUnit: material.traceUnit || 'kg',
-      baseQuantity: material.baseQuantity ?? 0,
-      baseUnit: material.baseUnit || 'kg',
-      fullPrice: material.fullPrice ?? 0,
-      type: material.type || 'materiaisBasicos',
-      isDefault: material.isDefault ?? false,
-      is_deleted: material.is_deleted ?? false,
+      ...material, // Usar o materialPayload diretamente, já deve ter user_id
+      user_id: userId, // Garantir que o user_id seja o do usuário logado
       created_at: material.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -229,19 +219,8 @@ export const useCalculatorData = () => {
       }
 
       const materialWithUserId: MaterialPayload = {
-        user_id: userId,
-        name: material.name || '',
-        description: material.description || '',
-        functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
-        purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
-        traceQuantity: material.traceQuantity ?? 0,
-        traceUnit: material.traceUnit || 'kg',
-        baseQuantity: material.baseQuantity ?? 0,
-        baseUnit: material.baseUnit || 'kg',
-        fullPrice: material.fullPrice ?? 0,
-        type: material.type || 'materiaisBasicos',
-        isDefault: material.isDefault ?? false,
-        is_deleted: material.is_deleted ?? false,
+        ...material, // Usar o materialPayload diretamente, já deve ter user_id
+        user_id: userId, // Garantir que o user_id seja o do usuário logado
         created_at: material.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
@@ -287,7 +266,10 @@ export const useCalculatorData = () => {
 
   console.log("[useCalculatorData] Defining deleteCustomMaterialFromSupabase...");
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
-    if (!userId) return;
+    if (!userId) {
+      console.warn("[deleteCustomMaterialFromSupabase] No userId, cannot delete material.");
+      throw new Error("User not authenticated.");
+    }
     console.log("[deleteCustomMaterialFromSupabase] Deleting custom material from Supabase:", materialId);
     const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
     if (error) {

@@ -9,7 +9,7 @@ interface MaterialInputSectionProps {
   title: string;
   materials: Material[];
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
-  onRemoveItem: (material: Material) => void;
+  onRemoveItem: (material: Material) => void; // Alterado para aceitar Material
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
   type: Material['type'];
