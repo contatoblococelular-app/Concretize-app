@@ -1,142 +1,73 @@
-import { useCallback } from "react";
-import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { supabase } from "@/integrations/supabase/client";
+import { Material } from "@/types/materials";
 import { toast } from "sonner";
 
-export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
-  const {
-    userId,
-    setBasicMaterials,
-    setAggregates,
-    setAdditives,
-    fetchUserData,
-    saveCustomMaterialToSupabase,
-    deleteCustomMaterialFromSupabase,
-  } = state;
+export const useMaterialActions = (calculatorState: ReturnType<typeof useCalculatorState>) => {
+  const { setAllUserCustomMaterials, userId } = calculatorState;
 
-  const toggleMaterialInActiveList = useCallback((material: Material) => {
-    const toggleInList = (setter: React.Dispatch<React.SetStateAction<Material[]>>) => {
-      setter(prevList => {
-        const exists = prevList.some(item => item.id === material.id);
-        if (exists) {
-          toast.info(`"${material.name}" removido da lista de cálculo.`);
-          return prevList.filter(item => item.id !== material.id);
-        } else {
-          toast.success(`"${material.name}" adicionado à lista de cálculo.`);
-          return [...prevList, { ...material, calculatedCost: 0, proportion: '0.00%' }];
-        }
-      });
-    };
-
-    switch (material.type) {
-      case 'materiaisBasicos':
-        toggleInList(setBasicMaterials);
-        break;
-      case 'agregados':
-        toggleInList(setAggregates);
-        break;
-      case 'aditivos':
-        toggleInList(setAdditives);
-        break;
-    }
-  }, [setBasicMaterials, setAggregates, setAdditives]);
-
-  const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
-    const updateList = (prevList: Material[]) => prevList.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item);
-    if (type === 'materiaisBasicos') setBasicMaterials(updateList);
-    else if (type === 'agregados') setAggregates(updateList);
-    else if (type === 'aditivos') setAdditives(updateList);
-  }, [setBasicMaterials, setAggregates, setAdditives]);
-
-  const softDeleteAndRemoveActiveItem = useCallback(async (material: MaterialPayload) => {
+  const softDeleteAndRemoveActiveItem = async (material: Material) => {
     if (!userId) {
-      toast.error("Você precisa estar logado para gerenciar materiais.");
+      toast.error("Erro: Usuário não autenticado. Por favor, faça login novamente.");
       return;
     }
 
-    const materialToUpdate: MaterialPayload = {
-      ...material,
-      user_id: userId,
-      isDefault: false,
-      is_deleted: true,
-      updated_at: new Date().toISOString(),
-      created_at: material.created_at || new Date().toISOString(),
-      functionDescriptions: material.functionDescriptions || [],
-      purchaseLinks: material.purchaseLinks || [],
-    };
-
     try {
-      await saveCustomMaterialToSupabase(materialToUpdate);
-      await fetchUserData();
-      toast.success(`Material "${material.name}" desativado.`);
-    } catch (error: any) {
-      console.error("Error soft-deleting material:", error.message);
-      toast.error("Erro ao desativar material.");
-    }
-  }, [userId, fetchUserData, saveCustomMaterialToSupabase]);
+      // Realiza a operação de 'soft delete' (marcar como excluído)
+      const { error } = await supabase
+        .from('custom_materials')
+        .update({ is_deleted: true, updated_at: new Date().toISOString() })
+        .eq('id', material.id)
+        .eq('user_id', userId); // Essencial para a segurança de linha (RLS)
 
-  const restoreMaterial = useCallback(async (material: CustomMaterial) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para restaurar materiais.");
-      return;
-    }
-    const materialToRestore: MaterialPayload = {
-      ...material,
-      user_id: userId,
-      is_deleted: false,
-      updated_at: new Date().toISOString(),
-    };
-    try {
-      await saveCustomMaterialToSupabase(materialToRestore);
-      await fetchUserData();
-      toast.success(`Material "${material.name}" restaurado com sucesso.`);
-    } catch (error: any) {
-      console.error("Error restoring material:", error.message);
-      toast.error("Erro ao restaurar material.");
-    }
-  }, [userId, fetchUserData, saveCustomMaterialToSupabase]);
-
-  const permanentlyDeleteItem = useCallback(async (material: MaterialPayload) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para excluir materiais.");
-      return;
-    }
-    
-    if (!window.confirm(`Tem certeza que deseja excluir "${material.name}" PERMANENTEMENTE? Esta ação não pode ser desfeita.`)) return;
-
-    try {
-      if (material.isDefault) {
-        const tombstone: MaterialPayload = {
-          ...material,
-          id: material.id,
-          user_id: userId,
-          isDefault: false,
-          is_deleted: true,
-          created_at: material.created_at || new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          functionDescriptions: material.functionDescriptions || [],
-          purchaseLinks: material.purchaseLinks || [],
-        };
-        await saveCustomMaterialToSupabase(tombstone);
-      } else {
-        if (!material.id) {
-          throw new Error("Material ID is missing for permanent deletion.");
-        }
-        await deleteCustomMaterialFromSupabase(material.id);
+      if (error) {
+        console.error("Erro ao desativar material no Supabase:", error);
+        toast.error(`Falha ao desativar material: ${error.message}`);
+        return;
       }
-      await fetchUserData();
-      toast.success(`Material "${material.name}" excluído permanentemente.`);
-    } catch (error: any) {
-      console.error("Error permanently deleting material:", error.message);
-      toast.error("Erro ao excluir material permanentemente.");
+
+      // Atualiza o estado local para refletir a mudança
+      setAllUserCustomMaterials(prev =>
+        prev.map(m => (m.id === material.id ? { ...m, is_deleted: true } : m))
+      );
+      toast.success("Material desativado com sucesso!");
+    } catch (err) {
+      console.error("Erro inesperado ao desativar material:", err);
+      toast.error("Ocorreu um erro inesperado ao desativar o material.");
     }
-  }, [userId, fetchUserData, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase]);
+  };
+
+  const restoreMaterial = async (material: Material) => {
+    if (!userId) {
+      toast.error("Erro: Usuário não autenticado. Por favor, faça login novamente.");
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('custom_materials')
+        .update({ is_deleted: false, updated_at: new Date().toISOString() })
+        .eq('id', material.id)
+        .eq('user_id', userId); // Essencial para a segurança de linha (RLS)
+
+      if (error) {
+        console.error("Erro ao restaurar material no Supabase:", error);
+        toast.error(`Falha ao restaurar material: ${error.message}`);
+        return;
+      }
+
+      setAllUserCustomMaterials(prev =>
+        prev.map(m => (m.id === material.id ? { ...m, is_deleted: false } : m))
+      );
+      toast.success("Material restaurado com sucesso!");
+    } catch (err) {
+      console.error("Erro inesperado ao restaurar material:", err);
+      toast.error("Ocorreu um erro inesperado ao restaurar o material.");
+    }
+  };
 
   return {
-    toggleMaterialInActiveList,
-    handleMaterialValueChange,
     softDeleteAndRemoveActiveItem,
-    permanentlyDeleteItem,
     restoreMaterial,
   };
 };
