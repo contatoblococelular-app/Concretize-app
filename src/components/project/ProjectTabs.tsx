@@ -34,9 +34,11 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     projectDate: currentProjectDateInState,
     formSize: currentFormSizeInState,
     observations: currentObservationsInState,
+    savedTraces, // <--- Obtendo savedTraces diretamente do calculatorState
   } = calculatorState;
 
-  const { resetForm, loadTrace, savedTraces } = useTraceManagement(calculatorState);
+  const { resetForm, loadTrace } = useTraceManagement(calculatorState); // useTraceManagement não retorna savedTraces
+
   const navigate = useNavigate(); // Inicializar useNavigate
 
   const [openTabs, setOpenTabs] = useState<ProjectTab[]>([]);
@@ -118,7 +120,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     const newActiveTab = openTabs.find(tab => tab.tabId === value);
     if (newActiveTab) {
       if (newActiveTab.projectId) {
-        const traceToLoad = savedTraces.find(trace => trace.id === newActiveTab.projectId);
+        const traceToLoad = savedTraces?.find(trace => trace.id === newActiveTab.projectId); // Usar optional chaining
         if (traceToLoad) {
           loadTrace(traceToLoad);
         } else {
@@ -199,7 +201,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     setOpenTabs(prevTabs => {
       return prevTabs.map(tab => {
         if (tab.projectId) {
-          const matchingSavedTrace = savedTraces.find(st => st.id === tab.projectId);
+          const matchingSavedTrace = savedTraces?.find(st => st.id === tab.projectId); // Usar optional chaining
           if (matchingSavedTrace) {
             return {
               ...tab,
