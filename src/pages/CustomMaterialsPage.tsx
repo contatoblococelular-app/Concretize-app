@@ -84,13 +84,13 @@ const CustomMaterialsPage: React.FC = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="min-w-[150px]">Nome</TableHead>
-                      <TableHead className="min-w-[200px]">Descrição</TableHead>
+                      <TableHead className="min-w-[250px]">Descrição</TableHead> {/* Increased min-width */}
                       <TableHead className="min-w-[100px]">Quant. Traço</TableHead>
                       <TableHead className="min-w-[100px]">Quant. Compra</TableHead>
                       <TableHead className="min-w-[100px]">Preço Total</TableHead>
                       <TableHead className="min-w-[100px]">Tipo</TableHead>
-                      <TableHead className="min-w-[150px]">Funções</TableHead>
-                      <TableHead className="min-w-[150px]">Links de Compra</TableHead>
+                      <TableHead className="min-w-[200px]">Funções</TableHead> {/* Increased min-width */}
+                      <TableHead className="min-w-[250px]">Links de Compra</TableHead> {/* Increased min-width */}
                       <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -98,32 +98,22 @@ const CustomMaterialsPage: React.FC = () => {
                     {activeCustomMaterials.map((material) => (
                       <TableRow key={material.id}>
                         <TableCell className="font-medium">{material.name}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{material.description || '-'}</TableCell>
-                        <TableCell>{material.traceQuantity} {material.traceUnit}</TableCell>
-                        <TableCell>{material.baseQuantity} {material.baseUnit}</TableCell>
+                        <TableCell className="text-muted-foreground text-sm whitespace-normal">{material.description || '-'}</TableCell> {/* Added whitespace-normal */}
+                        <TableCell>{material.traceQuantity.toFixed(2)} {material.traceUnit}</TableCell>
+                        <TableCell>{material.baseQuantity.toFixed(2)} {material.baseUnit}</TableCell>
                         <TableCell>R$ {material.fullPrice.toFixed(2).replace(".", ",")}</TableCell>
                         <TableCell>{material.type === 'materiaisBasicos' ? 'Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos'}</TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {(material.functionDescriptions || []).map((func, index) => {
-                              const functionData = functionIconMap[func];
-                              if (!functionData) return null;
-                              const IconComponent = functionData.icon;
-                              return (
-                                <span key={index} title={func} className="flex items-center justify-center">
-                                  <IconComponent size={16} className={cn(functionData.colorClass)} />
-                                </span>
-                              );
-                            })}
-                          </div>
+                        <TableCell className="text-sm whitespace-normal">
+                          {(material.functionDescriptions || []).join(', ') || '-'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-sm whitespace-normal">
                           <div className="flex flex-col gap-1">
                             {(material.purchaseLinks || []).map((link, index) => (
                               <a key={index} href={link} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center text-xs">
-                                <ExternalLink className="h-3 w-3 mr-1" /> {new URL(link).hostname}
+                                <ExternalLink className="h-3 w-3 mr-1 flex-shrink-0" /> <span className="truncate">{link}</span>
                               </a>
                             ))}
+                            {(material.purchaseLinks || []).length === 0 && '-'}
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
