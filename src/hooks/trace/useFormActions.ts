@@ -8,9 +8,9 @@ export const useFormActions = (calculatorState: ReturnType<typeof useCalculatorS
     setProjectDate,
     setFormSize,
     setObservations,
-    setBasicMaterials,
-    setAggregates,
-    setAdditives,
+    setActiveBasicMaterials, // Corrigido para setActiveBasicMaterials
+    setActiveAggregates,     // Corrigido para setActiveAggregates
+    setActiveAdditives,      // Corrigido para setActiveAdditives
   } = calculatorState;
 
   const resetForm = useCallback(() => {
@@ -19,12 +19,12 @@ export const useFormActions = (calculatorState: ReturnType<typeof useCalculatorS
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
     setObservations("");
-    setBasicMaterials([]);
-    setAggregates([]);
-    setAdditives([]);
+    setActiveBasicMaterials([]); // Corrigido
+    setActiveAggregates([]);     // Corrigido
+    setActiveAdditives([]);      // Corrigido
     toast.info("Formulário resetado.");
     console.log("[useFormActions] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   return {
     resetForm,
