@@ -20,3 +20,16 @@ export interface Material {
 export interface CustomMaterial extends Material {
   // Custom materials might have additional properties or just extend Material
 }
+
+export interface SavedTrace {
+  id: string;
+  user_id: string;
+  project_name: string;
+  project_date: string;
+  form_size: number;
+  observations?: string;
+  basic_materials: Material[];
+  aggregates: Material[];
+  additives: Material[];
+  created_at: string;
+}
