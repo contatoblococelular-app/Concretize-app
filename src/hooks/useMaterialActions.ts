@@ -11,12 +11,13 @@ const generateId = (name: string) => {
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
-    setBasicMaterials,
-    setAggregates,
-    setAdditives,
+    setActiveBasicMaterials, // Corrected
+    setActiveAggregates,     // Corrected
+    setActiveAdditives,      // Corrected
     fetchUserData,
     saveCustomMaterialToSupabase,
     deleteCustomMaterialFromSupabase,
+    allUserCustomMaterials, // Added for checking default material customization
   } = state;
 
   const toggleMaterialInActiveList = useCallback((material: Material) => {
@@ -35,23 +36,23 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
     switch (material.type) {
       case 'materiaisBasicos':
-        toggleInList(setBasicMaterials);
+        toggleInList(setActiveBasicMaterials); // Corrected
         break;
       case 'agregados':
-        toggleInList(setAggregates);
+        toggleInList(setActiveAggregates); // Corrected
         break;
       case 'aditivos':
-        toggleInList(setAdditives);
+        toggleInList(setActiveAdditives); // Corrected
         break;
     }
-  }, [setBasicMaterials, setAggregates, setAdditives]);
+  }, [setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]); // Corrected dependencies
 
   const handleMaterialValueChange = useCallback((type: Material['type'], id: string, newValue: number) => {
     const updateList = (prevList: Material[]) => prevList.map(item => item.id === id ? { ...item, traceQuantity: newValue } : item);
-    if (type === 'materiaisBasicos') setBasicMaterials(updateList);
-    else if (type === 'agregados') setAggregates(updateList);
-    else if (type === 'aditivos') setAdditives(updateList);
-  }, [setBasicMaterials, setAggregates, setAdditives]);
+    if (type === 'materiaisBasicos') setActiveBasicMaterials(updateList); // Corrected
+    else if (type === 'agregados') setActiveAggregates(updateList); // Corrected
+    else if (type === 'aditivos') setActiveAdditives(updateList); // Corrected
+  }, [setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]); // Corrected dependencies
 
   const saveEditedMaterial = useCallback(async (
     editingMaterial: Material,
@@ -68,7 +69,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
 
     const isNewCustomizationOfDefault = editingMaterial.isDefault && 
-                                       !state.allUserCustomMaterials.some(m => 
+                                       !allUserCustomMaterials.some(m => 
                                            m.id === editingMaterial.id && 
                                            m.user_id === userId && 
                                            !m.is_deleted
@@ -111,7 +112,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
       console.error("Error saving edited material:", error.message);
       toast.error("Erro ao salvar material editado.");
     }
-  }, [userId, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
+  }, [userId, allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
 
   const softDeleteAndRemoveActiveItem = useCallback(async (material: MaterialPayload) => {
     if (!userId) {

@@ -14,8 +14,8 @@ interface DeletedMaterialsModalProps {
 
 const DeletedMaterialsModal: React.FC<DeletedMaterialsModalProps> = ({ isOpen, onClose }) => {
   const calculatorState = useCalculatorState();
-  const { allUserCustomMaterials, fetchUserData, userId } = calculatorState;
-  const { saveCustomMaterialToSupabase, permanentlyDeleteItem } = useMaterialActions(calculatorState);
+  const { allUserCustomMaterials, fetchUserData, userId, saveCustomMaterialToSupabase } = calculatorState; // Corrected
+  const { permanentlyDeleteItem } = useMaterialActions(calculatorState); // Corrected
 
   const deletedMaterials = useMemo(() => {
     return allUserCustomMaterials.filter(m => m.is_deleted);

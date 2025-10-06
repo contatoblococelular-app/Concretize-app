@@ -1,5 +1,6 @@
 export interface Material {
   id: string;
+  user_id?: string; // Added optional user_id
   name: string;
   traceQuantity: number; // Quantity used in the current trace
   traceUnit: string;     // Unit for the traceQuantity

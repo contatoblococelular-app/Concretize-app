@@ -54,7 +54,22 @@ interface CalculatorContextType {
   resumoPropGesso: string;
   resumoPropFilito: string;
   totalTraceCost: number;
-  calculateTrace: (basicMaterials: Material[], aggregates: Material[], additives: Material[], formSize: number) => { basicMaterials: Material[]; aggregates: Material[]; additives: Material[]; massaBaseTotal: number; resumoPropAreia: string; resumoPropGesso: string; resumoPropFilito: string; totalTraceCost: number; };
+  // Updated calculateTrace return type to match useCalculatorCalculations
+  calculateTrace: (
+    basicMaterials: Material[],
+    aggregates: Material[],
+    additives: Material[],
+    formSize: number
+  ) => {
+    updatedBasicMaterials: Material[];
+    updatedAggregates: Material[];
+    updatedAdditives: Material[];
+    massaBaseTotal: number;
+    resumoPropAreia: string;
+    resumoPropGesso: string;
+    resumoPropFilito: string;
+    totalTraceCost: number;
+  };
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
@@ -114,7 +129,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   // Efeito para atualizar os materiais ativos quando allUserCustomMaterials muda
   useEffect(() => {
     if (!dataLoading && !isLoadingTrace) {
-      const materialsMap = new Map<string, CustomMaterial>();
+      const materialsMap = new Map<string, Material>(); // Use Material here
       allUserCustomMaterials.forEach(m => materialsMap.set(m.id, m));
 
       const updateActiveList = (prevList: Material[]) => {
@@ -122,7 +137,13 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
           .map(activeMaterial => {
             const updatedMaterial = materialsMap.get(activeMaterial.id);
             if (updatedMaterial && !updatedMaterial.is_deleted) {
-              return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity, calculatedCost: activeMaterial.calculatedCost, proportion: activeMaterial.proportion };
+              // Ensure the returned object conforms to Material interface
+              return { 
+                ...updatedMaterial, 
+                traceQuantity: activeMaterial.traceQuantity, 
+                calculatedCost: activeMaterial.calculatedCost, 
+                proportion: activeMaterial.proportion 
+              } as Material; // Explicitly cast to Material
             }
             return null;
           })

@@ -12,9 +12,9 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    basicMaterials, setBasicMaterials,
-    aggregates, setAggregates,
-    additives, setAdditives,
+    activeBasicMaterials, setActiveBasicMaterials, // Corrected
+    activeAggregates, setActiveAggregates,       // Corrected
+    activeAdditives, setActiveAdditives,         // Corrected
     setAllUserCustomMaterials,
     savedTraces, setSavedTraces,
     massaBaseTotal,
@@ -35,12 +35,12 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
     setObservations("");
-    setBasicMaterials([]);
-    setAggregates([]);
-    setAdditives([]);
+    setActiveBasicMaterials([]); // Corrected
+    setActiveAggregates([]);     // Corrected
+    setActiveAdditives([]);      // Corrected
     toast.info("Formulário resetado.");
     console.log("[useTraceManagement] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]); // Corrected dependencies
 
   const saveTrace = useCallback(async () => {
     if (!userId) {
@@ -66,9 +66,9 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       project_name: projectName.trim(),
       project_date: projectDate,
       form_size: formSize,
-      basic_materials: basicMaterials,
-      aggregates: aggregates,
-      additives: additives,
+      basic_materials: activeBasicMaterials, // Corrected
+      aggregates: activeAggregates,         // Corrected
+      additives: activeAdditives,           // Corrected
       observations: observations.trim(),
     };
 
@@ -82,18 +82,18 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       console.error("Error saving trace:", error.message);
       toast.error("Erro ao salvar traço.");
     }
-  }, [userId, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, savedTraces, saveTraceToSupabase, fetchUserData, resetForm]);
+  }, [userId, projectName, projectDate, formSize, observations, activeBasicMaterials, activeAggregates, activeAdditives, savedTraces, saveTraceToSupabase, fetchUserData, resetForm]); // Corrected dependencies
 
   const loadTrace = useCallback((trace: SavedTrace) => {
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
     setObservations(trace.observations || "");
-    setBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 })));
-    setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
-    setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
+    setActiveBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 }))); // Corrected
+    setActiveAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));         // Corrected
+    setActiveAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));           // Corrected
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]); // Corrected dependencies
 
   const deleteSavedTrace = useCallback(async (idToDelete: string) => {
     if (!userId) {
@@ -178,7 +178,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       toast.error("Você precisa estar logado para salvar um traço padrão.");
       return;
     }
-    const allCurrentMaterials = [...basicMaterials, ...aggregates, ...additives];
+    const allCurrentMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives]; // Corrected
     if (allCurrentMaterials.length === 0) {
       toast.info("Adicione pelo menos um material ao cálculo para salvar como padrão.");
       return;
@@ -210,7 +210,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       console.error("Erro ao salvar traço padrão:", error.message);
       toast.error("Falha ao salvar o traço padrão.");
     }
-  }, [userId, basicMaterials, aggregates, additives, fetchUserData]);
+  }, [userId, activeBasicMaterials, activeAggregates, activeAdditives, fetchUserData]); // Corrected dependencies
 
   const generatePDF = useCallback((chartImageDataUrl?: string) => {
     const printWindow = window.open('', '_blank');
@@ -218,7 +218,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       alert('Por favor, permita pop-ups para gerar o PDF.');
       return;
     }
-    calculateTrace(basicMaterials, aggregates, additives, formSize);
+    calculateTrace(activeBasicMaterials, activeAggregates, activeAdditives, formSize); // Corrected
 
     const getMaterialsHTML = (materials: Material[]) => {
       return materials.map(item => {
@@ -234,7 +234,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     };
 
     const getLegendHTML = () => {
-      const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+      const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives]; // Corrected
       const usedFunctions = [...new Set(allMaterials.flatMap(m => m.functionDescriptions || []))];
       usedFunctions.sort();
 
@@ -420,9 +420,9 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
           <div class="section">
             <h2>Resultados do Cálculo</h2>
-            ${basicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(basicMaterials)}</tbody></table>` : ''}
-            ${aggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(aggregates)}</tbody></table>` : ''}
-            ${additives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(additives)}</tbody></table>` : ''}
+            ${activeBasicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(activeBasicMaterials)}</tbody></table>` : ''}
+            ${activeAggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(activeAggregates)}</tbody></table>` : ''}
+            ${activeAdditives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(activeAdditives)}</tbody></table>` : ''}
             <table class="summary-table">
               <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
               <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
@@ -447,7 +447,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     printWindow.document.close();
     printWindow.focus();
     setTimeout(() => { printWindow.print(); }, 500);
-  }, [calculateTrace, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
+  }, [calculateTrace, projectName, projectDate, formSize, observations, activeBasicMaterials, activeAggregates, activeAdditives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
   return {
     resetForm,

@@ -88,9 +88,9 @@ const CalculatorPage: React.FC = () => {
           } else {
             functionCounts[func] = 1;
           }
-        }); // <-- Chave de fechamento adicionada aqui
-      }
-    });
+        }); // Corrected: This closes the inner forEach callback
+      } // Corrected: This closes the if (material.functionDescriptions) block
+    }); // This closes the outer forEach
 
     const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
     return Object.entries(functionCounts).map(([subject, score]) => ({
