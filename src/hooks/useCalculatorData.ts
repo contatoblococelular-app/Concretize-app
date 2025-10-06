@@ -7,7 +7,12 @@ import { functionIconMap } from "@/utils/functionIcons";
 import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
 
-export const useCalculatorData = () => {
+interface UseCalculatorDataProps {
+  isLoadingTrace: boolean;
+  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalculatorDataProps) => {
   console.log("[useCalculatorData] Hook initialized.");
   const { user } = useAuth();
   const userId = user?.id;

@@ -61,6 +61,8 @@ interface CalculatorContextType {
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false); // Definido aqui
+
   const {
     userId,
     allUserCustomMaterials,
@@ -77,9 +79,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    isLoadingTrace,
-    setIsLoadingTrace,
-  } = useCalculatorData();
+  } = useCalculatorData({ isLoadingTrace, setIsLoadingTrace }); // Passado como prop
 
   const [projectName, setProjectName] = useState<string>("");
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
