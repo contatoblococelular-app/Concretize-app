@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Trash2, FolderOpen, Star } from "lucide-react";
+import { Trash2, FolderOpen, Star, ArrowLeft } from "lucide-react"; // Importar ArrowLeft
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -21,25 +21,25 @@ import AppButton from "@/components/AppButton";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { useCalculatorState } from "@/contexts/CalculatorContext"; // Importar useCalculatorState
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 
 const Library: React.FC = () => {
   const { user } = useAuth();
-  const calculatorState = useCalculatorState(); // Obter o estado completo da calculadora
-  const { savedTraces, fetchUserData } = calculatorState; // Obter savedTraces e fetchUserData do calculatorState
+  const calculatorState = useCalculatorState();
+  const { savedTraces, fetchUserData } = calculatorState;
 
   const {
     deleteSavedTrace,
     clearAllSavedTraces,
     setTraceAsDefault,
     loadTrace,
-  } = useTraceManagement(calculatorState); // Passar calculatorState para useTraceManagement
+  } = useTraceManagement(calculatorState);
   
   const navigate = useNavigate();
 
   useEffect(() => {
     if (user?.id) {
-      fetchUserData(); // Usar fetchUserData para carregar todos os dados do usuário, incluindo traços
+      fetchUserData();
     }
   }, [user?.id, fetchUserData]);
 
@@ -76,7 +76,7 @@ const Library: React.FC = () => {
   const handleLoadTraceAndNavigate = (trace: SavedTrace) => {
     loadTrace(trace);
     toast.success(`Projeto "${trace.project_name}" carregado. Redirecionando para a página principal.`);
-    navigate("/"); // Navega de volta para a página principal onde ProjectTabs está
+    navigate("/calculator-ii"); // Navega de volta para a página de gerenciamento de projetos
   };
 
   if (!user) {
@@ -90,10 +90,18 @@ const Library: React.FC = () => {
 
   return (
     <div className="container mx-auto p-4">
+      <div className="flex items-center mb-6">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="mr-2">
+          <ArrowLeft className="h-5 w-5" />
+          <span className="sr-only">Voltar</span>
+        </Button>
+        <h1 className="text-2xl font-bold text-primary">Biblioteca de Projetos</h1>
+      </div>
+
       <div className="bg-card rounded-lg shadow-md p-6 border border-border mb-8">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold text-primary text-center sm:text-left">
-            Biblioteca de Projetos
+            Meus Projetos Salvos
           </h2>
           {savedTraces && savedTraces.length > 0 && (
             <AlertDialog>
@@ -125,7 +133,7 @@ const Library: React.FC = () => {
                 <TableRow>
                   <TableHead>Nome do Projeto</TableHead>
                   <TableHead>Data</TableHead>
-                  <TableHead>Tamanho da Forma (m³)</TableHead>
+                  <TableHead>Tamanho da Forma (L)</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
