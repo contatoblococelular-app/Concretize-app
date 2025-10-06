@@ -25,6 +25,7 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const formId = "add-material-form";
 
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
+    console.log("[AddMaterialModal] handleFormSubmit received payload:", materialPayload); // LINHA ADICIONADA
     await handleAddNewMaterial(materialPayload);
   };
 

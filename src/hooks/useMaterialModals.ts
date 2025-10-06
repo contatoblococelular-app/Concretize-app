@@ -27,7 +27,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   const [editMaterialTraceQuantity, setEditMaterialTraceQuantity] = useState<number>(0); // Estes estados serão removidos em breve
   const [editMaterialTraceUnit, setEditMaterialTraceUnit] = useState<string>("kg"); // Estes estados serão removidos em breve
   const [editMaterialBaseQuantity, setEditMaterialBaseQuantity] = useState<number>(0); // Estes estados serão removidos em breve
-  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg"); // Estes estados serão removidos em breve
+  const [editMaterialBaseUnit, setEditMaterialBaseUnit] = useState<string>("kg"); // Estes estados serão removido em breve
   const [editMaterialFullPrice, setEditMaterialFullPrice] = useState<number>(0); // Estes estados serão removidos em breve
   const [editMaterialDescription, setEditMaterialDescription] = useState<string>(""); // Estes estados serão removidos em breve
   const [editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions] = useState<string[]>([]); // Estes estados serão removidos em breve
@@ -56,6 +56,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
     }
+    console.log("[useMaterialModals] handleAddNewMaterial received payload:", materialPayload); // LINHA ADICIONADA
     if (!materialPayload.name.trim()) {
       toast.error('Por favor, insira um nome para o material.');
       return;
@@ -199,7 +200,7 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   }, [editMaterialCurrentLink, editMaterialPurchaseLinks]);
 
   const removeEditPurchaseLink = useCallback((linkToRemove: string) => {
-    setEditPurchaseLinks(prev => prev.filter(link => link !== linkToRemove));
+    setEditMaterialPurchaseLinks(prev => prev.filter(link => link !== linkToRemove));
   }, []);
 
   // --- Add Function Modal Actions ---

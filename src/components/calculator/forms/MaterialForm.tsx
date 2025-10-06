@@ -9,6 +9,7 @@ interface MaterialFormProps {
   isNewMaterial: boolean;
   availableFunctions: string[];
   initialType?: Material['type'];
+  userId: string | undefined; // Adicionado: userId para tipagem correta
 }
 
 const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
@@ -18,6 +19,7 @@ const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
   isNewMaterial,
   availableFunctions,
   initialType = "materiaisBasicos",
+  userId, // Destruturando userId
 }, ref) => {
   const formId = isNewMaterial ? "add-material-form" : `edit-material-form-${initialMaterial?.id}`;
 
@@ -31,6 +33,7 @@ const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
       initialType={initialType}
       formRef={ref}
       formId={formId}
+      userId={userId} // Passando userId para MaterialFormContent
     />
   );
 });

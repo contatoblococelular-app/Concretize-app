@@ -88,7 +88,7 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) {
-      console.error("User ID is missing. Cannot submit material form.");
+      console.error("[MaterialFormContent] User ID is missing. Cannot submit material form.");
       return;
     }
     const materialPayload: MaterialPayload = {
@@ -109,6 +109,7 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
       created_at: initialMaterial?.created_at,
       updated_at: new Date().toISOString(),
     };
+    console.log("[MaterialFormContent] Submitting with name:", name, "Payload:", materialPayload); // LINHA ADICIONADA
     onSubmit(materialPayload);
   };
 
