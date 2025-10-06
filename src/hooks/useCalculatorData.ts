@@ -24,6 +24,94 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
   const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap));
   const [dataLoading, setDataLoading] = useState<boolean>(true);
 
+  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: MaterialPayload[]) => {
+    if (!userId || materials.length === 0) return;
+
+    const materialsToUpsert = materials.map(material => {
+      if (material === null || material === undefined) {
+        console.warn("[batchUpsertCustomMaterialsToSupabase] Skipping null/undefined material in batch upsert.");
+        return null;
+      }
+
+      const materialWithUserId: MaterialPayload = {
+        ...material, // Usar o materialPayload diretamente, já deve ter user_id
+        user_id: userId, // Garantir que o user_id seja o do usuário logado
+        created_at: material.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      
+      let transformedMaterial: Record<string, any> = {};
+      try {
+        transformedMaterial = toSnakeCaseKeys(materialWithUserId);
+      } catch (e: any) {
+        console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e.message || e, "for material:", materialWithUserId);
+        toast.error("Erro interno ao processar material para importação.");
+        return null;
+      }
+      
+      if (transformedMaterial === null || typeof transformedMaterial !== 'object' || Array.isArray(transformedMaterial)) {
+        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null:", transformedMaterial, "for material:", materialWithUserId);
+        return null;
+      }
+
+      if (!material.id || !isUUID(material.id)) { 
+        delete transformedMaterial.id;
+      } else {
+        transformedMaterial.id = material.id;
+      }
+
+      return transformedMaterial;
+    }).filter(m => m !== null);
+
+    if (materialsToUpsert.length === 0) {
+      console.warn("[batchUpsertCustomMaterialsToSupabase] No valid materials to upsert after cleaning and transformation.");
+      return;
+    }
+
+    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert (final filtered list):", JSON.stringify(materialsToUpsert, null, 2));
+    const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
+    if (error) {
+      toast.error("Erro ao salvar materiais personalizados em lote.");
+      console.error("[batchUpsertCustomMaterialsToSupabase] Supabase batch upsert custom materials error:", error.message, error.details, error.hint, "Payload:", materialsToUpsert);
+      throw new Error(error.message);
+    } else {
+      console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
+    }
+  }, [userId]);
+
+  // NEW FUNCTION: Import default materials for a new user
+  const importDefaultMaterialsForUser = useCallback(async (currentUserId: string) => {
+    console.log("[useCalculatorData] Importing default materials for user:", currentUserId);
+    const materialsToImport: MaterialPayload[] = allDefaultMaterials.map(material => ({
+      id: material.id, // Preserve original ID for default materials
+      user_id: currentUserId,
+      name: material.name,
+      description: material.description,
+      functionDescriptions: material.functionDescriptions,
+      traceQuantity: material.traceQuantity,
+      traceUnit: material.traceUnit,
+      baseQuantity: material.baseQuantity,
+      baseUnit: material.baseUnit,
+      fullPrice: material.fullPrice,
+      type: material.type,
+      isDefault: true, // Mark as system default
+      is_deleted: false,
+      purchaseLinks: material.purchaseLinks,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }));
+
+    try {
+      await batchUpsertCustomMaterialsToSupabase(materialsToImport);
+      console.log("[useCalculatorData] Default materials imported successfully for user:", currentUserId);
+    } catch (error: any) {
+      console.error("[useCalculatorData] Error importing default materials:", error.message);
+      toast.error("Erro ao importar materiais padrão.");
+      throw error;
+    }
+  }, [batchUpsertCustomMaterialsToSupabase]);
+
+
   const fetchUserData = useCallback(async () => {
     setDataLoading(true);
     let userCustomMaterials: CustomMaterial[] = [];
@@ -37,25 +125,56 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
         
-        userCustomMaterials = (customMaterialsData || []).map(m => ({
-          id: m.id,
-          user_id: m.user_id,
-          name: m.name || '',
-          description: m.description || '',
-          functionDescriptions: m.function_descriptions || [],
-          purchaseLinks: m.purchase_links || [],
-          traceQuantity: m.trace_quantity ?? 0,
-          traceUnit: m.trace_unit || 'kg',
-          baseQuantity: m.base_quantity ?? 0,
-          baseUnit: m.base_unit || 'kg',
-          fullPrice: m.full_price ?? 0,
-          calculatedCost: 0,
-          type: m.type || 'materiaisBasicos',
-          isDefault: m.is_default ?? false,
-          is_deleted: m.is_deleted ?? false,
-          created_at: m.created_at || new Date().toISOString(),
-          updated_at: m.updated_at || new Date().toISOString(),
-        })) as CustomMaterial[];
+        // Check if custom materials are empty for this user and import defaults if so
+        if (!customMaterialsData || customMaterialsData.length === 0) {
+          console.log("[useCalculatorData] No custom materials found for user. Importing defaults...");
+          await importDefaultMaterialsForUser(userId);
+          // Re-fetch after import
+          const { data: refetchedCustomMaterialsData, error: refetchError } = await supabase
+            .from('custom_materials')
+            .select('*')
+            .eq('user_id', userId);
+          if (refetchError) throw refetchError;
+          userCustomMaterials = (refetchedCustomMaterialsData || []).map(m => ({
+            id: m.id,
+            user_id: m.user_id,
+            name: m.name || '',
+            description: m.description || '',
+            functionDescriptions: m.function_descriptions || [],
+            purchaseLinks: m.purchase_links || [],
+            traceQuantity: m.trace_quantity ?? 0,
+            traceUnit: m.trace_unit || 'kg',
+            baseQuantity: m.base_quantity ?? 0,
+            baseUnit: m.base_unit || 'kg',
+            fullPrice: m.full_price ?? 0,
+            calculatedCost: 0,
+            type: m.type || 'materiaisBasicos',
+            isDefault: m.is_default ?? false, // This will be true for imported defaults
+            is_deleted: m.is_deleted ?? false,
+            created_at: m.created_at || new Date().toISOString(),
+            updated_at: m.updated_at || new Date().toISOString(),
+          })) as CustomMaterial[];
+        } else {
+          userCustomMaterials = (customMaterialsData || []).map(m => ({
+            id: m.id,
+            user_id: m.user_id,
+            name: m.name || '',
+            description: m.description || '',
+            functionDescriptions: m.function_descriptions || [],
+            purchaseLinks: m.purchase_links || [],
+            traceQuantity: m.trace_quantity ?? 0,
+            traceUnit: m.trace_unit || 'kg',
+            baseQuantity: m.base_quantity ?? 0,
+            baseUnit: m.base_unit || 'kg',
+            fullPrice: m.full_price ?? 0,
+            calculatedCost: 0,
+            type: m.type || 'materiaisBasicos',
+            isDefault: m.is_default ?? false, // This will be true for imported defaults
+            is_deleted: m.is_deleted ?? false,
+            created_at: m.created_at || new Date().toISOString(),
+            updated_at: m.updated_at || new Date().toISOString(),
+          })) as CustomMaterial[];
+        }
         
         console.log("[useCalculatorData] Fetched custom materials from Supabase:", userCustomMaterials);
         setAllUserCustomMaterials(userCustomMaterials);
@@ -147,7 +266,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     setSavedTraces(userSavedTraces);
     setAvailableFunctions(Object.keys(functionIconMap));
     setDataLoading(false);
-  }, [userId]);
+  }, [userId, importDefaultMaterialsForUser]);
 
   useEffect(() => {
     if (user !== undefined) {
@@ -188,7 +307,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
 
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
-    let query;
     if (isUpdating) {
       snakeCaseMaterial.id = material.id;
       query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });

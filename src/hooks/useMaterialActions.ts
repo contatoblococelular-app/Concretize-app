@@ -4,7 +4,49 @@ import { Material } from "@/types/materials";
 import { toast } from "sonner";
 
 export const useMaterialActions = (calculatorState: ReturnType<typeof useCalculatorState>) => {
-  const { setAllUserCustomMaterials, userId, deleteCustomMaterialFromSupabase } = calculatorState;
+  const {
+    setAllUserCustomMaterials,
+    userId,
+    deleteCustomMaterialFromSupabase,
+    activeBasicMaterials, setActiveBasicMaterials,
+    activeAggregates, setActiveAggregates,
+    activeAdditives, setActiveAdditives,
+  } = calculatorState;
+
+  const toggleMaterialInActiveList = (material: Material) => {
+    const categorySetter =
+      material.type === 'materiaisBasicos' ? setActiveBasicMaterials :
+      material.type === 'agregados' ? setActiveAggregates :
+      setActiveAdditives;
+
+    const currentActiveList =
+      material.type === 'materiaisBasicos' ? activeBasicMaterials :
+      material.type === 'agregados' ? activeAggregates :
+      activeAdditives;
+
+    if (currentActiveList.some(m => m.id === material.id)) {
+      // Remove from active list
+      categorySetter(prev => prev.filter(m => m.id !== material.id));
+      toast.info(`"${material.name}" removido do traço.`);
+    } else {
+      // Add to active list
+      categorySetter(prev => [...prev, { ...material, traceQuantity: material.traceQuantity || 0 }]);
+      toast.success(`"${material.name}" adicionado ao traço.`);
+    }
+  };
+
+  const handleMaterialValueChange = (type: Material['type'], id: string, newValue: number) => {
+    const setter =
+      type === 'materiaisBasicos' ? setActiveBasicMaterials :
+      type === 'agregados' ? setActiveAggregates :
+      setActiveAdditives;
+
+    setter(prev =>
+      prev.map(item =>
+        item.id === id ? { ...item, traceQuantity: newValue } : item
+      )
+    );
+  };
 
   const softDeleteAndRemoveActiveItem = async (material: Material) => {
     if (!userId) {
@@ -30,6 +72,12 @@ export const useMaterialActions = (calculatorState: ReturnType<typeof useCalcula
       setAllUserCustomMaterials(prev =>
         prev.map(m => (m.id === material.id ? { ...m, is_deleted: true } : m))
       );
+      
+      // Remove from active calculator lists if present
+      setActiveBasicMaterials(prev => prev.filter(m => m.id !== material.id));
+      setActiveAggregates(prev => prev.filter(m => m.id !== material.id));
+      setActiveAdditives(prev => prev.filter(m => m.id !== material.id));
+
       toast.success("Material desativado com sucesso!");
     } catch (err) {
       console.error("Erro inesperado ao desativar material:", err);
@@ -80,6 +128,11 @@ export const useMaterialActions = (calculatorState: ReturnType<typeof useCalcula
       await deleteCustomMaterialFromSupabase(material.id);
 
       setAllUserCustomMaterials(prev => prev.filter(m => m.id !== material.id));
+      // Also remove from active calculator lists if present
+      setActiveBasicMaterials(prev => prev.filter(m => m.id !== material.id));
+      setActiveAggregates(prev => prev.filter(m => m.id !== material.id));
+      setActiveAdditives(prev => prev.filter(m => m.id !== material.id));
+
       toast.success("Material excluído permanentemente!");
     } catch (err: any) {
       console.error("Erro inesperado ao excluir permanentemente material:", err);
@@ -88,6 +141,8 @@ export const useMaterialActions = (calculatorState: ReturnType<typeof useCalcula
   };
 
   return {
+    toggleMaterialInActiveList,
+    handleMaterialValueChange,
     softDeleteAndRemoveActiveItem,
     restoreMaterial,
     permanentlyDeleteItem,
