@@ -69,7 +69,7 @@ const ProductsSection: React.FC = () => {
           />
           {/* Gerenciamento de Projeto */}
           <ProductCard
-            icon={Wrench} {/* Alterado para Wrench */}
+            icon={Wrench} /* Alterado para Wrench */
             title="Gerenciamento de Projeto"
             description="Crie e armazene informações detalhadas sobre seus projetos de concreto."
             price={0.0} // Gratuito

@@ -102,7 +102,7 @@ export const useMaterialData = (userId: string | null) => {
     }
 
     try {
-      const { data: customMaterialsData, error: customMaterialsError } = await supabase
+      let { data: customMaterialsData, error: customMaterialsError } = await supabase
         .from('custom_materials')
         .select('*')
         .eq('user_id', userId);
@@ -131,7 +131,8 @@ export const useMaterialData = (userId: string | null) => {
         baseQuantity: m.base_quantity ?? 0,
         baseUnit: m.base_unit || 'kg',
         fullPrice: m.full_price ?? 0,
-        calculatedCost: 0,
+        calculatedCost: 0, // Adicionado
+        proportion: '0.00%', // Adicionado
         type: m.type || 'materiaisBasicos',
         isDefault: m.is_default ?? false,
         is_deleted: m.is_deleted ?? false,

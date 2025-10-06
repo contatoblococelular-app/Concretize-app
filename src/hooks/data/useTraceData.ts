@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
-import { SavedTrace } from "@/types/materials";
+import { SavedTrace, MaterialPayload } from "@/types/materials";
 
 export const useTraceData = (userId: string | null) => {
   const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
@@ -75,10 +75,11 @@ export const useTraceData = (userId: string | null) => {
 
     const isUpdating = trace.id && isUUID(trace.id);
 
-    const tracePayload = {
+    // Explicitly define the type of tracePayload to include 'created_at' as optional
+    const tracePayload: Omit<SavedTrace, 'created_at'> & { id?: string; created_at?: string } = {
       ...trace,
       user_id: userId,
-      created_at: trace.created_at || new Date().toISOString(),
+      created_at: new Date().toISOString(), // Sempre define created_at com a data atual
       observations: trace.observations || '',
     };
 

@@ -8,7 +8,8 @@ import { CalculatorProvider } from "./contexts/CalculatorContext";
 import { Toaster } from "sonner";
 import PrivateRoute from "./components/PrivateRoute";
 import Library from "./pages/Library";
-import ProjectPage from "./pages/ProjectPage"; // Importar a página de Gerenciamento de Projeto
+import CustomMaterialsPage from "./pages/CustomMaterialsPage"; // Importar a página de Gerenciamento de Materiais
+import CalculatorProjectPage from "./pages/CalculatorProjectPage"; // Importar a nova página da calculadora com abas
 
 function App() {
   return (
@@ -36,10 +37,18 @@ function App() {
               }
             />
             <Route
-              path="/calculator-ii" // Nova rota para Gerenciamento de Projeto
+              path="/custom-materials" // Rota para Gerenciamento de Materiais
               element={
                 <PrivateRoute>
-                  <ProjectPage />
+                  <CustomMaterialsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/calculator-ii" // Nova rota para a Calculadora com abas
+              element={
+                <PrivateRoute>
+                  <CalculatorProjectPage />
                 </PrivateRoute>
               }
             />

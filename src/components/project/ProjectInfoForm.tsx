@@ -4,8 +4,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
-import { SavedTrace } from "@/types/materials"; // Importar o tipo SavedTrace
-import { FolderOpen } from "lucide-react"; // Ícone para carregar projeto
+import { Save, Star, Redo } from "lucide-react";
+import { SavedTrace } from "@/types/materials";
+import { useTraceManagement } from "@/hooks/useTraceManagement";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 
 interface ProjectInfoFormProps {
   projectName: string;
@@ -14,95 +16,92 @@ interface ProjectInfoFormProps {
   setProjectDate: (date: string) => void;
   formSize: number;
   setFormSize: (size: number) => void;
-  massaBaseTotal: number; // Read-only
   observations: string;
   setObservations: (obs: string) => void;
+  massaBaseTotal: number;
   onSave: () => void;
-  savedTraces: SavedTrace[]; // Nova prop para os traços salvos
-  onLoadTrace: (trace: SavedTrace) => void; // Nova prop para carregar um traço
+  savedTraces: SavedTrace[];
+  onLoadTrace: (trace: SavedTrace) => void;
 }
 
 const ProjectInfoForm: React.FC<ProjectInfoFormProps> = ({
   projectName, setProjectName,
   projectDate, setProjectDate,
   formSize, setFormSize,
-  massaBaseTotal,
   observations, setObservations,
+  massaBaseTotal,
   onSave,
   savedTraces,
   onLoadTrace,
 }) => {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div className="col-span-full sm:col-span-2 lg:col-span-2">
-        <Label htmlFor="projectName" className="block text-sm font-medium text-foreground mb-1">Nome do Projeto</Label>
-        <Input
-          type="text"
-          id="projectName"
-          className="w-full"
-          placeholder="Ex: Concreto para Parede"
-          value={projectName}
-          onChange={(e) => setProjectName(e.target.value)}
-        />
-      </div>
-      <div>
-        <Label htmlFor="projectDate" className="block text-sm font-medium text-foreground mb-1">Data</Label>
-        <Input
-          type="date"
-          id="projectDate"
-          className="w-full"
-          value={projectDate}
-          onChange={(e) => setProjectDate(e.target.value)}
-        />
-      </div>
-      <div>
-        <Label htmlFor="formSize" className="block text-sm font-medium text-foreground mb-1">Tamanho da Forma (L)</Label>
-        <Input
-          type="number"
-          id="formSize"
-          className="w-full"
-          value={formSize}
-          min="0"
-          step="0.1"
-          onChange={(e) => setFormSize(parseFloat(e.target.value) || 0)}
-        />
-      </div>
-      <div className="col-span-full">
-        <Label htmlFor="observations" className="block text-sm font-medium text-foreground mb-1">Observações</Label>
-        <Textarea
-          id="observations"
-          className="w-full min-h-[80px]"
-          placeholder="Adicione quaisquer observações relevantes sobre o projeto..."
-          value={observations}
-          onChange={(e) => setObservations(e.target.value)}
-        />
-      </div>
-      
-      {/* Nova seção para exibir projetos salvos como botões */}
-      {savedTraces.length > 0 && (
-        <div className="col-span-full mt-4">
-          <Label className="block text-sm font-medium text-foreground mb-2">Projetos Salvos</Label>
-          <div className="flex flex-wrap gap-2">
-            {savedTraces.map((trace) => (
-              <Button
-                key={trace.id}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-1"
-                onClick={() => onLoadTrace(trace)}
-              >
-                <FolderOpen className="h-3 w-3" />
-                {trace.project_name}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
+  const calculatorState = useCalculatorState();
+  const { resetForm, saveCurrentTraceAsDefault } = useTraceManagement();
 
-      <div className="col-span-full flex justify-end mt-4">
-        <AppButton onClick={onSave}>
-          Salvar Projeto
-        </AppButton>
+  return (
+    <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+      <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+        <h2 className="text-xl font-semibold text-primary text-center sm:text-left">Informações do Projeto</h2>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm h-9">
+            <Redo className="mr-1 h-4 w-4" /> Resetar
+          </Button>
+          <Button variant="outline" onClick={saveCurrentTraceAsDefault} className="flex items-center text-sm h-9">
+            <Star className="mr-1 h-4 w-4" /> Salvar Padrão
+          </Button>
+          <AppButton onClick={onSave} className="flex items-center text-sm h-9">
+            <Save className="mr-1 h-4 w-4" /> Salvar Projeto
+          </AppButton>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <Label htmlFor="nomeDoProjeto" className="block text-sm font-medium text-foreground mb-1">Nome do Projeto</Label>
+          <Input
+            type="text"
+            id="nomeDoProjeto"
+            className="w-full"
+            placeholder="Ex: Concreto para Parede"
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="dataProjeto" className="block text-sm font-medium text-foreground mb-1">Data</Label>
+          <Input
+            type="date"
+            id="dataProjeto"
+            className="w-full"
+            value={projectDate}
+            onChange={(e) => setProjectDate(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="tamanhoForma" className="block text-sm font-medium text-foreground mb-1">Tamanho da Forma (L)</Label>
+          <Input
+            type="number"
+            id="tamanhoForma"
+            className="w-full"
+            value={formSize}
+            min="0"
+            step="0.1"
+            onChange={(e) => setFormSize(parseFloat(e.target.value) || 0)}
+          />
+        </div>
+        <div>
+          <Label className="block text-sm font-medium text-foreground mb-1">Massa Base Total</Label>
+          <Input type="text" value={`${massaBaseTotal.toFixed(2)} kg`} readOnly className="w-full bg-muted cursor-not-allowed text-foreground" />
+        </div>
+        <div className="lg:col-span-4">
+          <Label htmlFor="observacoes" className="block text-sm font-medium text-foreground mb-1">Observações</Label>
+          <Textarea
+            id="observacoes"
+            className="w-full min-h-[60px]"
+            placeholder="Adicione quaisquer observações relevantes sobre o traço..."
+            value={observations}
+            onChange={(e) => setObservations(e.target.value)}
+          />
+        </div>
       </div>
     </div>
   );

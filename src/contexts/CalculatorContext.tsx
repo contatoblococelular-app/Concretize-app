@@ -15,6 +15,8 @@ interface CalculatorState {
   setActiveAdditives: React.Dispatch<React.SetStateAction<Material[]>>;
   
   // Informações do projeto
+  projectId: string | null; // Adicionado para rastrear o ID do projeto ativo
+  setProjectId: React.Dispatch<React.SetStateAction<string | null>>; // Setter para o ID do projeto
   projectName: string;
   setProjectName: React.Dispatch<React.SetStateAction<string>>;
   projectDate: string;
@@ -24,12 +26,10 @@ interface CalculatorState {
   observations: string;
   setObservations: React.Dispatch<React.SetStateAction<string>>;
 
-  // Dados do usuário e materiais
+  // Dados do usuário e materiais (agora sem savedTraces diretamente aqui)
   userId: string | null;
   allUserCustomMaterials: CustomMaterial[];
   setAllUserCustomMaterials: React.Dispatch<React.SetStateAction<CustomMaterial[]>>;
-  savedTraces: any[]; // Usar 'any' temporariamente ou definir interface SavedTrace
-  setSavedTraces: React.Dispatch<React.SetStateAction<any[]>>;
   availableFunctions: string[];
   setAvailableFunctions: React.Dispatch<React.SetStateAction<string[]>>;
   dataLoading: boolean;
@@ -38,10 +38,6 @@ interface CalculatorState {
   saveCustomMaterialToSupabase: (material: any) => Promise<void>;
   batchUpsertCustomMaterialsToSupabase: (materials: any[]) => Promise<void>;
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
-  saveTraceToSupabase: (trace: any) => Promise<any>;
-  deleteTraceFromSupabase: (traceId: string) => Promise<void>;
-  isLoadingTrace: boolean;
-  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
   importMaterialsFromCsv: (csvString: string) => Promise<void>;
   exportMaterialsToCsv: () => void;
 
@@ -65,20 +61,19 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
   const [observations, setObservations] = useState<string>("");
+  const [projectId, setProjectId] = useState<string | null>(null);
 
   // Estados para os materiais ativos na calculadora
   const [activeBasicMaterials, setActiveBasicMaterials] = useState<Material[]>([]);
   const [activeAggregates, setActiveAggregates] = useState<Material[]>([]);
   const [activeAdditives, setActiveAdditives] = useState<Material[]>([]);
-  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false);
+  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false); // Mantido, mas seu uso pode ser ajustado
 
-  // Hook para gerenciar dados do Supabase
+  // Hook para gerenciar dados do Supabase (agora sem savedTraces diretamente aqui)
   const {
     userId,
     allUserCustomMaterials,
     setAllUserCustomMaterials,
-    savedTraces,
-    setSavedTraces,
     availableFunctions,
     setAvailableFunctions,
     dataLoading,
@@ -87,8 +82,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     saveCustomMaterialToSupabase,
     batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
-    saveTraceToSupabase,
-    deleteTraceFromSupabase,
     importMaterialsFromCsv,
     exportMaterialsToCsv,
   } = useCalculatorData({ isLoadingTrace, setIsLoadingTrace });
@@ -113,6 +106,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
 
   const calculatorState: CalculatorState = useMemo(() => ({
     // Entradas do usuário
+    projectId,
+    setProjectId,
     projectName,
     setProjectName,
     projectDate,
@@ -130,14 +125,12 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     activeAdditives,
     setActiveAdditives,
     isLoadingTrace,
-    setIsLoadingTrace,
+    // setIsLoadingTrace, // Não expor setter diretamente, pois o ProjectTabs gerencia o carregamento
 
     // Dados do usuário e materiais
     userId,
     allUserCustomMaterials,
     setAllUserCustomMaterials,
-    savedTraces,
-    setSavedTraces,
     availableFunctions,
     setAvailableFunctions,
     dataLoading,
@@ -146,8 +139,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     saveCustomMaterialToSupabase,
     batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
-    saveTraceToSupabase,
-    deleteTraceFromSupabase,
     importMaterialsFromCsv,
     exportMaterialsToCsv,
 
@@ -162,6 +153,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     totalTraceCost,
     calculateTrace,
   }), [
+    projectId, setProjectId,
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
@@ -169,10 +161,9 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     activeBasicMaterials, setActiveBasicMaterials,
     activeAggregates, setActiveAggregates,
     activeAdditives, setActiveAdditives,
-    isLoadingTrace, setIsLoadingTrace,
+    isLoadingTrace,
     userId,
     allUserCustomMaterials, setAllUserCustomMaterials,
-    savedTraces, setSavedTraces,
     availableFunctions, setAvailableFunctions,
     dataLoading,
     fetchUserData,
@@ -180,8 +171,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     saveCustomMaterialToSupabase,
     batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
-    saveTraceToSupabase,
-    deleteTraceFromSupabase,
     importMaterialsFromCsv,
     exportMaterialsToCsv,
     updatedBasicMaterials,

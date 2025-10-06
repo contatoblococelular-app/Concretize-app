@@ -37,7 +37,7 @@ export const usePdfGeneration = (calculatorState: ReturnType<typeof useCalculato
             const coloredSvg = iconData.svg.replace('stroke="currentColor"', `stroke="${iconData.color}"`);
             return `<span title="${func}" style="display: inline-block; vertical-align: middle; margin-right: 2px;">${coloredSvg}</span>`;
           }).join('');
-        return `<tr><td class="icon-cell">${functionDisplayHtml}</td><td>${item.name}</td><td>${item.traceQuantity.toFixed(2)}</td><td>${item.traceUnit}</td><td>${item.proportion}</td><td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td></tr>`;
+        return `<tr><td class="icon-cell">${functionDisplayHtml}</td><td>${item.name}</td><td>${item.traceQuantity.toFixed(2)}</td><td>${item.traceUnit}</td><td>${item.proportion}</td><td>R$ ${item.calculatedCost?.toFixed(2).replace(".", ",")}</td></tr>`;
       }).join('');
     };
 

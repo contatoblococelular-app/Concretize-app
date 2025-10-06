@@ -22,26 +22,28 @@ import { useTraceManagement } from "@/hooks/useTraceManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { useTraceData } from "@/hooks/data/useTraceData"; // Importar useTraceData
 
 const Library: React.FC = () => {
   const { user } = useAuth();
   const calculatorState = useCalculatorState();
-  const { savedTraces, fetchUserData } = calculatorState;
+  const { userId } = calculatorState;
+  const { savedTraces, fetchSavedTraces } = useTraceData(userId); // Usar useTraceData
 
   const {
     deleteSavedTrace,
     clearAllSavedTraces,
     setTraceAsDefault,
     loadTrace,
-  } = useTraceManagement(calculatorState);
+  } = useTraceManagement();
   
   const navigate = useNavigate();
 
   useEffect(() => {
     if (user?.id) {
-      fetchUserData();
+      fetchSavedTraces(); // Chamar fetchSavedTraces aqui
     }
-  }, [user?.id, fetchUserData]);
+  }, [user?.id, fetchSavedTraces]);
 
   const handleDelete = async (traceId: string) => {
     try {
@@ -63,9 +65,9 @@ const Library: React.FC = () => {
     }
   };
 
-  const handleSetDefault = async (traceId: string) => {
+  const handleSetDefault = async (trace: SavedTrace) => {
     try {
-      await setTraceAsDefault(traceId);
+      await setTraceAsDefault(trace);
       toast.success("Traço definido como padrão com sucesso!");
     } catch (error) {
       console.error("Erro ao definir traço como padrão:", error);
@@ -92,12 +94,12 @@ const Library: React.FC = () => {
     <div className="container mx-auto p-4">
       <div className="bg-card rounded-lg shadow-md p-6 border border-border mb-8">
         <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center"> {/* Agrupando botão de voltar e título */}
+          <div className="flex items-center">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="mr-2">
               <ArrowLeft className="h-5 w-5" />
               <span className="sr-only">Voltar</span>
             </Button>
-            <h1 className="text-xl font-semibold text-primary text-center sm:text-left"> {/* Alterado para h1 */}
+            <h1 className="text-xl font-semibold text-primary text-center sm:text-left">
               Meus Projetos Salvos
             </h1>
           </div>
@@ -156,7 +158,7 @@ const Library: React.FC = () => {
                           variant="ghost"
                           size="icon"
                           className="h-5 w-5 rounded-full text-yellow-500 hover:bg-yellow-100"
-                          onClick={() => handleSetDefault(trace.id)}
+                          onClick={() => handleSetDefault(trace)}
                           title="Definir como Padrão"
                         >
                           <Star className="h-4 w-4" />

@@ -4,48 +4,43 @@ import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
-import ProjectInfoSection from "@/components/calculator/ProjectInfoSection";
 import MaterialInputSection from "@/components/calculator/MaterialInputSection";
 import CalculationResultsSection from "@/components/calculator/CalculationResultsSection";
-import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/calculator/MaterialWall";
 import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
-import DeletedMaterialsModal from "@/components/calculator/modals/DeletedMaterialsModal"; // Importar o novo modal
-import { Redo, X } from "lucide-react";
+import DeletedMaterialsModal from "@/components/calculator/modals/DeletedMaterialsModal";
+import ProjectTabs from "@/components/project/ProjectTabs"; // Importar o novo componente de abas
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 
-const CalculatorPage: React.FC = () => {
+const CalculatorProjectPage: React.FC = () => {
   const navigate = useNavigate();
   const calculatorState = useCalculatorState();
   const materialActions = useMaterialActions(calculatorState);
-  const materialModals = useMaterialModals(calculatorState, materialActions);
-  const traceManagement = useTraceManagement(calculatorState);
+  const materialModals = useMaterialModals(calculatorState);
+  const traceManagement = useTraceManagement();
   const chartRef = useRef<HTMLDivElement>(null);
-  const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false); // Estado para o novo modal
+  const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false);
 
   const {
-    projectName, setProjectName,
-    projectDate, setProjectDate,
-    formSize, setFormSize,
-    observations, setObservations,
-    basicMaterials, setBasicMaterials,
-    aggregates, setAggregates,
-    additives, setAdditives,
+    activeBasicMaterials, setActiveBasicMaterials,
+    activeAggregates, setActiveAggregates,
+    activeAdditives, setActiveAdditives,
     availableFunctions,
-    activeMaterialIds,
+    allUserCustomMaterials,
+    userId,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
-    allUserCustomMaterials,
-    userId,
   } = calculatorState;
+
+  const { generatePDF } = traceManagement;
 
   const {
     toggleMaterialInActiveList,
@@ -57,19 +52,14 @@ const CalculatorPage: React.FC = () => {
     openEditMaterialModal,
   } = materialModals;
 
-  const {
-    resetForm,
-    saveTrace,
-    loadTrace,
-    deleteSavedTrace,
-    clearAllSavedTraces,
-    generatePDF,
-    setTraceAsDefault,
-    saveCurrentTraceAsDefault,
-  } = traceManagement;
+  const activeMaterialIds = useMemo(() => {
+    const ids = new Set<string>();
+    [...activeBasicMaterials, ...activeAggregates, ...activeAdditives].forEach(m => ids.add(m.id));
+    return ids;
+  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
 
   const radarChartData = useMemo(() => {
-    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+    const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives];
     const functionCounts: { [key: string]: number } = {};
 
     allMaterials.forEach(material => {
@@ -90,7 +80,7 @@ const CalculatorPage: React.FC = () => {
       A: score,
       fullMark: Math.max(maxScore + 1, 3),
     }));
-  }, [basicMaterials, aggregates, additives]);
+  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
 
   const handleGeneratePDF = async () => {
     if (!chartRef.current) {
@@ -112,11 +102,11 @@ const CalculatorPage: React.FC = () => {
   };
 
   const handleDeselectAllMaterials = useCallback(() => {
-    setBasicMaterials([]);
-    setAggregates([]);
-    setAdditives([]);
+    setActiveBasicMaterials([]);
+    setActiveAggregates([]);
+    setActiveAdditives([]);
     toast.info("Todos os materiais foram desmarcados da calculadora.");
-  }, [setBasicMaterials, setAggregates, setAdditives]);
+  }, [setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   if (dataLoading) {
     return (
@@ -139,30 +129,8 @@ const CalculatorPage: React.FC = () => {
           </div>
         </header>
 
-        <ProjectInfoSection
-          projectName={projectName}
-          setProjectName={setProjectName}
-          projectDate={projectDate}
-          setProjectDate={setProjectDate}
-          formSize={formSize}
-          setFormSize={setFormSize}
-          observations={observations}
-          setObservations={setObservations}
-          massaBaseTotal={massaBaseTotal}
-          resetForm={resetForm}
-          saveTrace={saveTrace}
-          onSaveAsDefault={saveCurrentTraceAsDefault}
-        />
-
-        <div className="mt-8 mb-8">
-          <SavedTracesSection
-            savedTraces={calculatorState.savedTraces}
-            onLoadTrace={loadTrace}
-            onDeleteSavedTrace={deleteSavedTrace}
-            onClearAllSavedTraces={clearAllSavedTraces}
-            onSetAsDefault={setTraceAsDefault}
-          />
-        </div>
+        {/* Componente de abas de projeto */}
+        <ProjectTabs />
 
         <div className="mt-8 mb-8">
           <MaterialWall
@@ -172,7 +140,7 @@ const CalculatorPage: React.FC = () => {
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
-            onOpenDeletedMaterialsModal={() => setIsDeletedMaterialsModalOpen(true)} // Abrir o modal
+            onOpenDeletedMaterialsModal={() => setIsDeletedMaterialsModalOpen(true)}
             userId={userId}
           />
         </div>
@@ -181,7 +149,7 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
-              materials={basicMaterials}
+              materials={activeBasicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -191,7 +159,7 @@ const CalculatorPage: React.FC = () => {
 
             <MaterialInputSection
               title="Agregados"
-              materials={aggregates}
+              materials={activeAggregates}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -203,7 +171,7 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
-              materials={additives}
+              materials={activeAdditives}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -216,9 +184,9 @@ const CalculatorPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           <div>
             <CalculationResultsSection
-              basicMaterials={basicMaterials}
-              aggregates={aggregates}
-              additives={additives}
+              basicMaterials={activeBasicMaterials}
+              aggregates={activeAggregates}
+              additives={activeAdditives}
               resumoPropAreia={resumoPropAreia}
               resumoPropGesso={resumoPropGesso}
               resumoPropFilito={resumoPropFilito}
@@ -254,4 +222,4 @@ const CalculatorPage: React.FC = () => {
   );
 };
 
-export default CalculatorPage;
+export default CalculatorProjectPage;

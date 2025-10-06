@@ -5,7 +5,6 @@ import { CustomMaterial, SavedTrace, MaterialPayload } from "@/types/materials";
 
 // Importar os novos hooks modulares
 import { useMaterialData } from "./data/useMaterialData";
-import { useTraceData } from "./data/useTraceData";
 import { useFunctionData } from "./data/useFunctionData";
 import { useCsvOperations } from "./data/useCsvOperations";
 
@@ -30,13 +29,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     resetMaterialLibrary,
   } = useMaterialData(userId);
 
-  const {
-    savedTraces,
-    setSavedTraces,
-    fetchSavedTraces,
-    saveTraceToSupabase,
-    deleteTraceFromSupabase,
-  } = useTraceData(userId);
+  // useTraceData não é mais importado aqui, será usado diretamente pelo ProjectTabs
 
   const {
     availableFunctions,
@@ -59,7 +52,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     setDataLoading(true);
     try {
       await fetchCustomMaterials();
-      await fetchSavedTraces();
+      // await fetchSavedTraces(); // Removido daqui
       toast.success("Dados da calculadora carregados com sucesso!");
     } catch (error: any) {
       console.error("[useCalculatorData] Erro ao carregar dados do usuário:", error.message);
@@ -67,7 +60,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     } finally {
       setDataLoading(false);
     }
-  }, [fetchCustomMaterials, fetchSavedTraces]);
+  }, [fetchCustomMaterials]); // fetchSavedTraces removido das dependências
 
   useEffect(() => {
     if (user !== undefined) {
@@ -80,8 +73,8 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     userId,
     allUserCustomMaterials,
     setAllUserCustomMaterials,
-    savedTraces,
-    setSavedTraces,
+    // savedTraces, // Removido
+    // setSavedTraces, // Removido
     availableFunctions,
     setAvailableFunctions,
     dataLoading,
@@ -90,8 +83,8 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     saveCustomMaterialToSupabase,
     batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
-    saveTraceToSupabase,
-    deleteTraceFromSupabase,
+    // saveTraceToSupabase, // Removido
+    // deleteTraceFromSupabase, // Removido
     importMaterialsFromCsv,
     exportMaterialsToCsv,
   };

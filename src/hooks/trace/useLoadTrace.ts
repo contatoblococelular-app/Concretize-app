@@ -6,14 +6,15 @@ import { toast } from "sonner";
 export const useLoadTrace = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
+    setProjectId,
     setProjectName,
     setProjectDate,
     setFormSize,
     setObservations,
-    setActiveBasicMaterials, // Corrigido para setActiveBasicMaterials
-    setActiveAggregates,     // Corrigido para setActiveAggregates
-    setActiveAdditives,      // Corrigido para setActiveAdditives
-    setIsLoadingTrace,
+    setActiveBasicMaterials,
+    setActiveAggregates,
+    setActiveAdditives,
+    // setIsLoadingTrace, // Removido
   } = calculatorState;
 
   const hydrateMaterial = useCallback((m: any, currentUserId: string | undefined): Material => ({
@@ -33,7 +34,7 @@ export const useLoadTrace = (calculatorState: ReturnType<typeof useCalculatorSta
     isDefault: m.is_default ?? m.isDefault ?? false,
     is_deleted: m.is_deleted ?? m.is_deleted ?? false,
     created_at: m.created_at || new Date().toISOString(),
-    updated_at: m.updated_at || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   }), []);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
@@ -44,8 +45,9 @@ export const useLoadTrace = (calculatorState: ReturnType<typeof useCalculatorSta
     console.log("[useLoadTrace] 📥 Loading trace:", trace.project_name, "ID:", trace.id);
     console.log("[useLoadTrace] Trace data received:", JSON.stringify(trace, null, 2));
 
-    setIsLoadingTrace(true);
+    // setIsLoadingTrace(true); // Removido
 
+    setProjectId(trace.id);
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
@@ -59,14 +61,14 @@ export const useLoadTrace = (calculatorState: ReturnType<typeof useCalculatorSta
     console.log("[useLoadTrace] Setting aggregates:", loadedAggregates);
     console.log("[useLoadTrace] Setting additives:", loadedAdditives);
 
-    setActiveBasicMaterials(loadedBasicMaterials); // Corrigido
-    setActiveAggregates(loadedAggregates);         // Corrigido
-    setActiveAdditives(loadedAdditives);           // Corrigido
+    setActiveBasicMaterials(loadedBasicMaterials);
+    setActiveAggregates(loadedAggregates);
+    setActiveAdditives(loadedAdditives);
 
-    setTimeout(() => setIsLoadingTrace(false), 50); 
+    // setTimeout(() => setIsLoadingTrace(false), 50); // Removido
 
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [userId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives, setIsLoadingTrace, hydrateMaterial]);
+  }, [userId, setProjectId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives, hydrateMaterial]);
 
   return {
     loadTrace,

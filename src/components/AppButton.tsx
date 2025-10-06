@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 
 interface AppButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "outline" | "light";
+  variant?: "primary" | "outline" | "light" | "destructive"; // Adicionado 'destructive'
   children: React.ReactNode;
 }
 
@@ -18,6 +18,8 @@ const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
       "bg-transparent border-2 border-white text-white shadow-white/20 hover:bg-white hover:text-primary";
     const lightClasses =
       "bg-white text-foreground shadow-white/30 hover:bg-gray-100 hover:translate-y-[-3px] hover:shadow-gray-300/40";
+    const destructiveClasses =
+      "bg-destructive text-destructive-foreground shadow-destructive/30 hover:bg-destructive/90 hover:translate-y-[-3px] hover:shadow-destructive/40"; // Adicionado
 
     return (
       <Button
@@ -28,7 +30,9 @@ const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
             ? primaryClasses
             : variant === "outline"
               ? outlineClasses
-              : lightClasses,
+              : variant === "light" // Adicionado
+                ? lightClasses
+                : destructiveClasses, // Adicionado
           className,
         )}
         {...props}

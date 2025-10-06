@@ -7,71 +7,131 @@ import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import ProjectInfoForm from "./ProjectInfoForm";
-import { SavedTrace } from "@/types/materials";
+import { SavedTrace, Material } from "@/types/materials";
 import { v4 as uuidv4 } from 'uuid';
 import AppButton from "../AppButton";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
 import { useNavigate } from "react-router-dom";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { useTraceData } from "@/hooks/data/useTraceData"; // Importar useTraceData
 
 interface ProjectTabsProps {
-  onSaveTrace: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<any>;
-  fetchUserData: () => Promise<void>;
+  // onSaveTrace e fetchUserData não são mais passados como props, mas acessados via hooks
 }
 
-const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData }) => {
+const LOCAL_STORAGE_KEY = "concretize_open_project_tabs";
+
+const ProjectTabs: React.FC = () => {
   const { user } = useAuth();
   const calculatorState = useCalculatorState();
   const {
+    projectId: currentProjectIdInContext,
+    projectName: currentProjectNameInContext,
+    projectDate: currentProjectDateInContext,
+    formSize: currentFormSizeInContext,
+    observations: currentObservationsInContext,
     activeBasicMaterials,
     activeAggregates,
     activeAdditives,
+    setProjectId,
     setProjectName,
     setProjectDate,
     setFormSize,
     setObservations,
-    projectId: currentProjectIdInState,
-    projectName: currentProjectNameInState,
-    projectDate: currentProjectDateInState,
-    formSize: currentFormSizeInState,
-    observations: currentObservationsInState,
-    savedTraces,
+    setActiveBasicMaterials,
+    setActiveAggregates,
+    setActiveAdditives,
   } = calculatorState;
 
-  const { resetForm, loadTrace } = useTraceManagement(calculatorState);
-
+  const { resetForm } = useTraceManagement();
+  const { savedTraces, fetchSavedTraces, saveTraceToSupabase } = useTraceData(user?.id || null); // Usar useTraceData
   const navigate = useNavigate();
 
   const [openTabs, setOpenTabs] = useState<ProjectTab[]>([]);
-  const [activeTabId, setActiveTabId] = useState<string>("new-project-1");
+  const [activeTabId, setActiveTabId] = useState<string>("");
 
+  // Load tabs from local storage on initial mount
   useEffect(() => {
-    if (openTabs.length === 0) {
+    const storedTabs = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (storedTabs) {
+      try {
+        const parsedTabs: ProjectTab[] = JSON.parse(storedTabs);
+        if (parsedTabs.length > 0) {
+          setOpenTabs(parsedTabs);
+          setActiveTabId(parsedTabs[0].tabId); // Activate the first tab
+          // Load the first tab's data into context
+          const firstTab = parsedTabs[0];
+          setProjectId(firstTab.projectId);
+          setProjectName(firstTab.projectName);
+          setProjectDate(firstTab.projectDate);
+          setFormSize(firstTab.formSize);
+          setObservations(firstTab.observations);
+          setActiveBasicMaterials(firstTab.basicMaterials);
+          setActiveAggregates(firstTab.aggregates);
+          setActiveAdditives(firstTab.additives);
+        } else {
+          handleNewProject();
+        }
+      } catch (e) {
+        console.error("Failed to parse stored tabs from localStorage", e);
+        handleNewProject();
+      }
+    } else {
       handleNewProject();
     }
-  }, [openTabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Save tabs to local storage whenever openTabs or activeTabId changes
   useEffect(() => {
-    if (currentProjectIdInState) {
-      const existingTab = openTabs.find(tab => tab.projectId === currentProjectIdInState);
-      if (existingTab) {
-        setActiveTabId(existingTab.tabId);
-      } else {
-        const newTabId = uuidv4();
-        const loadedProject: ProjectTab = {
-          tabId: newTabId,
-          projectId: currentProjectIdInState,
-          projectName: currentProjectNameInState,
-          projectDate: currentProjectDateInState,
-          formSize: currentFormSizeInState,
-          observations: currentObservationsInState || "",
-          isDirty: false,
-        };
-        setOpenTabs((prev) => [...prev, loadedProject]);
-        setActiveTabId(newTabId);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(openTabs));
+  }, [openTabs]);
+
+  // Fetch saved traces from Supabase when user changes or on mount
+  useEffect(() => {
+    if (user?.id) {
+      fetchSavedTraces();
+    } else {
+      // Clear saved traces if user logs out
+      // setSavedTraces([]); // This is handled internally by useTraceData
+    }
+  }, [user?.id, fetchSavedTraces]);
+
+  // Effect to synchronize the context state with the active open tab
+  useEffect(() => {
+    const activeTab = openTabs.find(tab => tab.tabId === activeTabId);
+    if (activeTab) {
+      const isContextDifferent =
+        activeTab.projectName !== currentProjectNameInContext ||
+        activeTab.projectDate !== currentProjectDateInContext ||
+        activeTab.formSize !== currentFormSizeInContext ||
+        activeTab.observations !== currentObservationsInContext ||
+        JSON.stringify(activeTab.basicMaterials) !== JSON.stringify(activeBasicMaterials) ||
+        JSON.stringify(activeTab.aggregates) !== JSON.stringify(activeAggregates) ||
+        JSON.stringify(activeTab.additives) !== JSON.stringify(activeAdditives);
+
+      if (isContextDifferent) {
+        setOpenTabs(prev => prev.map(tab =>
+          tab.tabId === activeTabId
+            ? {
+                ...tab,
+                projectName: currentProjectNameInContext,
+                projectDate: currentProjectDateInContext,
+                formSize: currentFormSizeInContext,
+                observations: currentObservationsInContext || "",
+                basicMaterials: activeBasicMaterials,
+                aggregates: activeAggregates,
+                additives: activeAdditives,
+                isDirty: true,
+              }
+            : tab
+        ));
       }
     }
-  }, [currentProjectIdInState, currentProjectNameInState, currentProjectDateInState, currentFormSizeInState, currentObservationsInState, openTabs]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  }, [
+    currentProjectNameInContext, currentProjectDateInContext, currentFormSizeInContext, currentObservationsInContext,
+    activeBasicMaterials, activeAggregates, activeAdditives,
+    activeTabId, openTabs,
+  ]);
 
   const handleNewProject = useCallback(() => {
     const newTabId = uuidv4();
@@ -80,18 +140,27 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
       projectId: null,
       projectName: "Novo Projeto",
       projectDate: new Date().toISOString().split("T")[0],
-      formSize: 0,
+      formSize: 21,
       observations: "",
+      basicMaterials: [],
+      aggregates: [],
+      additives: [],
       isDirty: false,
     };
     setOpenTabs((prev) => [...prev, newProject]);
     setActiveTabId(newTabId);
-    resetForm();
+    
+    // Update context with new project data
+    setProjectId(null);
     setProjectName(newProject.projectName);
     setProjectDate(newProject.projectDate);
     setFormSize(newProject.formSize);
     setObservations(newProject.observations);
-  }, [resetForm, setProjectName, setProjectDate, setFormSize, setObservations]);
+    setActiveBasicMaterials([]);
+    setActiveAggregates([]);
+    setActiveAdditives([]);
+    resetForm(); // Ensure calculator state is clean
+  }, [resetForm, setProjectId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   const handleCloseTab = useCallback((tabId: string) => {
     setOpenTabs((prev) => {
@@ -102,38 +171,47 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
 
       const updatedTabs = prev.filter((tab) => tab.tabId !== tabId);
       if (updatedTabs.length === 0) {
-        handleNewProject();
-        return [];
-      } else if (activeTabId === tabId) {
-        const currentIndex = prev.findIndex(tab => tab.tabId === tabId);
-        const newActiveIndex = currentIndex === 0 ? 0 : currentIndex - 1;
-        setActiveTabId(updatedTabs[newActiveIndex]?.tabId || updatedTabs[0].tabId);
+        handleNewProject(); // Create a new empty tab if all are closed
+        return []; // Return empty to trigger handleNewProject
+      } else {
+        if (activeTabId === tabId) {
+          const currentIndex = prev.findIndex(tab => tab.tabId === tabId);
+          const newActiveIndex = currentIndex === 0 ? 0 : currentIndex - 1;
+          const newActiveTab = updatedTabs[newActiveIndex];
+          setActiveTabId(newActiveTab?.tabId || "");
+          
+          // Load data of the new active tab into context
+          if (newActiveTab) {
+            setProjectId(newActiveTab.projectId);
+            setProjectName(newActiveTab.projectName);
+            setProjectDate(newActiveTab.projectDate);
+            setFormSize(newActiveTab.formSize);
+            setObservations(newActiveTab.observations);
+            setActiveBasicMaterials(newActiveTab.basicMaterials);
+            setActiveAggregates(newActiveTab.aggregates);
+            setActiveAdditives(newActiveTab.additives);
+          }
+        }
       }
       return updatedTabs;
     });
-  }, [activeTabId, handleNewProject]);
+  }, [activeTabId, handleNewProject, setProjectId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   const handleTabChange = useCallback((value: string) => {
     setActiveTabId(value);
     const newActiveTab = openTabs.find(tab => tab.tabId === value);
     if (newActiveTab) {
-      if (newActiveTab.projectId) {
-        const traceToLoad = savedTraces?.find(trace => trace.id === newActiveTab.projectId);
-        if (traceToLoad) {
-          loadTrace(traceToLoad);
-        } else {
-          resetForm();
-          toast.error("Projeto salvo não encontrado. Formulário resetado.");
-        }
-      } else {
-        resetForm();
-      }
+      // Update context with selected tab's data
+      setProjectId(newActiveTab.projectId);
       setProjectName(newActiveTab.projectName);
       setProjectDate(newActiveTab.projectDate);
       setFormSize(newActiveTab.formSize);
       setObservations(newActiveTab.observations);
+      setActiveBasicMaterials(newActiveTab.basicMaterials);
+      setActiveAggregates(newActiveTab.aggregates);
+      setActiveAdditives(newActiveTab.additives);
     }
-  }, [openTabs, savedTraces, loadTrace, resetForm, setProjectName, setProjectDate, setFormSize, setObservations]);
+  }, [openTabs, setProjectId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   const handleProjectFormChange = useCallback((tabId: string, field: keyof ProjectTab, value: any) => {
     setOpenTabs((prev) =>
@@ -141,11 +219,13 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
         tab.tabId === tabId ? { ...tab, [field]: value, isDirty: true } : tab
       )
     );
+    // Update context immediately to reflect changes in the form
     if (tabId === activeTabId) {
       if (field === "projectName") setProjectName(value);
       if (field === "projectDate") setProjectDate(value);
       if (field === "formSize") setFormSize(value);
       if (field === "observations") setObservations(value);
+      // Materials are updated directly via CalculatorContext setters, not via ProjectInfoForm
     }
   }, [activeTabId, setProjectName, setProjectDate, setFormSize, setObservations]);
 
@@ -160,60 +240,96 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
       toast.error("Nenhum projeto ativo para salvar.");
       return;
     }
-    if (!activeTab.projectName.trim()) {
+    if (!currentProjectNameInContext.trim()) {
       toast.error("Por favor, insira um nome para o projeto antes de salvar.");
       return;
     }
 
-    const projectDataToSave = {
-      id: activeTab.projectId,
+    const projectDataToSave: Omit<SavedTrace, 'created_at'> & { id?: string } = {
+      id: currentProjectIdInContext,
       user_id: user.id,
-      project_name: activeTab.projectName.trim(),
-      project_date: activeTab.projectDate,
-      form_size: activeTab.formSize,
-      observations: activeTab.observations.trim(),
+      project_name: currentProjectNameInContext.trim(),
+      project_date: currentProjectDateInContext,
+      form_size: currentFormSizeInContext,
+      observations: currentObservationsInContext.trim(),
       basic_materials: activeBasicMaterials,
       aggregates: activeAggregates,
       additives: activeAdditives,
     };
 
     try {
-      const savedProject = await onSaveTrace(projectDataToSave);
-      await fetchUserData();
+      const savedProject = await saveTraceToSupabase(projectDataToSave);
+      await fetchSavedTraces(); // Update the list of savedTraces
 
       setOpenTabs((prev) =>
         prev.map((tab) =>
           tab.tabId === activeTabId
-            ? { ...tab, projectId: savedProject.id, isDirty: false }
+            ? {
+                ...tab,
+                projectId: savedProject.id,
+                projectName: savedProject.project_name,
+                projectDate: savedProject.project_date,
+                formSize: savedProject.form_size,
+                observations: savedProject.observations || "",
+                basicMaterials: savedProject.basic_materials,
+                aggregates: savedProject.aggregates,
+                additives: savedProject.additives,
+                isDirty: false,
+              }
             : tab
         )
       );
-      toast.success(`Projeto "${activeTab.projectName}" salvo com sucesso!`);
+      setProjectId(savedProject.id); // Synchronize context projectId
+      toast.success(`Projeto "${savedProject.project_name}" salvo com sucesso!`);
     } catch (error: any) {
       console.error("Error saving project:", error.message);
       toast.error("Erro ao salvar projeto.");
     }
-  }, [user?.id, activeTabId, openTabs, onSaveTrace, fetchUserData, activeBasicMaterials, activeAggregates, activeAdditives]);
+  }, [
+    user?.id, activeTabId, openTabs, saveTraceToSupabase, fetchSavedTraces,
+    currentProjectIdInContext, currentProjectNameInContext, currentProjectDateInContext,
+    currentFormSizeInContext, currentObservationsInContext,
+    activeBasicMaterials, activeAggregates, activeAdditives, setProjectId
+  ]);
 
+  const handleLoadTrace = useCallback((trace: SavedTrace) => {
+    const existingTab = openTabs.find(tab => tab.projectId === trace.id);
+    if (existingTab) {
+      setActiveTabId(existingTab.tabId);
+      toast.info(`Projeto "${trace.project_name}" já está aberto.`);
+    } else {
+      const newTabId = uuidv4();
+      const loadedProject: ProjectTab = {
+        tabId: newTabId,
+        projectId: trace.id,
+        projectName: trace.project_name,
+        projectDate: trace.project_date,
+        formSize: trace.form_size,
+        observations: trace.observations || "",
+        basicMaterials: trace.basic_materials,
+        aggregates: trace.aggregates,
+        additives: trace.additives,
+        isDirty: false,
+      };
+      setOpenTabs(prev => [...prev, loadedProject]);
+      setActiveTabId(newTabId);
+    }
+    toast.success(`Projeto "${trace.project_name}" carregado.`);
+  }, [openTabs]);
+
+  // Effect to update open tabs when savedTraces changes (e.g., after deleting a project from Library)
   useEffect(() => {
     setOpenTabs(prevTabs => {
       return prevTabs.map(tab => {
         if (tab.projectId) {
           const matchingSavedTrace = savedTraces?.find(st => st.id === tab.projectId);
-          if (matchingSavedTrace) {
-            return {
-              ...tab,
-              projectName: matchingSavedTrace.project_name,
-              projectDate: matchingSavedTrace.project_date,
-              formSize: matchingSavedTrace.form_size,
-              observations: matchingSavedTrace.observations || "",
-            };
-          } else {
+          if (!matchingSavedTrace) {
+            // If a saved project was deleted, update the tab to reflect it's no longer saved
             return {
               ...tab,
               projectId: null,
-              isDirty: true,
-              projectName: `${tab.projectName} (Excluído)`,
+              isDirty: true, // Mark as dirty because it's no longer synced with a saved project
+              projectName: `${tab.projectName} (Não Salvo)`,
             };
           }
         }
@@ -221,7 +337,6 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
       });
     });
   }, [savedTraces]);
-
 
   const activeTab = openTabs.find((tab) => tab.tabId === activeTabId);
 
@@ -244,58 +359,69 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
         </div>
       </div>
 
-      <Tabs value={activeTabId} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="flex flex-wrap h-auto p-1 bg-muted justify-start overflow-x-auto">
-          {openTabs.map((tab) => (
-            <TabsTrigger
-              key={tab.tabId}
-              value={tab.tabId}
-              className="relative group data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm px-3 py-1.5 text-sm rounded-md mr-1 mb-1"
-            >
-              <span className="flex items-center">
-                {tab.projectName}
-                {tab.isDirty && (
-                  <AlertCircle className="h-3 w-3 ml-1 text-yellow-400" title="Alterações não salvas" />
+      <TooltipProvider>
+        <Tabs value={activeTabId} onValueChange={handleTabChange} className="w-full">
+          <TabsList className="flex flex-wrap h-auto p-1 bg-muted justify-start overflow-x-auto">
+            {openTabs.map((tab) => (
+              <TabsTrigger
+                key={tab.tabId}
+                value={tab.tabId}
+                className="relative group data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm px-3 py-1.5 text-sm rounded-md mr-1 mb-1"
+              >
+                <span className="flex items-center">
+                  {tab.projectName}
+                  {tab.isDirty && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <AlertCircle className="h-3 w-3 ml-1 text-yellow-400" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Alterações não salvas</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </span>
+                {openTabs.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive/80 text-white hover:bg-destructive opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCloseTab(tab.tabId);
+                    }}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
                 )}
-              </span>
-              {openTabs.length > 1 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive/80 text-white hover:bg-destructive opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCloseTab(tab.tabId);
-                  }}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
-        {openTabs.map((tab) => (
-          <TabsContent key={tab.tabId} value={tab.tabId} className="mt-4">
-            {activeTab && activeTab.tabId === tab.tabId && (
+          <TabsContent key={activeTabId} value={activeTabId} className="mt-4">
+            {activeTab ? (
               <ProjectInfoForm
-                projectName={activeTab.projectName}
+                projectName={currentProjectNameInContext} // Use context values for form
                 setProjectName={(name) => handleProjectFormChange(activeTab.tabId, "projectName", name)}
-                projectDate={activeTab.projectDate}
+                projectDate={currentProjectDateInContext}
                 setProjectDate={(date) => handleProjectFormChange(activeTab.tabId, "projectDate", date)}
-                formSize={activeTab.formSize}
+                formSize={currentFormSizeInContext}
                 setFormSize={(size) => handleProjectFormChange(activeTab.tabId, "formSize", size)}
-                massaBaseTotal={0}
-                observations={activeTab.observations}
+                massaBaseTotal={calculatorState.massaBaseTotal}
+                observations={currentObservationsInContext}
                 setObservations={(obs) => handleProjectFormChange(activeTab.tabId, "observations", obs)}
                 onSave={handleSaveActiveProject}
                 savedTraces={savedTraces || []}
-                onLoadTrace={loadTrace}
+                onLoadTrace={handleLoadTrace}
               />
+            ) : (
+              <div className="text-center text-muted-foreground py-8">
+                Nenhuma aba ativa. Clique em "Nova Aba" para começar.
+              </div>
             )}
           </TabsContent>
-        ))}
-      </Tabs>
+        </Tabs>
+      </TooltipProvider>
     </div>
   );
 };

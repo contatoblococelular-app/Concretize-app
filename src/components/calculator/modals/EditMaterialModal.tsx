@@ -1,18 +1,23 @@
-import React, { useRef } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Material, MaterialPayload } from "@/types/materials";
-import MaterialForm from "@/components/calculator/forms/MaterialForm";
-import { toast } from "sonner";
+import React, { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import MaterialForm from "@/components/calculator/forms/MaterialForm"; // Importação padrão corrigida
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
-import { useMaterialActions } from "@/hooks/useMaterialActions";
-import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 interface EditMaterialModalProps {
   isOpen: boolean;
   onClose: () => void;
   materialToEdit: Material | null;
-  onSave: (materialPayload: MaterialPayload) => Promise<void>;
+  onSave: (material: CustomMaterial) => Promise<void>;
   availableFunctions: string[];
 }
 
@@ -23,61 +28,72 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
   onSave,
   availableFunctions,
 }) => {
-  const calculatorState = useCalculatorState();
-  const materialActions = useMaterialActions(calculatorState);
-  const { userId } = calculatorState;
-  const formRef = useRef<HTMLFormElement>(null);
-  const formId = materialToEdit ? `edit-material-form-${materialToEdit.id}` : "new-material-form-edit-modal";
+  const { userId } = useCalculatorState();
+  const [editedMaterial, setEditedMaterial] = useState<CustomMaterial | null>(null);
 
-  const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    try {
-      await onSave(materialPayload);
-      // onClose() will be called by onSave's success path
-    } catch (error: any) {
-      console.error("[EditMaterialModal] Error saving material:", error.message);
-      toast.error("Erro ao salvar material: " + error.message);
+  useEffect(() => {
+    if (isOpen && materialToEdit) {
+      // Certifique-se de que materialToEdit é do tipo CustomMaterial para o estado
+      setEditedMaterial({
+        ...materialToEdit,
+        user_id: materialToEdit.user_id || userId || '', // Garante user_id
+        description: materialToEdit.description || null, // Descrição pode ser nula
+        functionDescriptions: materialToEdit.functionDescriptions || [],
+        purchaseLinks: materialToEdit.purchaseLinks || [],
+        isDefault: materialToEdit.isDefault || false,
+        is_deleted: materialToEdit.is_deleted || false,
+        created_at: materialToEdit.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    } else {
+      setEditedMaterial(null);
+    }
+  }, [isOpen, materialToEdit, userId]);
+
+  const handleFormChange = (updatedFields: Partial<CustomMaterial>) => {
+    if (editedMaterial) {
+      setEditedMaterial(prev => (prev ? { ...prev, ...updatedFields } : null));
     }
   };
 
-  const handleSoftDelete = async () => {
-    if (!materialToEdit) return;
-    await materialActions.softDeleteAndRemoveActiveItem(materialToEdit);
+  const handleSubmit = async () => {
+    if (!editedMaterial) {
+      toast.error("Nenhum material para salvar.");
+      return;
+    }
+    if (!editedMaterial.name.trim()) {
+      toast.error("O nome do material é obrigatório.");
+      return;
+    }
+    if (!userId) {
+      toast.error("Usuário não autenticado. Por favor, faça login.");
+      return;
+    }
+
+    // O onSave espera um CustomMaterial, então passamos o editedMaterial diretamente
+    await onSave(editedMaterial);
     onClose();
   };
+
+  if (!isOpen || !editedMaterial) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{materialToEdit ? "Editar Material" : "Adicionar Novo Material"}</DialogTitle>
+          <DialogTitle>Editar Material</DialogTitle>
           <DialogDescription>
-            {materialToEdit ? "Faça alterações no material existente aqui." : "Adicione um novo material à sua biblioteca."}
+            Faça alterações no seu material personalizado aqui. Clique em salvar quando terminar.
           </DialogDescription>
         </DialogHeader>
         <MaterialForm
-          ref={formRef}
-          initialMaterial={materialToEdit}
-          onSubmit={handleFormSubmit}
-          onCancel={onClose}
-          isNewMaterial={!materialToEdit}
+          material={editedMaterial}
+          onFormChange={handleFormChange}
           availableFunctions={availableFunctions}
-          formId={formId}
-          userId={userId}
         />
-        <DialogFooter className="flex flex-col sm:flex-row sm:justify-between gap-2 mt-4">
-          {materialToEdit && !materialToEdit.isDefault && (
-            <Button
-              variant="destructive"
-              onClick={handleSoftDelete}
-              className="flex items-center gap-2"
-            >
-              <Trash2 className="h-4 w-4" /> Desativar Material
-            </Button>
-          )}
-          <div className="flex gap-2 justify-end w-full sm:w-auto">
-            <Button variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" form={formId}>Salvar Alterações</Button>
-          </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button onClick={handleSubmit}>Salvar Alterações</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

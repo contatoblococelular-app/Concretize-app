@@ -2,13 +2,14 @@ import { useCallback } from "react";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useTraceData } from "../data/useTraceData"; // Importar useTraceData
 
 export const useDeleteTrace = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
-    deleteTraceFromSupabase,
-    fetchUserData,
   } = calculatorState;
+
+  const { deleteTraceFromSupabase, fetchSavedTraces } = useTraceData(userId); // Usar useTraceData
 
   const deleteSavedTrace = useCallback(async (idToDelete: string) => {
     if (!userId) {
@@ -17,13 +18,13 @@ export const useDeleteTrace = (calculatorState: ReturnType<typeof useCalculatorS
     }
     try {
       await deleteTraceFromSupabase(idToDelete);
-      await fetchUserData();
+      await fetchSavedTraces(); // Atualiza a lista de traços salvos
       toast.success("Traço excluído com sucesso!");
     } catch (error: any) {
       console.error("Error deleting saved trace:", error.message);
       toast.error("Erro ao deletar traço.");
     }
-  }, [userId, deleteTraceFromSupabase, fetchUserData]);
+  }, [userId, deleteTraceFromSupabase, fetchSavedTraces]);
 
   const clearAllSavedTraces = useCallback(async () => {
     if (!userId) {
@@ -40,14 +41,14 @@ export const useDeleteTrace = (calculatorState: ReturnType<typeof useCalculatorS
         if (error) {
           throw error;
         }
-        await fetchUserData();
+        await fetchSavedTraces(); // Atualiza a lista de traços salvos
         toast.success("Todos os traços salvos foram excluídos.");
       } catch (error: any) {
         console.error("Erro ao excluir todos os traços:", error.message);
         toast.error("Erro ao excluir todos os traços.");
       }
     }
-  }, [userId, fetchUserData]);
+  }, [userId, fetchSavedTraces]);
 
   return {
     deleteSavedTrace,

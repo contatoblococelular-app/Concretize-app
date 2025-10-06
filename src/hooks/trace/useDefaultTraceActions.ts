@@ -3,6 +3,7 @@ import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { MaterialPayload, SavedTrace, CustomMaterial } from "@/types/materials";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useTraceData } from "../data/useTraceData"; // Importar useTraceData
 
 export const useDefaultTraceActions = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
@@ -10,8 +11,9 @@ export const useDefaultTraceActions = (calculatorState: ReturnType<typeof useCal
     basicMaterials,
     aggregates,
     additives,
-    fetchUserData,
   } = calculatorState;
+
+  const { fetchSavedTraces } = useTraceData(userId); // Usar useTraceData
 
   const setTraceAsDefault = useCallback(async (trace: SavedTrace) => {
     if (!userId) {
@@ -36,7 +38,7 @@ export const useDefaultTraceActions = (calculatorState: ReturnType<typeof useCal
       isDefault: false, // Custom materials are not default in the global library sense
       is_deleted: false,
       updated_at: new Date().toISOString(),
-      created_at: (material as CustomMaterial).created_at || new Date().toISOString(),
+      created_at: material.created_at || new Date().toISOString(), // Usar o created_at existente ou gerar um novo
       functionDescriptions: material.functionDescriptions || [],
       purchaseLinks: material.purchaseLinks || [],
     }));
@@ -45,13 +47,13 @@ export const useDefaultTraceActions = (calculatorState: ReturnType<typeof useCal
       await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id, user_id' });
       toast.dismiss(loadingToast);
       toast.success("Suas quantidades padrão foram atualizadas com sucesso!");
-      await fetchUserData();
+      await fetchSavedTraces(); // Atualiza a lista de traços salvos
     } catch (error: any) {
       toast.dismiss(loadingToast);
       console.error("Erro ao definir traço como padrão:", error.message);
       toast.error("Falha ao atualizar os padrões.");
     }
-  }, [userId, fetchUserData]);
+  }, [userId, fetchSavedTraces]);
 
   const saveCurrentTraceAsDefault = useCallback(async () => {
     if (!userId) {
@@ -75,7 +77,7 @@ export const useDefaultTraceActions = (calculatorState: ReturnType<typeof useCal
       isDefault: false, // Custom materials are not default in the global library sense
       is_deleted: false,
       updated_at: new Date().toISOString(),
-      created_at: (material as CustomMaterial).created_at || new Date().toISOString(),
+      created_at: material.created_at || new Date().toISOString(), // Usar o created_at existente ou gerar um novo
       functionDescriptions: material.functionDescriptions || [],
       purchaseLinks: material.purchaseLinks || [],
     }));
@@ -84,13 +86,13 @@ export const useDefaultTraceActions = (calculatorState: ReturnType<typeof useCal
       await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id, user_id' });
       toast.dismiss(loadingToast);
       toast.success("Seu traço padrão foi salvo com sucesso!");
-      await fetchUserData();
+      await fetchSavedTraces(); // Atualiza a lista de traços salvos
     } catch (error: any) {
       toast.dismiss(loadingToast);
       console.error("Erro ao salvar traço padrão:", error.message);
       toast.error("Falha ao salvar o traço padrão.");
     }
-  }, [userId, basicMaterials, aggregates, additives, fetchUserData]);
+  }, [userId, basicMaterials, aggregates, additives, fetchSavedTraces]);
 
   return {
     setTraceAsDefault,

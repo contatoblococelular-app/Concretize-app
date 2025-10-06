@@ -4,27 +4,29 @@ import { toast } from "sonner";
 
 export const useFormActions = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
+    setProjectId, // Adicionado
     setProjectName,
     setProjectDate,
     setFormSize,
     setObservations,
-    setActiveBasicMaterials, // Corrigido para setActiveBasicMaterials
-    setActiveAggregates,     // Corrigido para setActiveAggregates
-    setActiveAdditives,      // Corrigido para setActiveAdditives
+    setActiveBasicMaterials,
+    setActiveAggregates,
+    setActiveAdditives,
   } = calculatorState;
 
   const resetForm = useCallback(() => {
     console.log("[useFormActions] 🔄 Resetting form...");
+    setProjectId(null); // Resetar o ID do projeto
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
     setObservations("");
-    setActiveBasicMaterials([]); // Corrigido
-    setActiveAggregates([]);     // Corrigido
-    setActiveAdditives([]);      // Corrigido
+    setActiveBasicMaterials([]);
+    setActiveAggregates([]);
+    setActiveAdditives([]);
     toast.info("Formulário resetado.");
     console.log("[useFormActions] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
+  }, [setProjectId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   return {
     resetForm,

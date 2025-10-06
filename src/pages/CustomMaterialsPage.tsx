@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload, Download } from "lucide-react"; // Importar Download
+import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload, Download, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,20 +14,20 @@ import { Material, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 
-const CustomMaterialsPage: React.FC = () => {
+const ProjectPage: React.FC = () => {
   const calculatorState = useCalculatorState();
   const materialModals = useMaterialModals(calculatorState);
   const materialActions = useMaterialActions(calculatorState);
 
-  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState; // Adicionar exportMaterialsToCsv
+  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState;
   const { openEditMaterialModal, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen, newMaterialInitialType, handleAddNewMaterial, isEditMaterialModalOpen, setIsEditMaterialModalOpen, editingMaterial, saveEditedMaterialHandler } = materialModals;
   const { softDeleteAndRemoveActiveItem } = materialActions;
 
   const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null); // Ref para o input de arquivo
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeCustomMaterials = useMemo(() => {
     return allUserCustomMaterials.filter(m => !m.is_deleted);
@@ -60,7 +60,7 @@ const CustomMaterialsPage: React.FC = () => {
     }
   };
 
-  // CSV content provided by the user
+  // CSV content provided by the user (kept for initial import logic if needed)
   const userProvidedCsvContent = `Nome do Material,Descrição,Quantidade Traço,Unidade Traço,Quantidade Base,Unidade Base,Preço Total,Funções,Link de Compra 1,Link de Compra 2,Tipo,É Padrão,Está Deletado
 Espuma (Agente),Agente espumante para criar a estrutura celular do concreto. Dosagem: 40ml para meio litro de água.,40,kg,1,L,"15,00",Agente Espumante,,,Aditivos,Sim,Não
 Silicato de Sódio (Vidro Líquido),Impermeabilizante que retarda a pega e aumenta a resistência final. Torna o material mais forte.,1,mL,5,L,"49,76","Impermeabilizante, Retardante, Melhorador de Resistência",https://www.mercadolivre.com.br/silicato-de-sodio-alcalino-vidro-liquido-frasco-5-litro/p/MLB51905091,,Aditivos,Sim,Não
@@ -135,7 +135,7 @@ Nitrato de calcio,,,g,,,"28,9",,https://www.mercadolivre.com.br/nitrato-de-calci
 Sorbitol,,,ml,,,,,,,,,
 Ácido Esteárico,,,g,,,,,,,,,`;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (userId && !dataLoading && allUserCustomMaterials.length === 0) {
       // Only import if user is logged in, data is not loading, and there are no custom materials yet.
       // This prevents re-importing on every page load if materials are already there.
@@ -159,8 +159,8 @@ Sorbitol,,,ml,,,,,,,,,
         <header className="mb-8 flex flex-col sm:flex-row items-center justify-center">
           <Settings className="h-20 w-20 text-primary mr-0 sm:mr-5 mb-4 sm:mb-0" />
           <div className="text-center">
-            <h1 className="text-3xl font-bold text-primary">Meus Materiais Personalizados</h1>
-            <p className="text-muted-foreground">Gerencie seus materiais, adicione novos e edite os existentes.</p>
+            <h1 className="text-3xl font-bold text-primary">Gerenciamento de Materiais</h1>
+            <p className="text-muted-foreground">Gerencie seus materiais personalizados, adicione novos e edite os existentes.</p>
           </div>
         </header>
 
@@ -184,7 +184,7 @@ Sorbitol,,,ml,,,,,,,,,
               <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-4 w-4 mr-2" /> Importar CSV
               </Button>
-              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}> {/* Novo botão de exportar */}
+              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}>
                 <Download className="h-4 w-4 mr-2" /> Exportar CSV
               </Button>
             </div>
@@ -215,14 +215,16 @@ Sorbitol,,,ml,,,,,,,,,
                       <TableRow key={material.id}>
                         <TableCell className="font-medium">
                           {material.description ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span>{material.name}</span>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-xs p-2 text-sm">
-                                {material.description}
-                              </TooltipContent>
-                            </Tooltip>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span>{material.name}</span>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs p-2 text-sm">
+                                  {material.description}
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           ) : (
                             <span>{material.name}</span>
                           )}
@@ -251,30 +253,32 @@ Sorbitol,,,ml,,,,,,,,,
                         </TableCell>
                         <TableCell className="text-center">
                           {(material.purchaseLinks && material.purchaseLinks.length > 0) ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                  <ExternalLink className="h-4 w-4 text-blue-600" />
-                                  <span className="sr-only">Ver Links de Compra</span>
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent className="w-64 p-2">
-                                <div className="flex flex-col gap-1">
-                                  <p className="text-sm font-semibold mb-1">Links de Compra:</p>
-                                  {(material.purchaseLinks || []).map((link, index) => (
-                                    <a
-                                      key={index}
-                                      href={link}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-blue-600 hover:underline text-xs truncate"
-                                    >
-                                      {link}
-                                    </a>
-                                  ))}
-                                </div>
-                              </TooltipContent>
-                            </Tooltip>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <ExternalLink className="h-4 w-4 text-blue-600" />
+                                    <span className="sr-only">Ver Links de Compra</span>
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="w-64 p-2">
+                                  <div className="flex flex-col gap-1">
+                                    <p className="text-sm font-semibold mb-1">Links de Compra:</p>
+                                    {(material.purchaseLinks || []).map((link, index) => (
+                                      <a
+                                        key={index}
+                                        href={link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:underline text-xs truncate"
+                                      >
+                                        {link}
+                                      </a>
+                                    ))}
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           ) : (
                             <span className="text-muted-foreground">-</span>
                           )}
@@ -325,4 +329,4 @@ Sorbitol,,,ml,,,,,,,,,
   );
 };
 
-export default CustomMaterialsPage;
+export default ProjectPage;
