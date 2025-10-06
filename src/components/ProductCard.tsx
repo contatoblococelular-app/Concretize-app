@@ -11,13 +11,13 @@ interface Product {
   imageUrl: string;
   isNew?: boolean;
   isBestSeller?: boolean;
-  isFree?: boolean;
+  isFree?: boolean; // Adicionado para indicar produtos gratuitos
 }
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart?: (product: Product) => void;
-  onNavigate?: () => void;
+  onAddToCart?: (product: Product) => void; // Tornar opcional
+  onNavigate?: () => void; // Nova prop para navegação
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, onNavigate }) => {

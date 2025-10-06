@@ -5,10 +5,10 @@ import { Material } from "@/types/materials";
 // O usuário deve ajustar este valor na calculadora conforme a necessidade.
 // As instruções de dosagem detalhadas foram mantidas na descrição.
 
-export const defaultBasicMaterials: Material[] = [
+export const allDefaultMaterials: Material[] = [
+  // --- MATERIAIS BÁSICOS ---
   {
     id: 'cimento-cpii',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Cimento CPII',
     traceQuantity: 50,
     traceUnit: 'kg',
@@ -18,7 +18,6 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Recomendado para início. Usar CPV para fins estruturais e CPII para vedação.',
     functionDescriptions: ['Aglomerante', 'Ag. Exotérmico'],
@@ -26,7 +25,6 @@ export const defaultBasicMaterials: Material[] = [
   },
   {
     id: 'cimento-cpv',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Cimento CPV',
     traceQuantity: 50,
     traceUnit: 'kg',
@@ -36,7 +34,6 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Cimento de alta resistência inicial, ideal para concreto estrutural e obras que exigem desforma rápida.',
     functionDescriptions: ['Aglomerante', 'Resistência Estrutural', 'Acelerador de Pega'],
@@ -44,7 +41,6 @@ export const defaultBasicMaterials: Material[] = [
   },
   {
     id: 'cimento-cpiii',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Cimento CPIII',
     traceQuantity: 50,
     traceUnit: 'kg',
@@ -54,7 +50,6 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Cimento de baixo calor de hidratação, indicado para grandes volumes de concreto e ambientes agressivos.',
     functionDescriptions: ['Aglomerante', 'Retardante'],
@@ -62,7 +57,6 @@ export const defaultBasicMaterials: Material[] = [
   },
   {
     id: 'areia-fina',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Areia Fina Peneirada',
     traceQuantity: 15,
     traceUnit: 'kg',
@@ -72,7 +66,6 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Sempre peneire e seque a areia antes do uso para garantir a qualidade.',
     functionDescriptions: ['Agregado Miúdo'],
@@ -80,7 +73,6 @@ export const defaultBasicMaterials: Material[] = [
   },
   {
     id: 'cal-virgem',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Cal Virgem',
     traceQuantity: 5,
     traceUnit: 'kg',
@@ -90,7 +82,6 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Responsável por gerar calor (reação exotérmica). Deve ser "queimada" (hidratada) antes do uso.',
     functionDescriptions: ['Ag. Exotérmico', 'Plasticidade'],
@@ -98,7 +89,6 @@ export const defaultBasicMaterials: Material[] = [
   },
   {
     id: 'gesso',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Gesso',
     traceQuantity: 10,
     traceUnit: 'kg',
@@ -108,7 +98,6 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Atua como regulador de pega e contribui para a reação exotérmica.',
     functionDescriptions: ['Regulador de Pega', 'Ag. Exotérmico'],
@@ -116,7 +105,6 @@ export const defaultBasicMaterials: Material[] = [
   },
   {
     id: 'filito',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Filito',
     traceQuantity: 2.5,
     traceUnit: 'kg',
@@ -126,18 +114,15 @@ export const defaultBasicMaterials: Material[] = [
     calculatedCost: 0,
     type: 'materiaisBasicos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Aumenta a resistência a fissuras e pode diminuir a necessidade de cimento. Usar de 5% a 10% do volume de cimento.',
     functionDescriptions: ['Pozolânico', 'Controle de Fissuras'],
     purchaseLinks: []
   },
-];
 
-export const defaultAggregates: Material[] = [
+  // --- AGREGADOS ---
   {
     id: 'fibra-vidro',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Fibra de Vidro',
     traceQuantity: 50,
     traceUnit: 'g',
@@ -147,7 +132,6 @@ export const defaultAggregates: Material[] = [
     calculatedCost: 0,
     type: 'agregados',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Dosagem ideal: 1/800 para cada 50kg de produto (aprox. 62.5g). Mínimo de 100g por traço. Uma mão cheia tem aprox. 50-60g.',
     functionDescriptions: ['Controle de Fissuras', 'Resistência Estrutural'],
@@ -155,7 +139,6 @@ export const defaultAggregates: Material[] = [
   },
   {
     id: 'isopor-moido',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Isopor Moído (EPS)',
     traceQuantity: 6,
     traceUnit: 'L',
@@ -165,7 +148,6 @@ export const defaultAggregates: Material[] = [
     calculatedCost: 0,
     type: 'agregados',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Agregado leve para enchimento, leveza e isolamento térmico.',
     functionDescriptions: ['Agregado Leve', 'Isolamento Térmico'],
@@ -173,7 +155,6 @@ export const defaultAggregates: Material[] = [
   },
   {
     id: 'terra-vermelha',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Terra Vermelha Peneirada',
     traceQuantity: 12,
     traceUnit: 'L',
@@ -183,7 +164,6 @@ export const defaultAggregates: Material[] = [
     calculatedCost: 0,
     type: 'agregados',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00%',
     description: 'Agregado leve. Atenção: a terra não deve ser à base de saibro.',
     functionDescriptions: ['Agregado Leve'],
@@ -191,7 +171,6 @@ export const defaultAggregates: Material[] = [
   },
   {
     id: 'macrofibra-estrutural',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Macrofibra Estrutural',
     traceQuantity: 100,
     traceUnit: 'g',
@@ -201,7 +180,6 @@ export const defaultAggregates: Material[] = [
     calculatedCost: 0,
     type: 'agregados',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Macrofibras (geralmente de aço ou polímero) para reforço estrutural do concreto.',
     functionDescriptions: ['Resistência Estrutural'],
@@ -209,7 +187,6 @@ export const defaultAggregates: Material[] = [
   },
   {
     id: 'fibra-capim',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Fibra de Capim',
     traceQuantity: 50,
     traceUnit: 'g',
@@ -219,18 +196,15 @@ export const defaultAggregates: Material[] = [
     calculatedCost: 0,
     type: 'agregados',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Fibra orgânica que aumenta a resistência à tração e flexão. Dosagem: 1/800 para cada 50kg.',
     functionDescriptions: ['Agregado Leve', 'Controle de Fissuras'],
     purchaseLinks: []
   },
-];
 
-export const defaultAdditives: Material[] = [
+  // --- ADITIVOS ---
   {
     id: 'sulfato-aluminio',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Sulfato de Alumínio',
     traceQuantity: 50,
     traceUnit: 'g',
@@ -240,7 +214,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Aditivo utilizado como acelerador de pega em algumas aplicações de concreto.',
     functionDescriptions: ['Acelerador de Pega'],
@@ -248,7 +221,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'plv4000',
-    user_id: '', // Será preenchido pelo sistema
     name: 'PLV 4000 Alcalino Reforçado',
     traceQuantity: 1.5,
     traceUnit: 'g',
@@ -258,7 +230,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Para alta flexão, tração e durabilidade. Dosagem: 1 colher de café (1,5g) ou 0,2% do total da massa.',
     functionDescriptions: ['Flexibilidade'],
@@ -266,7 +237,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'plv2000',
-    user_id: '', // Será preenchido pelo sistema
     name: 'PLV 2000 Neutro',
     traceQuantity: 1.5,
     traceUnit: 'g',
@@ -276,7 +246,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Multiuso que promove o aumento de aderência. Dosagem: 1 colher de café (1,5g) ou 0,2% do total da massa.',
     functionDescriptions: ['Aderência', 'Flexibilidade'],
@@ -284,7 +253,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'formiato-calcio',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Formiato de Cálcio',
     traceQuantity: 1.5,
     traceUnit: 'g',
@@ -294,7 +262,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Acelerador de pega que aumenta a resistência inicial. Dosagem: 1 colher de café (1,5g) ou 0,2%.',
     functionDescriptions: ['Acelerador de Pega', 'Ag. Exotérmico'],
@@ -302,7 +269,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'hpmc-k60',
-    user_id: '', // Será preenchido pelo sistema
     name: 'HPMC - K60',
     traceQuantity: 1.5,
     traceUnit: 'g',
@@ -312,7 +278,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Éter de celulose (Hidroxietilcelulose) que aumenta a viscosidade, retém água e melhora o tempo de trabalho.',
     functionDescriptions: ['Espessamento', 'Retardante'],
@@ -320,7 +285,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'cloreto-calcio',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Cloreto de Cálcio',
     traceQuantity: 10,
     traceUnit: 'g',
@@ -330,7 +294,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Acelerador de pega mais barato que o Formiato de Cálcio. Dosagem: aprox. 2 colheres.',
     functionDescriptions: ['Acelerador de Pega', 'Ag. Exotérmico'],
@@ -338,7 +301,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'estereato-calcio',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Estearato de Cálcio',
     traceQuantity: 10,
     traceUnit: 'g',
@@ -348,7 +310,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Impermeabilizante que retarda a pega e diminui a resistência inicial. Dosagem: aprox. 2 colheres.',
     functionDescriptions: ['Impermeabilizante', 'Retardante'],
@@ -356,7 +317,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'caulim',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Caulim em Pó',
     traceQuantity: 10,
     traceUnit: 'g',
@@ -366,7 +326,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Silicato de alumínio hidratado. Veda os poros do concreto. Pode ser substituído por Filito. Dosagem: aprox. 2 colheres.',
     functionDescriptions: ['Espessamento', 'Pozolânico'],
@@ -374,7 +333,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'talco-industrial',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Talco Industrial (Dolomita)',
     traceQuantity: 10,
     traceUnit: 'g',
@@ -384,7 +342,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Usado como filler (material de preenchimento fino) para reduzir retração e fissuras. Dosagem: aprox. 2 colheres.',
     functionDescriptions: ['Filler', 'Redutor de Retração'],
@@ -392,7 +349,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'silicato-sodio',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Silicato de Sódio (Vidro Líquido)',
     traceQuantity: 1,
     traceUnit: 'ml',
@@ -402,7 +358,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 ml/kg',
     description: 'Impermeabilizante que retarda a pega e aumenta a resistência final. Torna o material mais forte.',
     functionDescriptions: ['Impermeabilizante', 'Retardante', 'Melhorador de Resistência'],
@@ -410,7 +365,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'acido-sulfonico',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Ácido Sulfônico',
     traceQuantity: 0.5,
     traceUnit: 'ml',
@@ -420,7 +374,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 ml/kg',
     description: 'Agente espumante (surfactante) que dá trabalhabilidade e retarda a pega. Base para detergente.',
     functionDescriptions: ['Agente Espumante', 'Retardante'],
@@ -428,7 +381,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'rebotermic',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Rebotermic',
     traceQuantity: 1.5,
     traceUnit: 'g',
@@ -438,7 +390,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Aditivo hidrofugante. Dosagem: 1 tampa (aprox. 1,5g) por 50kg de cimento.',
     functionDescriptions: ['Hidrofugante', 'Ag. Exotérmico'],
@@ -446,7 +397,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'sal-naftaleno',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Sal de Naftaleno',
     traceQuantity: 10,
     traceUnit: 'g',
@@ -456,7 +406,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Superplastificante e acelerador de pega, encontrado em cimentos CPV.',
     functionDescriptions: ['Acelerador de Pega', 'Superplastificante'],
@@ -464,7 +413,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'espuma-agente',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Espuma (Agente)',
     traceQuantity: 40,
     traceUnit: 'ml',
@@ -474,7 +422,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 ml/kg',
     description: 'Agente espumante para criar a estrutura celular do concreto. Dosagem: 40ml para meio litro de água.',
     functionDescriptions: ['Agente Espumante'],
@@ -482,7 +429,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'calcita-1000',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Calcita Malha 1000',
     traceQuantity: 100,
     traceUnit: 'g',
@@ -492,7 +438,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Impermeabilizante e filler. Dosagem: 40% do volume.',
     functionDescriptions: ['Impermeabilizante', 'Filler'],
@@ -500,7 +445,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'calcita-325',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Calcita 325',
     traceQuantity: 100,
     traceUnit: 'g',
@@ -510,7 +454,6 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 g/kg',
     description: 'Impermeabilizante e filler. Dosagem: 30% do volume.',
     functionDescriptions: ['Impermeabilizante', 'Filler'],
@@ -518,7 +461,6 @@ export const defaultAdditives: Material[] = [
   },
   {
     id: 'bianco',
-    user_id: '', // Será preenchido pelo sistema
     name: 'Bianco',
     traceQuantity: 50,
     traceUnit: 'ml',
@@ -528,17 +470,9 @@ export const defaultAdditives: Material[] = [
     calculatedCost: 0,
     type: 'aditivos',
     isDefault: true,
-    is_deleted: false,
     proportion: '0.00 ml/kg',
     description: 'Aditivo plastificante que melhora a aderência. Dosagem: 50ml por 25kg de cimento.',
     functionDescriptions: ['Plastificante', 'Aderência'],
     purchaseLinks: []
   },
-];
-
-// Array combinado para compatibilidade com o uso existente
-export const allDefaultMaterials: Material[] = [
-  ...defaultBasicMaterials,
-  ...defaultAggregates,
-  ...defaultAdditives,
 ];

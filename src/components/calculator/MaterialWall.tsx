@@ -1,39 +1,74 @@
 import React from "react";
-import { Material, CustomMaterial } from "@/types/materials";
+import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, XCircle, SquarePlus, X, Trash2 } from "lucide-react";
+import { PlusSquare, Pencil, XCircle, SquarePlus, X } from "lucide-react"; // Importar X para o botão Desmarcar Todos
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
+import { toast } from "sonner"; // Import toast
 
 interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onToggleMaterial: (material: Material) => void;
+  onDeleteCustomMaterial: (material: MaterialPayload) => void; // Updated signature
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
-  onDeselectAll: () => void;
-  onOpenDeletedMaterialsModal: () => void; // Nova prop
-  userId: string | undefined;
+  onDeselectAll: () => void; // Nova prop para desmarcar todos
+  userId: string | undefined; // Added userId prop
 }
 
 const MaterialWall: React.FC<MaterialWallProps> = ({
   allUserCustomMaterials,
   activeMaterialIds,
   onToggleMaterial,
+  onDeleteCustomMaterial,
   onOpenEditMaterialModal,
   onAddCustomMaterial,
-  onDeselectAll,
-  onOpenDeletedMaterialsModal, // Nova prop
-  userId,
+  onDeselectAll, // Receber a nova prop
+  userId, // Receive userId
 }) => {
-  // Simplify the material filtering. All active materials from allUserCustomMaterials are displayed.
-  const activeMaterialsToDisplay = React.useMemo(() => {
-    return allUserCustomMaterials.filter(m => !m.is_deleted);
+  // NEW LOG: Log the prop received by MaterialWall
+  console.log("[MaterialWall] Prop 'allUserCustomMaterials' received:", allUserCustomMaterials);
+
+  const { defaultMaterials, customMaterials } = React.useMemo(() => {
+    const materialsMap = new Map<string, Material>();
+    const deletedCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => m.is_deleted).map(m => m.id));
+    const activeCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => !m.is_deleted).map(m => m.id));
+
+    // Adiciona materiais padrão, mas apenas se não tiverem sido soft-deletados ou ativamente personalizados pelo usuário
+    allDefaultMaterials.forEach(material => {
+      if (!deletedCustomMaterialIds.has(material.id) && !activeCustomMaterialIds.has(material.id)) {
+        materialsMap.set(material.id, material);
+      }
+    });
+
+    // Adiciona materiais personalizados ativos (estes irão sobrescrever quaisquer padrões se os IDs colidirem, e são explicitamente não padrão)
+    allUserCustomMaterials
+      .filter(m => !m.is_deleted)
+      .forEach(customMaterial => {
+        materialsMap.set(customMaterial.id, { ...customMaterial, isDefault: false });
+      });
+
+    const allMaterials = Array.from(materialsMap.values());
+
+    const finalDefaultMaterials = allMaterials.filter(m => m.isDefault);
+    const finalCustomMaterials = allMaterials.filter(m => !m.isDefault);
+
+    console.log("[MaterialWall] allUserCustomMaterials (raw prop):", allUserCustomMaterials);
+    console.log("[MaterialWall] activeCustomMaterialIds:", Array.from(activeCustomMaterialIds));
+    console.log("[MaterialWall] deletedCustomMaterialIds:", Array.from(deletedCustomMaterialIds));
+    console.log("[MaterialWall] Computed defaultMaterials:", finalDefaultMaterials);
+    console.log("[MaterialWall] Computed customMaterials:", finalCustomMaterials);
+
+    return {
+      defaultMaterials: finalDefaultMaterials,
+      customMaterials: finalCustomMaterials,
+    };
   }, [allUserCustomMaterials]);
 
   const renderMaterialButton = (material: Material) => {
-    const isAddedToCalculator = activeMaterialIds?.has(material.id) || false;
+    const isAddedToCalculator = activeMaterialIds.has(material.id);
     return (
       <div key={material.id} className="relative group">
         <Button
@@ -58,6 +93,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
           >
             <Pencil className="h-3 w-3" />
           </Button>
+          {/* Botão de 'desativar' (soft delete) removido */}
         </div>
       </div>
     );
@@ -67,12 +103,9 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     <Card className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
       <CardHeader className="flex flex-col sm:flex-row items-center justify-between pb-3 gap-2">
         <CardTitle className="text-lg font-semibold text-primary text-center sm:text-left">Todos os Materiais Disponíveis</CardTitle>
-        <div className="flex gap-2 flex-wrap justify-center">
+        <div className="flex gap-2">
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={onDeselectAll}>
             <X className="h-3 w-3 mr-1" /> Desmarcar Todos
-          </Button>
-          <Button variant="outline" className="h-9 px-3 text-sm" onClick={onOpenDeletedMaterialsModal}>
-            <Trash2 className="h-4 w-4 mr-2" /> Lixeira ({allUserCustomMaterials.filter(m => m.is_deleted).length})
           </Button>
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
             <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo
@@ -80,11 +113,21 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
         </div>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
-        {activeMaterialsToDisplay.length > 0 ? (
-          activeMaterialsToDisplay.map(renderMaterialButton)
+        {/* Render Default Materials */}
+        {defaultMaterials.map(renderMaterialButton)}
+
+        {/* Separator and Custom Materials Section */}
+        <div className="col-span-full my-2 flex items-center">
+          <div className="flex-grow border-t border-border"></div>
+          <span className="mx-4 flex-shrink-0 text-sm font-semibold text-muted-foreground">Meus Materiais</span>
+          <div className="flex-grow border-t border-border"></div>
+        </div>
+
+        {customMaterials.length > 0 ? (
+          customMaterials.map(renderMaterialButton)
         ) : (
           <div className="col-span-full text-center py-4">
-            <p className="text-sm text-muted-foreground">Nenhum material ativo encontrado.</p>
+            <p className="text-sm text-muted-foreground">Nenhum material personalizado.</p>
             <p className="text-xs text-muted-foreground">Adicione um novo para vê-lo aqui.</p>
           </div>
         )}

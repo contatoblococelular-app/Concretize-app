@@ -1,12 +1,13 @@
 import React, { useEffect } from "react";
 import HeroSection from "@/components/sections/HeroSection";
 import FeaturesSection from "@/components/sections/FeaturesSection";
-import OurProductsSection from "@/components/sections/OurProductsSection"; // Importação atualizada
+import ProductsSection from "@/components/sections/ProductsSection";
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import CTASection from "@/components/sections/CTASection";
 import Footer from "@/components/layout/Footer";
 
 const Index = () => {
+  // Add animation on scroll effect
   useEffect(() => {
     const observerOptions = {
       root: null,
@@ -45,7 +46,7 @@ const Index = () => {
     <div className="min-h-screen bg-background text-foreground">
       <main>
         <HeroSection />
-        <OurProductsSection /> {/* Uso do componente atualizado */}
+        <ProductsSection /> {/* ProductsSection agora vem antes de FeaturesSection */}
         <FeaturesSection />
         <TestimonialsSection />
         <CTASection />

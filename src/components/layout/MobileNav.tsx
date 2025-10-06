@@ -3,13 +3,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { Menu, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NavigateFunction } from "react-router-dom";
+import { NavigateFunction } from "react-router-dom"; // Importando NavigateFunction
 
 interface MobileNavProps {
   cartCount: number;
   toggleCart: () => void;
   smoothScroll: (id: string) => void;
-  navigate: NavigateFunction;
+  navigate: NavigateFunction; // Adicionando a prop navigate
 }
 
 const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScroll, navigate }) => {
@@ -17,11 +17,11 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
 
   const handleLinkClick = (id: string) => {
     if (id === "home") {
-      navigate("/");
+      navigate("/"); // Navega para a página principal
     } else {
       smoothScroll(id);
     }
-    setIsOpen(false);
+    setIsOpen(false); // Fecha o sheet após clicar em um link
   };
 
   return (
@@ -88,7 +88,7 @@ const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScro
             Contato
           </a>
           <div className="relative mt-4 cursor-pointer text-xl text-muted-foreground transition-colors hover:text-primary flex items-center gap-2" onClick={() => { toggleCart(); setIsOpen(false); }}>
-            <div className="relative">
+            <div className="relative"> {/* Adicionado um div relativo para posicionar o badge */}
               <ShoppingCart className="h-6 w-6" />
               <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white">
                 {cartCount}

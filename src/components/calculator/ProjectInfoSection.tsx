@@ -4,8 +4,8 @@ import AppButton from "@/components/AppButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Redo, Save, Settings, Star } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea"; // Import Textarea
+import { Redo, Save, Settings, Star } from "lucide-react"; // Adicionado Star
 
 interface ProjectInfoSectionProps {
   projectName: string;
@@ -14,23 +14,23 @@ interface ProjectInfoSectionProps {
   setProjectDate: (date: string) => void;
   formSize: number;
   setFormSize: (size: number) => void;
-  observations: string;
-  setObservations: (obs: string) => void;
+  observations: string; // NEW: Added observations prop
+  setObservations: (obs: string) => void; // NEW: Added setObservations prop
   massaBaseTotal: number;
   resetForm: () => void;
   saveTrace: () => void;
-  onSaveAsDefault: () => void;
+  onSaveAsDefault: () => void; // Nova prop
 }
 
 const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
   projectName, setProjectName,
   projectDate, setProjectDate,
   formSize, setFormSize,
-  observations, setObservations,
+  observations, setObservations, // NEW: Destructure observations props
   massaBaseTotal,
   resetForm,
   saveTrace,
-  onSaveAsDefault,
+  onSaveAsDefault, // Nova prop
 }) => {
   return (
     <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
@@ -46,6 +46,7 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
           <AppButton onClick={saveTrace} className="flex items-center text-sm h-9">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
+          {/* Botão "Gerenciar Materiais" removido */}
         </div>
       </div>
 
@@ -87,7 +88,7 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
           <Label className="block text-sm font-medium text-foreground mb-1">Massa Base Total</Label>
           <Input type="text" value={`${massaBaseTotal.toFixed(2)} kg`} readOnly className="w-full bg-muted cursor-not-allowed text-foreground" />
         </div>
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4"> {/* Span full width on large screens */}
           <Label htmlFor="observacoes" className="block text-sm font-medium text-foreground mb-1">Observações</Label>
           <Textarea
             id="observacoes"
