@@ -4,7 +4,7 @@ import { Material } from "@/types/materials";
 import { toast } from "sonner";
 
 export const useMaterialActions = (calculatorState: ReturnType<typeof useCalculatorState>) => {
-  const { setAllUserCustomMaterials, userId } = calculatorState;
+  const { setAllUserCustomMaterials, userId, deleteCustomMaterialFromSupabase } = calculatorState;
 
   const softDeleteAndRemoveActiveItem = async (material: Material) => {
     if (!userId) {
@@ -66,8 +66,30 @@ export const useMaterialActions = (calculatorState: ReturnType<typeof useCalcula
     }
   };
 
+  const permanentlyDeleteItem = async (material: Material) => {
+    if (!userId) {
+      toast.error("Erro: Usuário não autenticado. Por favor, faça login novamente.");
+      return;
+    }
+
+    if (!window.confirm(`Tem certeza que deseja EXCLUIR PERMANENTEMENTE o material "${material.name}"? Esta ação é irreversível.`)) {
+      return;
+    }
+
+    try {
+      await deleteCustomMaterialFromSupabase(material.id);
+
+      setAllUserCustomMaterials(prev => prev.filter(m => m.id !== material.id));
+      toast.success("Material excluído permanentemente!");
+    } catch (err: any) {
+      console.error("Erro inesperado ao excluir permanentemente material:", err);
+      toast.error(`Ocorreu um erro inesperado ao excluir o material: ${err.message || 'Erro desconhecido'}`);
+    }
+  };
+
   return {
     softDeleteAndRemoveActiveItem,
     restoreMaterial,
+    permanentlyDeleteItem,
   };
 };
