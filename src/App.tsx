@@ -12,7 +12,7 @@ import Login from "./pages/Login";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CalculatorProvider } from "./contexts/CalculatorContext";
 import CustomMaterialsPage from "./pages/CustomMaterialsPage";
-import CalculatorPageII from "./pages/CalculatorPageII"; // Importando a nova página
+import CalculatorPageII from "./pages/CalculatorPageII";
 import React from "react";
 
 const queryClient = new QueryClient();
@@ -49,7 +49,7 @@ const AppContent = () => {
   } = useCart();
 
   return (
-    <BrowserRouter>
+    <> {/* Fragmento React para envolver os elementos */}
       <HeaderComponent cartCount={cartCount} toggleCart={toggleCart} />
       <main className="pt-[80px]">
         <Routes>
@@ -72,7 +72,7 @@ const AppContent = () => {
             }
           />
           <Route
-            path="/calculator-ii" {/* Nova rota para a Calculadora II */}
+            path="/calculator-ii"
             element={
               <ProtectedRoute>
                 <CalculatorPageII />
@@ -92,7 +92,7 @@ const AppContent = () => {
         clearCart={clearCart}
         checkout={checkout}
       />
-    </BrowserRouter>
+    </>
   );
 };
 
@@ -103,7 +103,9 @@ const App = () => {
         <Sonner />
         <AuthProvider>
           <CalculatorProvider>
-            <AppContent />
+            <BrowserRouter> {/* BrowserRouter agora envolve AppContent */}
+              <AppContent />
+            </BrowserRouter>
           </CalculatorProvider>
         </AuthProvider>
       </TooltipProvider>
