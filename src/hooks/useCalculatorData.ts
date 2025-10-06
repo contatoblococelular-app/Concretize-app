@@ -307,6 +307,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
 
     let snakeCaseMaterial = toSnakeCaseKeys(cleanedMaterial);
 
+    let query;
     if (isUpdating) {
       snakeCaseMaterial.id = material.id;
       query = supabase.from('custom_materials').upsert(snakeCaseMaterial, { onConflict: 'id' });
@@ -331,61 +332,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
       console.warn("[saveCustomMaterialToSupabase] No data returned or no rows affected by save operation. This might indicate an issue with the ID or data. Payload:", JSON.stringify(snakeCaseMaterial, null, 2));
       toast.error("Falha ao salvar material: Nenhuma alteração aplicada ou ID inválido.");
       throw new Error("No rows affected by save operation or invalid ID.");
-    }
-  }, [userId]);
-
-  const batchUpsertCustomMaterialsToSupabase = useCallback(async (materials: MaterialPayload[]) => {
-    if (!userId || materials.length === 0) return;
-
-    const materialsToUpsert = materials.map(material => {
-      if (material === null || material === undefined) {
-        console.warn("[batchUpsertCustomMaterialsToSupabase] Skipping null/undefined material in batch upsert.");
-        return null;
-      }
-
-      const materialWithUserId: MaterialPayload = {
-        ...material, // Usar o materialPayload diretamente, já deve ter user_id
-        user_id: userId, // Garantir que o user_id seja o do usuário logado
-        created_at: material.created_at || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      
-      let transformedMaterial: Record<string, any> = {};
-      try {
-        transformedMaterial = toSnakeCaseKeys(materialWithUserId);
-      } catch (e: any) {
-        console.error("[batchUpsertCustomMaterialsToSupabase] Error during toSnakeCaseKeys transformation:", e.message || e, "for material:", materialWithUserId);
-        toast.error("Erro interno ao processar material para importação.");
-        return null;
-      }
-      
-      if (transformedMaterial === null || typeof transformedMaterial !== 'object' || Array.isArray(transformedMaterial)) {
-        console.error("[batchUpsertCustomMaterialsToSupabase] CRITICAL ERROR: toSnakeCaseKeys returned non-object or null:", transformedMaterial, "for material:", materialWithUserId);
-        return null;
-      }
-
-      if (!material.id || !isUUID(material.id)) { 
-        delete transformedMaterial.id;
-      } else {
-        transformedMaterial.id = material.id;
-      }
-
-      return transformedMaterial;
-    }).filter(m => m !== null);
-
-    if (materialsToUpsert.length === 0) {
-      console.warn("[batchUpsertCustomMaterialsToSupabase] No valid materials to upsert after cleaning and transformation.");
-      return;
-    }
-
-    console.log("[batchUpsertCustomMaterialsToSupabase] Materials before upsert (final filtered list):", JSON.stringify(materialsToUpsert, null, 2));
-    const { data, error } = await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id' }).select();
-    if (error) {
-      toast.error("Erro ao salvar materiais personalizados em lote.");
-      console.error("[batchUpsertCustomMaterialsToSupabase] Supabase batch upsert custom materials error:", error.message, error.details, error.hint, "Payload:", materialsToUpsert);
-      throw new Error(error.message);
-    } else {
-      console.log("[batchUpsertCustomMaterialsToSupabase] Materials batch saved successfully (Supabase response):", data);
     }
   }, [userId]);
 
