@@ -399,6 +399,53 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     }
   }, [userId, batchUpsertCustomMaterialsToSupabase, fetchUserData]);
 
+  const exportMaterialsToCsv = useCallback(() => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para exportar materiais.");
+      return;
+    }
+
+    if (allUserCustomMaterials.length === 0) {
+      toast.info("Não há materiais personalizados para exportar.");
+      return;
+    }
+
+    const dataToExport = allUserCustomMaterials
+      .filter(m => !m.is_deleted) // Exportar apenas materiais ativos
+      .map(material => ({
+        'Nome do Material': material.name,
+        'Descrição': material.description || '',
+        'Quantidade Traço': material.traceQuantity,
+        'Unidade Traço': material.traceUnit,
+        'Quantidade Base': material.baseQuantity,
+        'Unidade Base': material.baseUnit,
+        'Preço Total': material.fullPrice.toFixed(2).replace('.', ','), // Formatar para moeda brasileira
+        'Funções': (material.functionDescriptions || []).join(', '),
+        'Link de Compra 1': (material.purchaseLinks && material.purchaseLinks.length > 0) ? material.purchaseLinks[0] : '',
+        'Link de Compra 2': (material.purchaseLinks && material.purchaseLinks.length > 1) ? material.purchaseLinks[1] : '',
+        'Tipo': material.type === 'materiaisBasicos' ? 'Materiais Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos',
+        'É Padrão': material.isDefault ? 'Sim' : 'Não',
+        'Está Deletado': material.is_deleted ? 'Sim' : 'Não',
+      }));
+
+    const csv = Papa.unparse(dataToExport, {
+      quotes: true,
+      delimiter: ';', // Usar ponto e vírgula como delimitador para compatibilidade com Excel em PT-BR
+      header: true,
+      encoding: 'utf8',
+    });
+
+    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: 'text/csv;charset=utf-8;' }); // Adicionar BOM para UTF-8
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'meus_materiais_personalizados.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast.success("Materiais exportados com sucesso para CSV!");
+  }, [userId, allUserCustomMaterials]);
+
   return {
     userId,
     allUserCustomMaterials,
@@ -415,6 +462,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    importMaterialsFromCsv, // Expor a nova função
+    importMaterialsFromCsv,
+    exportMaterialsToCsv, // Expor a nova função
   };
 };

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload } from "lucide-react";
+import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload, Download } from "lucide-react"; // Importar Download
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,7 +22,7 @@ const CustomMaterialsPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState);
   const materialActions = useMaterialActions(calculatorState);
 
-  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv } = calculatorState;
+  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState; // Adicionar exportMaterialsToCsv
   const { openEditMaterialModal, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen, newMaterialInitialType, handleAddNewMaterial, isEditMaterialModalOpen, setIsEditMaterialModalOpen, editingMaterial, saveEditedMaterialHandler } = materialModals;
   const { softDeleteAndRemoveActiveItem } = materialActions;
 
@@ -98,6 +98,9 @@ const CustomMaterialsPage: React.FC = () => {
               />
               <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-4 w-4 mr-2" /> Importar CSV
+              </Button>
+              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}> {/* Novo botão de exportar */}
+                <Download className="h-4 w-4 mr-2" /> Exportar CSV
               </Button>
             </div>
           </CardHeader>
