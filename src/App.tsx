@@ -7,7 +7,8 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { CalculatorProvider } from "./contexts/CalculatorContext";
 import { Toaster } from "sonner";
 import PrivateRoute from "./components/PrivateRoute";
-import Library from "./pages/Library"; // Importar a nova página da Biblioteca
+import Library from "./pages/Library";
+import ProjectPage from "./pages/ProjectPage"; // Importar a página de Gerenciamento de Projeto
 
 function App() {
   return (
@@ -27,10 +28,18 @@ function App() {
               }
             />
             <Route
-              path="/library" // Nova rota para a Biblioteca
+              path="/library"
               element={
                 <PrivateRoute>
                   <Library />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/calculator-ii" // Nova rota para Gerenciamento de Projeto
+              element={
+                <PrivateRoute>
+                  <ProjectPage />
                 </PrivateRoute>
               }
             />
