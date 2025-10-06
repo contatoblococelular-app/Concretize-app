@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,19 +14,20 @@ import { Material, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"; // Importar Tooltip
-import FunctionLegend from "@/components/calculator/FunctionLegend"; // Importar FunctionLegend
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import FunctionLegend from "@/components/calculator/FunctionLegend";
 
 const CustomMaterialsPage: React.FC = () => {
   const calculatorState = useCalculatorState();
   const materialModals = useMaterialModals(calculatorState);
   const materialActions = useMaterialActions(calculatorState);
 
-  const { allUserCustomMaterials, availableFunctions, userId, dataLoading } = calculatorState;
+  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv } = calculatorState;
   const { openEditMaterialModal, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen, newMaterialInitialType, handleAddNewMaterial, isEditMaterialModalOpen, setIsEditMaterialModalOpen, editingMaterial, saveEditedMaterialHandler } = materialModals;
   const { softDeleteAndRemoveActiveItem } = materialActions;
 
   const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null); // Ref para o input de arquivo
 
   const activeCustomMaterials = useMemo(() => {
     return allUserCustomMaterials.filter(m => !m.is_deleted);
@@ -41,6 +42,22 @@ const CustomMaterialsPage: React.FC = () => {
       toast.info("Materiais padrão do sistema não podem ser excluídos, apenas desativados.");
     }
     await softDeleteAndRemoveActiveItem(material);
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.type !== 'text/csv') {
+        toast.error("Por favor, selecione um arquivo CSV.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const csvContent = e.target?.result as string;
+        await importMaterialsFromCsv(csvContent);
+      };
+      reader.readAsText(file);
+    }
   };
 
   if (dataLoading) {
@@ -72,6 +89,16 @@ const CustomMaterialsPage: React.FC = () => {
               <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setIsDeletedMaterialsModalOpen(true)}>
                 <Trash2 className="h-4 w-4 mr-2" /> Lixeira ({allUserCustomMaterials.filter(m => m.is_deleted).length})
               </Button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".csv"
+                className="hidden"
+              />
+              <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="h-4 w-4 mr-2" /> Importar CSV
+              </Button>
             </div>
           </CardHeader>
           <CardContent className="pt-4">
@@ -86,12 +113,11 @@ const CustomMaterialsPage: React.FC = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="min-w-[150px]">Nome</TableHead>
-                      {/* Descrição removida, agora em tooltip no nome */}
                       <TableHead className="min-w-[100px]">Quant. Traço</TableHead>
                       <TableHead className="min-w-[100px]">Quant. Compra</TableHead>
                       <TableHead className="min-w-[100px]">Preço Total</TableHead>
                       <TableHead className="min-w-[100px]">Tipo</TableHead>
-                      <TableHead className="text-center min-w-[100px]">Funções</TableHead> {/* Largura ajustada e centralizado */}
+                      <TableHead className="text-center min-w-[100px]">Funções</TableHead>
                       <TableHead className="text-center min-w-[80px]">Links</TableHead>
                       <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                     </TableRow>
@@ -117,7 +143,7 @@ const CustomMaterialsPage: React.FC = () => {
                         <TableCell>{material.baseQuantity.toFixed(2)} {material.baseUnit}</TableCell>
                         <TableCell>R$ {material.fullPrice.toFixed(2).replace(".", ",")}</TableCell>
                         <TableCell>{material.type === 'materiaisBasicos' ? 'Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos'}</TableCell>
-                        <TableCell className="text-sm text-center"> {/* Centralizar ícones */}
+                        <TableCell className="text-sm text-center">
                           <div className="flex flex-wrap gap-1 justify-center">
                             {(material.functionDescriptions || []).length > 0 ? (
                               (material.functionDescriptions || []).map((func, index) => {
@@ -125,7 +151,7 @@ const CustomMaterialsPage: React.FC = () => {
                                 if (!functionData) return null;
                                 const IconComponent = functionData.icon;
                                 return (
-                                  <span key={index} title={func}> {/* Tooltip para o nome da função */}
+                                  <span key={index} title={func}>
                                     <IconComponent size={16} className={cn(functionData.colorClass)} />
                                   </span>
                                 );
@@ -184,7 +210,6 @@ const CustomMaterialsPage: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Legenda de Funções */}
         <FunctionLegend availableFunctions={availableFunctions} />
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
@@ -193,7 +218,6 @@ const CustomMaterialsPage: React.FC = () => {
         </footer>
       </div>
 
-      {/* Modals */}
       <AddMaterialModal
         modalState={{ ...materialModals, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen }}
         calculatorState={calculatorState}

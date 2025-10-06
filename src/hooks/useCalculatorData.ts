@@ -6,6 +6,8 @@ import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
+import Papa from 'papaparse'; // Importar PapaParse
+import { parseCsvMaterial } from "@/utils/csvParser"; // Importar o utilitário de parsing
 
 interface UseCalculatorDataProps {
   isLoadingTrace: boolean;
@@ -350,6 +352,53 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     }
   }, [userId]);
 
+  const importMaterialsFromCsv = useCallback(async (csvString: string) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para importar materiais.");
+      return;
+    }
+
+    const loadingToast = toast.loading("Importando materiais do CSV...");
+
+    try {
+      const { data, errors } = Papa.parse(csvString, {
+        header: true,
+        skipEmptyLines: true,
+        encoding: 'utf8', // Ensure correct encoding
+      });
+
+      if (errors.length > 0) {
+        console.error("[importMaterialsFromCsv] CSV parsing errors:", errors);
+        toast.error("Erro ao parsear o CSV. Verifique o formato.");
+        return;
+      }
+
+      const materialsToImport: MaterialPayload[] = [];
+      for (const row of data) {
+        const material = parseCsvMaterial(row, userId);
+        if (material) {
+          materialsToImport.push(material);
+        }
+      }
+
+      if (materialsToImport.length === 0) {
+        toast.dismiss(loadingToast);
+        toast.info("Nenhum material válido encontrado no CSV para importar.");
+        return;
+      }
+
+      await batchUpsertCustomMaterialsToSupabase(materialsToImport);
+      await fetchUserData(); // Refresh data after import
+      toast.dismiss(loadingToast);
+      toast.success(`${materialsToImport.length} materiais importados com sucesso!`);
+
+    } catch (error: any) {
+      toast.dismiss(loadingToast);
+      console.error("[importMaterialsFromCsv] Erro ao importar materiais do CSV:", error.message);
+      toast.error("Erro ao importar materiais do CSV.");
+    }
+  }, [userId, batchUpsertCustomMaterialsToSupabase, fetchUserData]);
+
   return {
     userId,
     allUserCustomMaterials,
@@ -366,5 +415,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
+    importMaterialsFromCsv, // Expor a nova função
   };
 };
