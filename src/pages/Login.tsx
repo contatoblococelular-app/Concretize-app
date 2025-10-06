@@ -18,11 +18,9 @@ const Login: React.FC = () => {
   const navigate = useNavigate();
   const { signIn, signUp, user } = useAuth();
 
-  React.useEffect(() => {
-    if (user) {
-      navigate("/calculator");
-    }
-  }, [user, navigate]);
+  // Remove the direct redirection to /calculator on user change
+  // The ProtectedRoute will handle redirection for protected routes if not logged in.
+  // After successful login, the user will stay on the login page until they navigate.
 
   useEffect(() => {
     const savedEmail = localStorage.getItem("rememberedEmail");
@@ -58,7 +56,10 @@ const Login: React.FC = () => {
       } else {
         await signIn(email, password);
       }
+      // Redirect to home page after successful login/signup
+      navigate("/"); 
     } catch (error) {
+      // Error handling is already done in AuthContext
     } finally {
       setLoading(false);
     }
