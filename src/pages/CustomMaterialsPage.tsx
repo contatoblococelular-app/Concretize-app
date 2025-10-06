@@ -14,6 +14,7 @@ import { Material, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"; // Importar Popover
 
 const CustomMaterialsPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -84,13 +85,13 @@ const CustomMaterialsPage: React.FC = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="min-w-[150px]">Nome</TableHead>
-                      <TableHead className="min-w-[250px]">Descrição</TableHead> {/* Increased min-width */}
+                      <TableHead className="min-w-[250px]">Descrição</TableHead>
                       <TableHead className="min-w-[100px]">Quant. Traço</TableHead>
                       <TableHead className="min-w-[100px]">Quant. Compra</TableHead>
                       <TableHead className="min-w-[100px]">Preço Total</TableHead>
                       <TableHead className="min-w-[100px]">Tipo</TableHead>
-                      <TableHead className="min-w-[200px]">Funções</TableHead> {/* Increased min-width */}
-                      <TableHead className="min-w-[250px]">Links de Compra</TableHead> {/* Increased min-width */}
+                      <TableHead className="min-w-[200px]">Funções</TableHead>
+                      <TableHead className="text-center min-w-[80px]">Links</TableHead> {/* Ajustado para ícone */}
                       <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -98,7 +99,7 @@ const CustomMaterialsPage: React.FC = () => {
                     {activeCustomMaterials.map((material) => (
                       <TableRow key={material.id}>
                         <TableCell className="font-medium">{material.name}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm whitespace-normal">{material.description || '-'}</TableCell> {/* Added whitespace-normal */}
+                        <TableCell className="text-muted-foreground text-sm whitespace-normal">{material.description || '-'}</TableCell>
                         <TableCell>{material.traceQuantity.toFixed(2)} {material.traceUnit}</TableCell>
                         <TableCell>{material.baseQuantity.toFixed(2)} {material.baseUnit}</TableCell>
                         <TableCell>R$ {material.fullPrice.toFixed(2).replace(".", ",")}</TableCell>
@@ -106,15 +107,35 @@ const CustomMaterialsPage: React.FC = () => {
                         <TableCell className="text-sm whitespace-normal">
                           {(material.functionDescriptions || []).join(', ') || '-'}
                         </TableCell>
-                        <TableCell className="text-sm whitespace-normal">
-                          <div className="flex flex-col gap-1">
-                            {(material.purchaseLinks || []).map((link, index) => (
-                              <a key={index} href={link} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center text-xs">
-                                <ExternalLink className="h-3 w-3 mr-1 flex-shrink-0" /> <span className="truncate">{link}</span>
-                              </a>
-                            ))}
-                            {(material.purchaseLinks || []).length === 0 && '-'}
-                          </div>
+                        <TableCell className="text-center"> {/* Centralizar o ícone */}
+                          {(material.purchaseLinks && material.purchaseLinks.length > 0) ? (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <ExternalLink className="h-4 w-4 text-blue-600" />
+                                  <span className="sr-only">Ver Links de Compra</span>
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-64 p-2">
+                                <div className="flex flex-col gap-1">
+                                  <p className="text-sm font-semibold mb-1">Links de Compra:</p>
+                                  {(material.purchaseLinks || []).map((link, index) => (
+                                    <a
+                                      key={index}
+                                      href={link}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-blue-600 hover:underline text-xs truncate"
+                                    >
+                                      {link}
+                                    </a>
+                                  ))}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
