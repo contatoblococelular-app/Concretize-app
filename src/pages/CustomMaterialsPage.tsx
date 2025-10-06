@@ -207,19 +207,21 @@ Sorbitol,,,ml,,,,,,,,,
                 <p className="mt-1">Adicione um novo material ou importe via CSV para começar!</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto"> {/* Keep overflow-x-auto here to allow scrolling if content is too wide */}
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="min-w-[150px]">Nome</TableHead>
-                      <TableHead className="min-w-[100px]">Status</TableHead> {/* Nova coluna de status */}
-                      <TableHead className="min-w-[100px]">Quant. Traço</TableHead>
-                      <TableHead className="min-w-[100px]">Quant. Compra</TableHead>
-                      <TableHead className="min-w-[100px]">Preço Total</TableHead>
-                      <TableHead className="min-w-[100px]">Tipo</TableHead>
-                      <TableHead className="text-center min-w-[100px]">Funções</TableHead>
-                      <TableHead className="text-center min-w-[80px]">Links</TableHead>
-                      <TableHead className="text-right min-w-[150px]">Ações</TableHead> {/* Aumentar largura para mais botões */}
+                      <TableHead>Nome</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Quant. Traço</TableHead>
+                      <TableHead>Unid. Traço</TableHead>
+                      <TableHead>Quant. Compra</TableHead>
+                      <TableHead>Unid. Compra</TableHead>
+                      <TableHead>Preço Total</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead className="text-center">Funções</TableHead>
+                      <TableHead className="text-center">Links</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -250,8 +252,10 @@ Sorbitol,,,ml,,,,,,,,,
                             </span>
                           )}
                         </TableCell>
-                        <TableCell>{material.traceQuantity.toFixed(2)} {material.traceUnit}</TableCell>
-                        <TableCell>{material.baseQuantity.toFixed(2)} {material.baseUnit}</TableCell>
+                        <TableCell>{material.traceQuantity.toFixed(2)}</TableCell>
+                        <TableCell>{material.traceUnit}</TableCell>
+                        <TableCell>{material.baseQuantity.toFixed(2)}</TableCell>
+                        <TableCell>{material.baseUnit}</TableCell>
                         <TableCell>R$ {material.fullPrice.toFixed(2).replace(".", ",")}</TableCell>
                         <TableCell>{material.type === 'materiaisBasicos' ? 'Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos'}</TableCell>
                         <TableCell className="text-sm text-center">
