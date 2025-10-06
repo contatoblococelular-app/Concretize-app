@@ -3,7 +3,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import AppButton from "@/components/AppButton"; // Usando AppButton para consistência
+import AppButton from "@/components/AppButton";
+import { SavedTrace } from "@/types/materials"; // Importar o tipo SavedTrace
+import { FolderOpen } from "lucide-react"; // Ícone para carregar projeto
 
 interface ProjectInfoFormProps {
   projectName: string;
@@ -16,6 +18,8 @@ interface ProjectInfoFormProps {
   observations: string;
   setObservations: (obs: string) => void;
   onSave: () => void;
+  savedTraces: SavedTrace[]; // Nova prop para os traços salvos
+  onLoadTrace: (trace: SavedTrace) => void; // Nova prop para carregar um traço
 }
 
 const ProjectInfoForm: React.FC<ProjectInfoFormProps> = ({
@@ -25,6 +29,8 @@ const ProjectInfoForm: React.FC<ProjectInfoFormProps> = ({
   massaBaseTotal,
   observations, setObservations,
   onSave,
+  savedTraces,
+  onLoadTrace,
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -71,6 +77,28 @@ const ProjectInfoForm: React.FC<ProjectInfoFormProps> = ({
           onChange={(e) => setObservations(e.target.value)}
         />
       </div>
+      
+      {/* Nova seção para exibir projetos salvos como botões */}
+      {savedTraces.length > 0 && (
+        <div className="col-span-full mt-4">
+          <Label className="block text-sm font-medium text-foreground mb-2">Projetos Salvos</Label>
+          <div className="flex flex-wrap gap-2">
+            {savedTraces.map((trace) => (
+              <Button
+                key={trace.id}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-1"
+                onClick={() => onLoadTrace(trace)}
+              >
+                <FolderOpen className="h-3 w-3" />
+                {trace.project_name}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="col-span-full flex justify-end mt-4">
         <AppButton onClick={onSave}>
           Salvar Projeto

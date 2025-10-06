@@ -293,6 +293,8 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
                 observations={activeTab.observations}
                 setObservations={(obs) => handleProjectFormChange(activeTab.tabId, "observations", obs)}
                 onSave={handleSaveActiveProject}
+                savedTraces={savedTraces || []} {/* Passando savedTraces para ProjectInfoForm */}
+                onLoadTrace={loadTrace} {/* Passando loadTrace para ProjectInfoForm */}
               />
             )}
           </TabsContent>
