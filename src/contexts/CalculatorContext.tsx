@@ -96,19 +96,23 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       allUserCustomMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
 
       const updateActiveList = (prevList: Material[]) => {
-        console.log("[CalculatorContext] updateActiveList - Previous list (before processing):", prevList.map(m => ({ id: m.id, name: m.name, traceQuantity: m.traceQuantity })));
+        console.log("[CalculatorContext] updateActiveList - Previous list (before processing):", prevList.map(m => ({ id: m.id, name: m.name, traceQuantity: m.traceQuantity, traceUnit: m.traceUnit })));
         const newList = prevList
           .map(activeMaterial => {
             const updatedMaterial = materialsMap.get(activeMaterial.id);
             if (updatedMaterial && !updatedMaterial.is_deleted) {
-              console.log(`[CalculatorContext] updateActiveList - Processing ${activeMaterial.name}. activeMaterial.traceQuantity (from prevList): ${activeMaterial.traceQuantity}. updatedMaterial.traceQuantity (from materialsMap, default): ${updatedMaterial.traceQuantity}`);
-              return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity };
+              console.log(`[CalculatorContext] updateActiveList - Processing ${activeMaterial.name}. Preserving traceQuantity: ${activeMaterial.traceQuantity}, traceUnit: ${activeMaterial.traceUnit}`);
+              return { 
+                ...updatedMaterial, 
+                traceQuantity: activeMaterial.traceQuantity, 
+                traceUnit: activeMaterial.traceUnit 
+              };
             }
             console.log(`[CalculatorContext] updateActiveList - Removing or skipping material ${activeMaterial.name} (not found or deleted).`);
             return null;
           })
           .filter((m): m is Material => m !== null);
-        console.log("[CalculatorContext] updateActiveList - New list (after processing):", newList.map(m => ({ id: m.id, name: m.name, traceQuantity: m.traceQuantity })));
+        console.log("[CalculatorContext] updateActiveList - New list (after processing):", newList.map(m => ({ id: m.id, name: m.name, traceQuantity: m.traceQuantity, traceUnit: m.traceUnit })));
         return newList;
       };
 
