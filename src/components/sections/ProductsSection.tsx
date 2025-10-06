@@ -55,11 +55,11 @@ const ProductsSection: React.FC = () => {
           {/* Calculadora II */}
           <ProductCard
             icon={Calculator}
-            title="Calculadora II"
-            description="Uma versão avançada da calculadora com funcionalidades adicionais para traços complexos."
+            title="Gerenciamento de Projeto"
+            description="Crie e armazene informações detalhadas sobre seus projetos de concreto."
             price={0.0} // Gratuito
-            badge="Em Breve"
-            onViewDetails={() => navigate("/calculator-ii")} // Redireciona para a nova página da Calculadora II
+            badge="Grátis" // Alterado para Grátis, pois a página já é funcional
+            onViewDetails={() => navigate("/calculator-ii")} // Redireciona para a nova página de projetos
             bgColorClass="bg-orange-500" // Cor de fundo personalizada
           />
         </div>

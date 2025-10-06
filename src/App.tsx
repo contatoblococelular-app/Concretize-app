@@ -12,7 +12,7 @@ import Login from "./pages/Login";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CalculatorProvider } from "./contexts/CalculatorContext";
 import CustomMaterialsPage from "./pages/CustomMaterialsPage";
-import CalculatorPageII from "./pages/CalculatorPageII";
+import ProjectPage from "./pages/ProjectPage"; // Importar a nova página
 import React from "react";
 
 const queryClient = new QueryClient();
@@ -75,7 +75,7 @@ const AppContent = () => {
             path="/calculator-ii"
             element={
               <ProtectedRoute>
-                <CalculatorPageII />
+                <ProjectPage /> {/* Usar ProjectPage aqui */}
               </ProtectedRoute>
             }
           />
