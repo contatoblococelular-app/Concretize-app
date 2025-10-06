@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useCallback } from "react"; // Importar useCallback
+import React, { useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
-import { AspectRatio } from "@/components/ui/aspect-ratio"; // Importar AspectRatio
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,12 +31,12 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    activeBasicMaterials, setActiveBasicMaterials, // Adicionado setActiveBasicMaterials
-    activeAggregates, setActiveAggregates,     // Adicionado setActiveAggregates
-    activeAdditives, setActiveAdditives,       // Adicionado setActiveAdditives
+    activeBasicMaterials, setActiveBasicMaterials,
+    activeAggregates, setActiveAggregates,
+    activeAdditives, setActiveAdditives,
     availableFunctions,
-    allUserCustomMaterials, // Get allUserCustomMaterials from calculatorState
-    userId, // Get userId from calculatorState
+    allUserCustomMaterials,
+    userId,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
@@ -46,14 +46,14 @@ const CalculatorPage: React.FC = () => {
   } = calculatorState;
 
   const {
-    toggleMaterialInActiveList, // Corrected name
-    softDeleteAndRemoveActiveItem, // For soft delete
-    permanentlyDeleteItem, // For permanent delete (used in MaterialManagerPage)
+    toggleMaterialInActiveList,
+    softDeleteAndRemoveActiveItem,
+    permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
 
   const {
-    handleAddCustomMaterialToCategory, // Corrected: Destructure from materialModals
+    handleAddCustomMaterialToCategory,
     openEditMaterialModal,
   } = materialModals;
 
@@ -68,6 +68,14 @@ const CalculatorPage: React.FC = () => {
     saveCurrentTraceAsDefault,
   } = traceManagement;
 
+  const activeMaterialIds = useMemo(() => {
+    const ids = new Set<string>();
+    activeBasicMaterials.forEach(m => ids.add(m.id));
+    activeAggregates.forEach(m => ids.add(m.id));
+    activeAdditives.forEach(m => ids.add(m.id));
+    return ids;
+  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
+
   const radarChartData = useMemo(() => {
     const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives];
     const functionCounts: { [key: string]: number } = {};
@@ -79,7 +87,8 @@ const CalculatorPage: React.FC = () => {
             functionCounts[func]++;
           } else {
             functionCounts[func] = 1;
-          });
+          } // <--- Adicionado a chave de fechamento aqui
+        });
       }
     });
 
@@ -170,11 +179,11 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Now expects MaterialPayload
+            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
-            userId={userId} // Pass userId here
+            userId={userId}
           />
         </div>
 
