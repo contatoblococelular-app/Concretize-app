@@ -55,6 +55,7 @@ interface CalculatorContextType {
   fetchUserData: () => Promise<void>;
   resetMaterialLibrary: () => Promise<void>;
   batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>;
+  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>; // Adicionado
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
@@ -86,9 +87,11 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
   const [aggregates, setAggregates] = useState<Material[]>([]);
   const [additives, setAdditives] = useState<Material[]>([]);
+  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false); // Novo estado
 
   useEffect(() => {
-    if (!dataLoading) {
+    // Este useEffect só deve ser executado se os dados não estiverem carregando E se não estivermos carregando um traço
+    if (!dataLoading && !isLoadingTrace) { 
       const materialsMap = new Map<string, Material>();
 
       allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
@@ -120,7 +123,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       setAggregates(prev => updateActiveList(prev));
       setAdditives(prev => updateActiveList(prev));
     }
-  }, [allUserCustomMaterials, dataLoading]);
+  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]); // Adicionado isLoadingTrace às dependências
 
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
@@ -172,9 +175,10 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     fetchUserData,
     resetMaterialLibrary,
     batchUpsertCustomMaterialsToSupabase,
+    setIsLoadingTrace, // Adicionado ao contexto
   }), [
-    projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
-    setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
+    projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId, isLoadingTrace,
+    setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions, setIsLoadingTrace,
     updatedBasicMaterials, updatedAggregates, updatedAdditives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost, calculateTrace,
     saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary, batchUpsertCustomMaterialsToSupabase
   ]);

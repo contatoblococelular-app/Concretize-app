@@ -27,6 +27,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     saveTraceToSupabase,
     deleteTraceFromSupabase,
     fetchUserData,
+    setIsLoadingTrace, // Adicionado
   } = calculatorState;
 
   const resetForm = useCallback(() => {
@@ -85,17 +86,45 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
   }, [userId, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, savedTraces, saveTraceToSupabase, fetchUserData, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para carregar traços.");
+      return;
+    }
     console.log("[useTraceManagement] 📥 Loading trace:", trace.project_name, "ID:", trace.id);
     console.log("[useTraceManagement] Trace data received:", JSON.stringify(trace, null, 2));
+
+    setIsLoadingTrace(true); // Define a flag para indicar que um traço está sendo carregado
 
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
     setObservations(trace.observations || "");
     
-    const loadedBasicMaterials = trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 }));
-    const loadedAggregates = trace.aggregates.map(m => ({ ...m, calculatedCost: 0 }));
-    const loadedAdditives = trace.additives.map(m => ({ ...m, calculatedCost: 0 }));
+    // Helper para garantir que todos os campos do Material estejam presentes, fornecendo padrões se ausentes
+    const hydrateMaterial = (m: any): Material => ({
+      id: m.id,
+      user_id: m.user_id || userId, // Garante que user_id esteja presente
+      name: m.name || '',
+      description: m.description || '',
+      // Verifica tanto snake_case (como salvo no DB) quanto camelCase (como no frontend)
+      functionDescriptions: m.function_descriptions || m.functionDescriptions || [], 
+      purchaseLinks: m.purchase_links || m.purchaseLinks || [], 
+      traceQuantity: m.trace_quantity ?? m.traceQuantity ?? 0,
+      traceUnit: m.trace_unit || m.traceUnit || 'kg',
+      baseQuantity: m.base_quantity ?? m.baseQuantity ?? 0,
+      baseUnit: m.base_unit || m.baseUnit || 'kg',
+      fullPrice: m.full_price ?? m.fullPrice ?? 0,
+      calculatedCost: 0, // Sempre recalcular no carregamento
+      type: m.type || 'materiaisBasicos',
+      isDefault: m.is_default ?? m.isDefault ?? false,
+      is_deleted: m.is_deleted ?? m.is_deleted ?? false,
+      created_at: m.created_at || new Date().toISOString(),
+      updated_at: m.updated_at || new Date().toISOString(),
+    });
+
+    const loadedBasicMaterials = (trace.basic_materials || []).map(hydrateMaterial);
+    const loadedAggregates = (trace.aggregates || []).map(hydrateMaterial);
+    const loadedAdditives = (trace.additives || []).map(hydrateMaterial);
 
     console.log("[useTraceManagement] Setting basic materials:", loadedBasicMaterials);
     console.log("[useTraceManagement] Setting aggregates:", loadedAggregates);
@@ -104,8 +133,14 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setBasicMaterials(loadedBasicMaterials);
     setAggregates(loadedAggregates);
     setAdditives(loadedAdditives);
+
+    // Define a flag de volta para false após definir os materiais
+    // Um pequeno atraso pode ser necessário para garantir que o React processe as atualizações de estado
+    // antes que o useEffect no CalculatorContext seja reavaliado.
+    setTimeout(() => setIsLoadingTrace(false), 50); 
+
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
+  }, [userId, setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setIsLoadingTrace]);
 
   const deleteSavedTrace = useCallback(async (idToDelete: string) => {
     if (!userId) {
