@@ -1,6 +1,6 @@
 import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
-import { GraduationCap, Calculator, Video, FlaskConical, Settings } from "lucide-react"; // Importando Settings
+import { Calculator, Settings } from "lucide-react"; // Importando apenas os ícones necessários
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
 
@@ -31,7 +31,7 @@ const ProductsSection: React.FC = () => {
           </p>
         </div>
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Calculadora de Dosagem Digital - AGORA É O PRIMEIRO E GRATUITO */}
+          {/* Calculadora de Dosagem Digital */}
           <ProductCard
             icon={Calculator}
             title="Calculadora de Dosagem Digital"
@@ -42,33 +42,7 @@ const ProductsSection: React.FC = () => {
             bgColorClass="bg-blue-600" // Cor de fundo personalizada
             // onAddToCart removido, pois é gratuito
           />
-          <ProductCard
-            icon={GraduationCap}
-            title="Curso Completo de Concreto Celular"
-            description="Aprenda todo o processo de fabricação, desde a seleção de materiais até a produção em escala industrial"
-            price={0.0} // Alterado para 0.0
-            badge="Em Breve" // Alterado para Em Breve
-            onViewDetails={() => console.log("Curso em breve")} // Ação para 'Em Breve'
-            bgColorClass="bg-green-600" // Cor de fundo personalizada
-          />
-          <ProductCard
-            icon={Video}
-            title="Biblioteca de Vídeos Técnicos"
-            description="Acesso a vídeos detalhados mostrando cada etapa do processo produtivo"
-            price={0.0} // Alterado para 0.0
-            badge="Em Breve" // Adicionado badge Em Breve
-            onViewDetails={() => console.log("Biblioteca de vídeos em breve")} // Ação para 'Em Breve'
-            bgColorClass="bg-orange-600" // Cor de fundo personalizada
-          />
-          <ProductCard
-            icon={FlaskConical} // Novo ícone para Aditivos
-            title="Aditivos Especiais"
-            description="Aditivos especiais para otimizar a performance e durabilidade do seu concreto celular."
-            price={0.0} // Preço 0.0 para 'Em Breve'
-            badge="Em Breve"
-            onViewDetails={() => console.log("Aditivos em breve")}
-            bgColorClass="bg-cyan-600" // Cor de fundo personalizada
-          />
+          {/* Meus Materiais Personalizados */}
           <ProductCard
             icon={Settings} // Ícone para Meus Materiais Personalizados
             title="Meus Materiais Personalizados"
