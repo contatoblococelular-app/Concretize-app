@@ -85,13 +85,25 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
   }, [userId, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, savedTraces, saveTraceToSupabase, fetchUserData, resetForm]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
+    console.log("[useTraceManagement] 📥 Loading trace:", trace.project_name, "ID:", trace.id);
+    console.log("[useTraceManagement] Trace data received:", JSON.stringify(trace, null, 2));
+
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
     setObservations(trace.observations || "");
-    setBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 })));
-    setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
-    setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
+    
+    const loadedBasicMaterials = trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 }));
+    const loadedAggregates = trace.aggregates.map(m => ({ ...m, calculatedCost: 0 }));
+    const loadedAdditives = trace.additives.map(m => ({ ...m, calculatedCost: 0 }));
+
+    console.log("[useTraceManagement] Setting basic materials:", loadedBasicMaterials);
+    console.log("[useTraceManagement] Setting aggregates:", loadedAggregates);
+    console.log("[useTraceManagement] Setting additives:", loadedAdditives);
+
+    setBasicMaterials(loadedBasicMaterials);
+    setAggregates(loadedAggregates);
+    setAdditives(loadedAdditives);
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
   }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
 

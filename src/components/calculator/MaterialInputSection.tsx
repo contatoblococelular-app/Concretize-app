@@ -25,6 +25,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
   type,
 }) => {
   const currentMaterials = Array.isArray(materials) ? materials : [];
+  console.log(`[MaterialInputSection - ${title}] Materials received:`, currentMaterials);
 
   return (
     <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
