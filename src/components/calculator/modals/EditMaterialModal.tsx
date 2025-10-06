@@ -4,6 +4,7 @@ import { Material, MaterialPayload } from "@/types/materials";
 import MaterialForm from "@/components/calculator/forms/MaterialForm";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useCalculatorState } from "@/contexts/CalculatorContext"; // Importar useCalculatorState
 
 interface EditMaterialModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
   onSave,
   availableFunctions,
 }) => {
+  const { userId } = useCalculatorState(); // Obter userId do contexto
   const formRef = useRef<HTMLFormElement>(null);
   const formId = materialToEdit ? `edit-material-form-${materialToEdit.id}` : "new-material-form-edit-modal";
 
@@ -51,6 +53,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
           onCancel={onClose}
           isNewMaterial={!materialToEdit}
           availableFunctions={availableFunctions}
+          userId={userId} // Passar userId para o formulário
         />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancelar</Button>

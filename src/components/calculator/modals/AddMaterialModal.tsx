@@ -14,34 +14,25 @@ interface AddMaterialModalProps {
 }
 
 const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calculatorState }) => {
-  const { availableFunctions } = calculatorState;
+  const { availableFunctions, userId } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newCustomItemType,
-    addCustomMaterial,
+    newMaterialInitialType, // Usar o tipo inicial do estado do modal
+    handleAddNewMaterial,
   } = modalState;
 
   const formRef = useRef<HTMLFormElement>(null);
   const formId = "add-material-form";
 
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    // A lógica de adicionar material já está em modalState.addCustomMaterial
-    // Precisamos passar os dados do formulário para ela.
-    // Como MaterialForm agora gerencia seu próprio estado e retorna o payload completo,
-    // precisamos adaptar a chamada.
-    // A função addCustomMaterial no useMaterialModals já usa os estados locais
-    // (newCustomItemName, etc.) para construir o payload.
-    // Então, o submit do formulário aqui deve apenas acionar a função addCustomMaterial.
-    // Não precisamos passar o materialPayload diretamente para addCustomMaterial,
-    // pois ela já coleta os dados dos estados do modal.
-    await addCustomMaterial();
+    await handleAddNewMaterial(materialPayload);
   };
 
   return (
     <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
       <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
+          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material</DialogTitle>
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
@@ -51,7 +42,8 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
             onCancel={() => setIsCustomMaterialModalOpen(false)}
             isNewMaterial={true}
             availableFunctions={availableFunctions}
-            initialType={newCustomItemType}
+            initialType={newMaterialInitialType} // Passar o tipo inicial
+            userId={userId} // Passar userId para o formulário
           />
         </div>
         <DialogFooter>

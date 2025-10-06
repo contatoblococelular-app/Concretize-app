@@ -19,6 +19,7 @@ interface MaterialFormContentProps {
   initialType?: Material['type'];
   formRef: React.RefObject<HTMLFormElement>;
   formId: string;
+  userId: string | undefined; // Adicionado userId
 }
 
 const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
@@ -30,6 +31,7 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
   initialType = "materiaisBasicos",
   formRef,
   formId,
+  userId, // Receber userId
 }) => {
   const [name, setName] = useState(initialMaterial?.name || "");
   const [description, setDescription] = useState(initialMaterial?.description || "");
@@ -54,7 +56,7 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
     setBaseQuantity(initialMaterial?.baseQuantity ?? 0);
     setBaseUnit(initialMaterial?.baseUnit || "kg");
     setFullPrice(initialMaterial?.fullPrice ?? 0);
-    setType(initialMaterial?.type || initialType); // Usar initialType aqui
+    setType(initialMaterial?.type || initialType);
     setFunctionDescriptions(initialMaterial?.functionDescriptions || []);
     setPurchaseLinks(initialMaterial?.purchaseLinks || []);
     setIsDefault(initialMaterial?.isDefault ?? false);
@@ -85,9 +87,13 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!userId) {
+      console.error("User ID is missing. Cannot submit material form.");
+      return;
+    }
     const materialPayload: MaterialPayload = {
       id: initialMaterial?.id,
-      user_id: initialMaterial?.user_id || '', // user_id deve vir do initialMaterial ou ser preenchido
+      user_id: userId, // Usar o userId recebido via props
       name,
       description,
       traceQuantity,
@@ -98,8 +104,8 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
       type,
       functionDescriptions,
       purchaseLinks,
-      isDefault,
-      is_deleted: isDeleted,
+      isDefault: isNewMaterial ? false : isDefault, // Novos materiais não são padrão
+      is_deleted: isNewMaterial ? false : isDeleted, // Novos materiais não são deletados
       created_at: initialMaterial?.created_at,
       updated_at: new Date().toISOString(),
     };
