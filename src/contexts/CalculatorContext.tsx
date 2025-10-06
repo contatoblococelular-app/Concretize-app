@@ -90,40 +90,45 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false); // Novo estado
 
   useEffect(() => {
-    // Este useEffect só deve ser executado se os dados não estiverem carregando E se não estivermos carregando um traço
-    if (!dataLoading && !isLoadingTrace) { 
+    // Este efeito deve ser executado apenas quando os dados são carregados e NÃO estamos carregando ativamente um traço.
+    // Quando isLoadingTrace é true, useLoadTrace é responsável por definir os materiais.
+    if (!dataLoading && !isLoadingTrace) {
+      console.log("[CalculatorContext] useEffect: Re-avaliando listas de materiais ativos.");
+
       const materialsMap = new Map<string, Material>();
-
+      // Adiciona todos os materiais padrão ao mapa
       allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
+      // Sobrescreve com os materiais personalizados do usuário (apenas os não excluídos)
+      allUserCustomMaterials
+        .filter(m => !m.is_deleted)
+        .forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
 
-      allUserCustomMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
-
-      const updateActiveList = (prevList: Material[]) => {
-        console.log("[CalculatorContext] updateActiveList - Previous list (before processing):", prevList.map(m => ({ id: m.id, name: m.name, traceQuantity: m.traceQuantity, traceUnit: m.traceUnit })));
-        const newList = prevList
-          .map(activeMaterial => {
-            const updatedMaterial = materialsMap.get(activeMaterial.id);
-            if (updatedMaterial && !updatedMaterial.is_deleted) {
-              console.log(`[CalculatorContext] updateActiveList - Processing ${activeMaterial.name}. Preserving traceQuantity: ${activeMaterial.traceQuantity}, traceUnit: ${activeMaterial.traceUnit}`);
-              return { 
-                ...updatedMaterial, 
-                traceQuantity: activeMaterial.traceQuantity, 
-                traceUnit: activeMaterial.traceUnit 
-              };
-            }
-            console.log(`[CalculatorContext] updateActiveList - Removing or skipping material ${activeMaterial.name} (not found or deleted).`);
-            return null;
-          })
-          .filter((m): m is Material => m !== null);
-        console.log("[CalculatorContext] updateActiveList - New list (after processing):", newList.map(m => ({ id: m.id, name: m.name, traceQuantity: m.traceQuantity, traceUnit: m.traceUnit })));
+      const synchronizeActiveList = (prevList: Material[]) => {
+        const newList: Material[] = [];
+        prevList.forEach(activeMaterial => {
+          const latestLibraryDefinition = materialsMap.get(activeMaterial.id);
+          if (latestLibraryDefinition) {
+            // Se o material ativo ainda existe na biblioteca, atualiza suas propriedades
+            // mas PRESERVA sua traceQuantity e traceUnit.
+            newList.push({
+              ...latestLibraryDefinition, // Pega a definição mais recente da biblioteca para todos os campos
+              traceQuantity: activeMaterial.traceQuantity, // Preserva a quantidade atual do traço
+              traceUnit: activeMaterial.traceUnit,       // Preserva a unidade atual do traço
+              calculatedCost: 0, // Será recalculado por useCalculatorCalculations
+              proportion: '0.00%', // Será recalculado por useCalculatorCalculations
+            });
+          }
+          // Se latestLibraryDefinition for null/undefined, significa que o material foi excluído da biblioteca.
+          // Neste caso, ele é implicitamente removido da lista ativa por não ser adicionado a newList.
+        });
         return newList;
       };
 
-      setBasicMaterials(prev => updateActiveList(prev));
-      setAggregates(prev => updateActiveList(prev));
-      setAdditives(prev => updateActiveList(prev));
+      setBasicMaterials(prev => synchronizeActiveList(prev));
+      setAggregates(prev => synchronizeActiveList(prev));
+      setAdditives(prev => synchronizeActiveList(prev));
     }
-  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]); // Adicionado isLoadingTrace às dependências
+  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]); // Dependências: re-executa se materiais personalizados ou estados de carregamento mudarem.
 
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
