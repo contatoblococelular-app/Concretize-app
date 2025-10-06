@@ -56,7 +56,8 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   }, [allUserCustomMaterials]);
 
   const renderMaterialButton = (material: Material) => {
-    const isAddedToCalculator = activeMaterialIds.has(material.id);
+    // Adicionado um operador de coalescência nula para garantir que activeMaterialIds não seja undefined
+    const isAddedToCalculator = activeMaterialIds?.has(material.id) || false;
     return (
       <div key={material.id} className="relative group">
         <Button
