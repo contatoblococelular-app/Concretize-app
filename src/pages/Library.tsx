@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Trash2, FolderOpen, Star, ArrowLeft } from "lucide-react"; // Importar ArrowLeft
+import { Trash2, FolderOpen, Star, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -90,19 +90,17 @@ const Library: React.FC = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <div className="flex items-center mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="mr-2">
-          <ArrowLeft className="h-5 w-5" />
-          <span className="sr-only">Voltar</span>
-        </Button>
-        <h1 className="text-2xl font-bold text-primary">Biblioteca de Projetos</h1>
-      </div>
-
       <div className="bg-card rounded-lg shadow-md p-6 border border-border mb-8">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-primary text-center sm:text-left">
-            Meus Projetos Salvos
-          </h2>
+          <div className="flex items-center"> {/* Agrupando botão de voltar e título */}
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="mr-2">
+              <ArrowLeft className="h-5 w-5" />
+              <span className="sr-only">Voltar</span>
+            </Button>
+            <h1 className="text-xl font-semibold text-primary text-center sm:text-left"> {/* Alterado para h1 */}
+              Meus Projetos Salvos
+            </h1>
+          </div>
           {savedTraces && savedTraces.length > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
