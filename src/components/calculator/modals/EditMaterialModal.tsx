@@ -23,7 +23,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
     console.log("[EditMaterialModal] handleFormSubmit called with payload:", JSON.stringify(materialPayload, null, 2));
     try {
       await onSave(materialPayload); // Passa o payload completo diretamente
-      toast.success("Material salvo com sucesso!");
+      // toast.success("Material salvo com sucesso!"); // Toast handled by onSave callback
       onClose();
     } catch (error: any) {
       console.error("[EditMaterialModal] Error saving material:", error.message);
@@ -40,13 +40,15 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
             {materialToEdit ? "Faça alterações no material existente aqui." : "Adicione um novo material à sua biblioteca."}
           </DialogDescription>
         </DialogHeader>
-        <MaterialForm
-          initialMaterial={materialToEdit}
-          onSubmit={handleFormSubmit}
-          onCancel={onClose}
-          isNewMaterial={!materialToEdit}
-          availableFunctions={availableFunctions}
-        />
+        {materialToEdit && ( // Only render form if there's a material to edit
+          <MaterialForm
+            initialMaterial={materialToEdit}
+            onSubmit={handleFormSubmit}
+            onCancel={onClose}
+            isNewMaterial={!materialToEdit}
+            availableFunctions={availableFunctions}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

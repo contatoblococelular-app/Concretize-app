@@ -31,19 +31,18 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    basicMaterials, setBasicMaterials, // Adicionado setBasicMaterials
-    aggregates, setAggregates,     // Adicionado setAggregates
-    additives, setAdditives,       // Adicionado setAdditives
+    activeBasicMaterials, setActiveBasicMaterials, // Adicionado setActiveBasicMaterials
+    activeAggregates, setActiveAggregates,     // Adicionado setActiveAggregates
+    activeAdditives, setActiveAdditives,       // Adicionado setActiveAdditives
     availableFunctions,
-    activeMaterialIds,
+    allUserCustomMaterials, // Get allUserCustomMaterials from calculatorState
+    userId, // Get userId from calculatorState
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
-    allUserCustomMaterials,
-    userId, // Get userId from calculatorState
   } = calculatorState;
 
   const {
@@ -54,7 +53,7 @@ const CalculatorPage: React.FC = () => {
   } = materialActions;
 
   const {
-    handleAddCustomMaterialToCategory,
+    handleAddCustomMaterialToCategory, // Corrected: Destructure from materialModals
     openEditMaterialModal,
   } = materialModals;
 
@@ -70,7 +69,7 @@ const CalculatorPage: React.FC = () => {
   } = traceManagement;
 
   const radarChartData = useMemo(() => {
-    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
+    const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives];
     const functionCounts: { [key: string]: number } = {};
 
     allMaterials.forEach(material => {
@@ -80,8 +79,7 @@ const CalculatorPage: React.FC = () => {
             functionCounts[func]++;
           } else {
             functionCounts[func] = 1;
-          }
-        });
+          });
       }
     });
 
@@ -91,7 +89,7 @@ const CalculatorPage: React.FC = () => {
       A: score,
       fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
     }));
-  }, [basicMaterials, aggregates, additives]);
+  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
 
   const handleGeneratePDF = async () => {
     if (!chartRef.current) {
@@ -113,11 +111,11 @@ const CalculatorPage: React.FC = () => {
   };
 
   const handleDeselectAllMaterials = useCallback(() => {
-    setBasicMaterials([]);
-    setAggregates([]);
-    setAdditives([]);
+    setActiveBasicMaterials([]);
+    setActiveAggregates([]);
+    setActiveAdditives([]);
     toast.info("Todos os materiais foram desmarcados da calculadora.");
-  }, [setBasicMaterials, setAggregates, setAdditives]);
+  }, [setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   if (dataLoading) {
     return (
@@ -185,7 +183,7 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
-              materials={basicMaterials}
+              materials={activeBasicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -195,7 +193,7 @@ const CalculatorPage: React.FC = () => {
 
             <MaterialInputSection
               title="Agregados"
-              materials={aggregates}
+              materials={activeAggregates}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -208,7 +206,7 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
-              materials={additives}
+              materials={activeAdditives}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -222,9 +220,9 @@ const CalculatorPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           <div>
             <CalculationResultsSection
-              basicMaterials={basicMaterials}
-              aggregates={aggregates}
-              additives={additives}
+              basicMaterials={activeBasicMaterials}
+              aggregates={activeAggregates}
+              additives={activeAdditives}
               resumoPropAreia={resumoPropAreia}
               resumoPropGesso={resumoPropGesso}
               resumoPropFilito={resumoPropFilito}

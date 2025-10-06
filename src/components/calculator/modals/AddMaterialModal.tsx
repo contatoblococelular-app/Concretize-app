@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react"; // Import useEffect
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
@@ -17,72 +17,87 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const { availableFunctions } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newCustomItemName, setNewCustomItemName,
-    newCustomItemDescription, setNewCustomItemDescription,
-    newCustomItemFunctionDescriptions, setNewCustomItemFunctionDescriptions,
-    currentNewFunctionSelection, setCurrentNewFunctionSelection,
-    addFunctionToNewMaterial, removeFunctionFromNewMaterial,
-    newCustomItemPurchaseLinks, setNewCustomItemPurchaseLinks,
-    newCustomItemCurrentLink, setNewCustomItemCurrentLink,
-    addNewCustomPurchaseLink, removeNewCustomPurchaseLink,
-    newCustomItemTraceQuantity, setNewCustomItemTraceQuantity,
-    newCustomItemTraceUnit, setNewCustomItemTraceUnit,
-    newCustomItemBaseQuantity, setNewCustomItemBaseQuantity,
-    newCustomItemBaseUnit, setNewCustomItemBaseUnit,
-    newCustomItemFullPrice, setNewCustomItemFullPrice,
-    newCustomItemType,
-    addCustomMaterial,
-    setIsAddFunctionModalOpen,
+    newMaterialInitialType, handleAddNewMaterial,
   } = modalState;
 
+  // Internal state for the new material form
+  const [newMaterialFormState, setNewMaterialFormState] = useState<MaterialPayload>({
+    name: "",
+    description: "",
+    traceQuantity: 1,
+    traceUnit: "kg",
+    baseQuantity: 1,
+    baseUnit: "kg",
+    fullPrice: 0,
+    type: newMaterialInitialType,
+    functionDescriptions: [],
+    purchaseLinks: [],
+    isDefault: false,
+    is_deleted: false,
+  });
+
+  // Update internal form state when newMaterialInitialType changes
+  useEffect(() => {
+    setNewMaterialFormState(prev => ({
+      ...prev,
+      type: newMaterialInitialType,
+    }));
+  }, [newMaterialInitialType]);
+
+  const handleFormSubmit = async (materialPayload: MaterialPayload) => {
+    await handleAddNewMaterial(materialPayload);
+    // Reset form state after successful submission
+    setNewMaterialFormState({
+      name: "",
+      description: "",
+      traceQuantity: 1,
+      traceUnit: "kg",
+      baseQuantity: 1,
+      baseUnit: "kg",
+      fullPrice: 0,
+      type: newMaterialInitialType, // Reset to current initial type
+      functionDescriptions: [],
+      purchaseLinks: [],
+      isDefault: false,
+      is_deleted: false,
+    });
+  };
+
+  const handleCloseModal = () => {
+    setIsCustomMaterialModalOpen(false);
+    // Reset form state when modal is closed
+    setNewMaterialFormState({
+      name: "",
+      description: "",
+      traceQuantity: 1,
+      traceUnit: "kg",
+      baseQuantity: 1,
+      baseUnit: "kg",
+      fullPrice: 0,
+      type: newMaterialInitialType,
+      functionDescriptions: [],
+      purchaseLinks: [],
+      isDefault: false,
+      is_deleted: false,
+    });
+  };
+
   return (
-    <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
+    <Dialog open={isCustomMaterialModalOpen} onOpenChange={handleCloseModal}>
       <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material ({newCustomItemType === 'materiaisBasicos' ? 'Básico' : newCustomItemType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
+          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material ({newMaterialInitialType === 'materiaisBasicos' ? 'Básico' : newMaterialInitialType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
-            name={newCustomItemName}
-            setName={setNewCustomItemName}
-            description={newCustomItemDescription}
-            setDescription={setNewCustomItemDescription}
-            functionDescriptions={newCustomItemFunctionDescriptions}
-            setFunctionDescriptions={setNewCustomItemFunctionDescriptions} // Adicionado
-            currentFunctionSelection={currentNewFunctionSelection}
-            setCurrentFunctionSelection={setCurrentNewFunctionSelection}
-            addFunction={addFunctionToNewMaterial}
-            removeFunction={removeFunctionFromNewMaterial}
-            purchaseLinks={newCustomItemPurchaseLinks}
-            setPurchaseLinks={setNewCustomItemPurchaseLinks} // Adicionado
-            currentLink={newCustomItemCurrentLink}
-            setCurrentLink={setNewCustomItemCurrentLink}
-            addLink={addNewCustomPurchaseLink}
-            removeLink={removeNewCustomPurchaseLink}
-            traceQuantity={newCustomItemTraceQuantity}
-            setTraceQuantity={setNewCustomItemTraceQuantity}
-            traceUnit={newCustomItemTraceUnit}
-            setTraceUnit={setNewCustomItemTraceUnit}
-            baseQuantity={newCustomItemBaseQuantity}
-            setBaseQuantity={setNewCustomItemBaseQuantity}
-            baseUnit={newCustomItemBaseUnit}
-            setBaseUnit={setNewCustomItemBaseUnit}
-            fullPrice={newCustomItemFullPrice}
-            setFullPrice={setNewCustomItemFullPrice}
-            type={newCustomItemType}
-            setType={() => {}} // Type is set when opening, not editable here
+            initialMaterial={newMaterialFormState}
+            onSubmit={handleFormSubmit}
+            onCancel={handleCloseModal}
+            isNewMaterial={true}
             availableFunctions={availableFunctions}
-            onOpenAddFunctionModal={() => setIsAddFunctionModalOpen(true)}
           />
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
-            Cancelar
-          </Button>
-          <AppButton onClick={addCustomMaterial}>
-            <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
-          </AppButton>
-        </DialogFooter>
+        {/* The footer buttons are now part of the MaterialForm */}
       </DialogContent>
     </Dialog>
   );

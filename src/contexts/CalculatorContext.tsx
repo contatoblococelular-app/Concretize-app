@@ -1,67 +1,78 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from "react";
-import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
-import { useCalculatorData } from "@/hooks/useCalculatorData";
-import { useCalculatorCalculations } from "@/hooks/useCalculatorCalculations";
+import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
+import { Material, CustomMaterial, SavedTrace, MaterialPayload } from '@/types/materials'; // Importar SavedTrace e MaterialPayload
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { useCalculatorCalculations } from '@/hooks/useCalculatorCalculations'; // Importar o hook de cálculos
+import { useCalculatorData } from '@/hooks/useCalculatorData'; // Importar o hook de dados
 
-// Define the type for the context value
 interface CalculatorContextType {
+  // Propriedades ativas que o usuário seleciona
+  activeBasicMaterials: Material[];
+  setActiveBasicMaterials: React.Dispatch<React.SetStateAction<Material[]>>;
+  activeAggregates: Material[];
+  setActiveAggregates: React.Dispatch<React.SetStateAction<Material[]>>;
+  activeAdditives: Material[];
+  setActiveAdditives: React.Dispatch<React.SetStateAction<Material[]>>;
+  
+  // Informações do projeto
   projectName: string;
-  setProjectName: (name: string) => void;
+  setProjectName: React.Dispatch<React.SetStateAction<string>>;
   projectDate: string;
-  setProjectDate: (date: string) => void;
+  setProjectDate: React.Dispatch<React.SetStateAction<string>>;
   formSize: number;
-  setFormSize: (size: number) => void;
+  setFormSize: React.Dispatch<React.SetStateAction<number>>;
   observations: string;
-  setObservations: (obs: string) => void;
-  basicMaterials: Material[];
-  setBasicMaterials: React.Dispatch<React.SetStateAction<Material[]>>;
-  aggregates: Material[];
-  setAggregates: React.Dispatch<React.SetStateAction<Material[]>>;
-  additives: Material[];
-  setAdditives: React.Dispatch<React.SetStateAction<Material[]>>;
+  setObservations: React.Dispatch<React.SetStateAction<string>>;
+
+  // Dados do usuário e materiais
+  userId: string | null;
   allUserCustomMaterials: CustomMaterial[];
   setAllUserCustomMaterials: React.Dispatch<React.SetStateAction<CustomMaterial[]>>;
-  savedTraces: SavedTrace[];
+  savedTraces: SavedTrace[]; // Usar interface SavedTrace
   setSavedTraces: React.Dispatch<React.SetStateAction<SavedTrace[]>>;
+  availableFunctions: string[];
+  setAvailableFunctions: React.Dispatch<React.SetStateAction<string[]>>;
+  dataLoading: boolean;
+  fetchUserData: () => Promise<void>;
+  resetMaterialLibrary: () => Promise<void>;
+  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>; // Usar MaterialPayload
+  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>; // Usar MaterialPayload
+  deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
+  saveTraceToSupabase: (trace: Partial<SavedTrace> & { id?: string }) => Promise<SavedTrace | null>; // Usar Partial<SavedTrace>
+  deleteTraceFromSupabase: (traceId: string) => Promise<void>;
+  isLoadingTrace: boolean;
+  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
+  importMaterialsFromCsv: (csvString: string) => Promise<void>; // Adicionado
+  exportMaterialsToCsv: () => void; // Adicionado
+
+  // Propriedades calculadas
+  basicMaterials: Material[];
+  aggregates: Material[];
+  additives: Material[];
   massaBaseTotal: number;
   resumoPropAreia: string;
   resumoPropGesso: string;
   resumoPropFilito: string;
   totalTraceCost: number;
-  availableFunctions: string[];
-  setAvailableFunctions: React.Dispatch<React.SetStateAction<string[]>>;
-  activeMaterialIds: Set<string>;
-  calculateTrace: (
-    currentBasicMaterials: Material[],
-    currentAggregates: Material[],
-    currentAdditives: Material[],
-    currentFormSize: number
-  ) => {
-    updatedBasicMaterials: Material[];
-    updatedAggregates: Material[];
-    updatedAdditives: Material[];
-    massaBaseTotal: number;
-    resumoPropAreia: string;
-    resumoPropGesso: string;
-    resumoPropFilito: string;
-    totalTraceCost: number;
-  };
-  dataLoading: boolean;
-  userId: string | undefined;
-  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>;
-  deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
-  saveTraceToSupabase: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<SavedTrace | null>;
-  deleteTraceFromSupabase: (traceId: string) => Promise<void>;
-  fetchUserData: () => Promise<void>;
-  resetMaterialLibrary: () => Promise<void>;
-  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>;
+  calculateTrace: (basicMaterials: Material[], aggregates: Material[], additives: Material[], formSize: number) => { basicMaterials: Material[]; aggregates: Material[]; additives: Material[]; massaBaseTotal: number; resumoPropAreia: string; resumoPropGesso: string; resumoPropFilito: string; totalTraceCost: number; };
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Use useCalculatorData hook for Supabase interactions and core data
+  // Estados para as entradas do usuário
+  const [projectName, setProjectName] = useState<string>("");
+  const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  const [formSize, setFormSize] = useState<number>(21);
+  const [observations, setObservations] = useState<string>("");
+
+  // Estados para os materiais ativos na calculadora
+  const [activeBasicMaterials, setActiveBasicMaterials] = useState<Material[]>([]);
+  const [activeAggregates, setActiveAggregates] = useState<Material[]>([]);
+  const [activeAdditives, setActiveAdditives] = useState<Material[]>([]);
+  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false);
+
+  // Hook para gerenciar dados do Supabase
   const {
     userId,
     allUserCustomMaterials,
@@ -78,62 +89,11 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-  } = useCalculatorData();
+    importMaterialsFromCsv,
+    exportMaterialsToCsv,
+  } = useCalculatorData({ isLoadingTrace, setIsLoadingTrace });
 
-  // Project Info State
-  const [projectName, setProjectName] = useState<string>("");
-  const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
-  const [formSize, setFormSize] = useState<number>(21);
-  const [observations, setObservations] = useState<string>("");
-
-  // Material States (these will only hold ACTIVE materials)
-  const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
-  const [aggregates, setAggregates] = useState<Material[]>([]);
-  const [additives, setAdditives] = useState<Material[]>([]);
-
-  // Effect to update active materials when allUserCustomMaterials or defaults change
-  useEffect(() => {
-    if (!dataLoading) {
-      const materialsMap = new Map<string, Material>();
-
-      // Add default materials first
-      allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
-
-      // Override with active custom materials (including soft-deleted ones for reference, but filter them out later)
-      allUserCustomMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
-
-      // Function to update an active list, preserving traceQuantity
-      const updateActiveList = (prevList: Material[]) => {
-        return prevList
-          .map(activeMaterial => {
-            const updatedMaterial = materialsMap.get(activeMaterial.id);
-            if (updatedMaterial && !updatedMaterial.is_deleted) {
-              // If the material still exists and is not deleted, update its properties
-              // but preserve its current traceQuantity
-              return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity };
-            }
-            // If material was deleted or no longer exists in the library, remove it
-            return null;
-          })
-          .filter((m): m is Material => m !== null);
-      };
-
-      setBasicMaterials(prev => updateActiveList(prev));
-      setAggregates(prev => updateActiveList(prev));
-      setAdditives(prev => updateActiveList(prev));
-    }
-  }, [allUserCustomMaterials, dataLoading]); // Removed basicMaterials, aggregates, additives from dependency array to prevent infinite loops
-
-
-  const activeMaterialIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (Array.isArray(basicMaterials)) basicMaterials.forEach(m => ids.add(m.id));
-    if (Array.isArray(aggregates)) aggregates.forEach(m => ids.add(m.id));
-    if (Array.isArray(additives)) additives.forEach(m => ids.add(m.id));
-    return ids;
-  }, [basicMaterials, aggregates, additives]);
-
-  // Use useCalculatorCalculations hook for calculation logic
+  // Hook para realizar os cálculos
   const {
     updatedBasicMaterials,
     updatedAggregates,
@@ -144,47 +104,124 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     resumoPropFilito,
     totalTraceCost,
     calculateTrace,
-  } = useCalculatorCalculations({ basicMaterials, aggregates, additives, formSize });
+  } = useCalculatorCalculations({
+    basicMaterials: activeBasicMaterials,
+    aggregates: activeAggregates,
+    additives: activeAdditives,
+    formSize,
+  });
 
-  const contextValue = useMemo(() => ({
-    projectName, setProjectName,
-    projectDate, setProjectDate,
-    formSize, setFormSize,
-    observations, setObservations,
+  // Efeito para atualizar os materiais ativos quando allUserCustomMaterials muda
+  useEffect(() => {
+    if (!dataLoading && !isLoadingTrace) {
+      const materialsMap = new Map<string, CustomMaterial>();
+      allUserCustomMaterials.forEach(m => materialsMap.set(m.id, m));
+
+      const updateActiveList = (prevList: Material[]) => {
+        return prevList
+          .map(activeMaterial => {
+            const updatedMaterial = materialsMap.get(activeMaterial.id);
+            if (updatedMaterial && !updatedMaterial.is_deleted) {
+              return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity, calculatedCost: activeMaterial.calculatedCost, proportion: activeMaterial.proportion };
+            }
+            return null;
+          })
+          .filter((m): m is Material => m !== null);
+      };
+
+      setActiveBasicMaterials(prev => updateActiveList(prev));
+      setActiveAggregates(prev => updateActiveList(prev));
+      setActiveAdditives(prev => updateActiveList(prev));
+    }
+  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]);
+
+
+  const calculatorStateValue: CalculatorContextType = useMemo(() => ({
+    // Entradas do usuário
+    projectName,
+    setProjectName,
+    projectDate,
+    setProjectDate,
+    formSize,
+    setFormSize,
+    observations,
+    setObservations,
+
+    // Materiais ativos
+    activeBasicMaterials,
+    setActiveBasicMaterials,
+    activeAggregates,
+    setActiveAggregates,
+    activeAdditives,
+    setActiveAdditives,
+    isLoadingTrace,
+    setIsLoadingTrace,
+
+    // Dados do usuário e materiais
+    userId,
+    allUserCustomMaterials,
+    setAllUserCustomMaterials,
+    savedTraces,
+    setSavedTraces,
+    availableFunctions,
+    setAvailableFunctions,
+    dataLoading,
+    fetchUserData,
+    resetMaterialLibrary,
+    saveCustomMaterialToSupabase,
+    batchUpsertCustomMaterialsToSupabase,
+    deleteCustomMaterialFromSupabase,
+    saveTraceToSupabase,
+    deleteTraceFromSupabase,
+    importMaterialsFromCsv,
+    exportMaterialsToCsv,
+
+    // Propriedades calculadas
     basicMaterials: updatedBasicMaterials,
-    setBasicMaterials,
     aggregates: updatedAggregates,
-    setAggregates,
     additives: updatedAdditives,
-    setAdditives,
-    allUserCustomMaterials, setAllUserCustomMaterials,
-    savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    availableFunctions, setAvailableFunctions,
-    activeMaterialIds,
     calculateTrace,
-    dataLoading,
+  }), [
+    projectName, setProjectName,
+    projectDate, setProjectDate,
+    formSize, setFormSize,
+    observations, setObservations,
+    activeBasicMaterials, setActiveBasicMaterials,
+    activeAggregates, setActiveAggregates,
+    activeAdditives, setActiveAdditives,
+    isLoadingTrace, setIsLoadingTrace,
     userId,
+    allUserCustomMaterials, setAllUserCustomMaterials,
+    savedTraces, setSavedTraces,
+    availableFunctions, setAvailableFunctions,
+    dataLoading,
+    fetchUserData,
+    resetMaterialLibrary,
     saveCustomMaterialToSupabase,
+    batchUpsertCustomMaterialsToSupabase,
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    fetchUserData,
-    resetMaterialLibrary,
-    batchUpsertCustomMaterialsToSupabase,
-  }), [
-    projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
-    setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
-    updatedBasicMaterials, updatedAggregates, updatedAdditives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost, calculateTrace,
-    saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary, batchUpsertCustomMaterialsToSupabase
+    importMaterialsFromCsv,
+    exportMaterialsToCsv,
+    updatedBasicMaterials,
+    updatedAggregates,
+    updatedAdditives,
+    massaBaseTotal,
+    resumoPropAreia,
+    resumoPropGesso,
+    resumoPropFilito,
+    totalTraceCost,
+    calculateTrace,
   ]);
 
   return (
-    <CalculatorContext.Provider value={contextValue}>
+    <CalculatorContext.Provider value={calculatorStateValue}>
       {children}
     </CalculatorContext.Provider>
   );
@@ -193,7 +230,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
 export const useCalculatorState = () => {
   const context = useContext(CalculatorContext);
   if (context === undefined) {
-    throw new Error("useCalculatorState must be used within a CalculatorProvider");
+    throw new Error('useCalculatorState must be used within a CalculatorProvider');
   }
   return context;
 };

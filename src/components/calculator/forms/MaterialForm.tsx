@@ -11,11 +11,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 interface MaterialFormProps {
-  initialMaterial?: Material | null;
+  initialMaterial?: MaterialPayload | null; // Changed to MaterialPayload
   onSubmit: (material: MaterialPayload) => void;
   onCancel: () => void;
   isNewMaterial: boolean;
-  availableFunctions: string[]; // NOVA PROPRIEDADE
+  availableFunctions: string[];
 }
 
 const MaterialForm: React.FC<MaterialFormProps> = ({
@@ -23,9 +23,8 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   onSubmit,
   onCancel,
   isNewMaterial,
-  availableFunctions, // NOVA PROPRIEDADE
+  availableFunctions,
 }) => {
-  // Initialize state with default values or values from initialMaterial
   const [name, setName] = useState(initialMaterial?.name || "");
   const [description, setDescription] = useState(initialMaterial?.description || "");
   const [traceQuantity, setTraceQuantity] = useState(initialMaterial?.traceQuantity ?? 0);
@@ -41,7 +40,6 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   const [isDefault, setIsDefault] = useState(initialMaterial?.isDefault ?? false);
   const [isDeleted, setIsDeleted] = useState(initialMaterial?.is_deleted ?? false);
 
-  // Effect to update form fields if initialMaterial changes (e.g., when opening modal for different material)
   useEffect(() => {
     setName(initialMaterial?.name || "");
     setDescription(initialMaterial?.description || "");
@@ -82,7 +80,8 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const materialPayload: MaterialPayload = {
-      id: initialMaterial?.id, // Keep ID for updates
+      id: initialMaterial?.id,
+      // user_id will be added by the parent component (modal)
       name,
       description,
       traceQuantity,
@@ -95,7 +94,7 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       purchaseLinks,
       isDefault,
       is_deleted: isDeleted,
-      created_at: initialMaterial?.created_at, // Preserve original creation date if updating
+      created_at: initialMaterial?.created_at, // Use optional chaining for created_at
       updated_at: new Date().toISOString(),
     };
     onSubmit(materialPayload);
@@ -159,7 +158,7 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       </div>
       <div className="grid grid-cols-4 items-center gap-4">
         <Label htmlFor="materialType" className="text-right">Tipo</Label>
-        <Select value={type} onValueChange={setType}>
+        <Select value={type} onValueChange={(value) => setType(value as Material['type'])}>
           <SelectTrigger id="materialType" className="col-span-3">
             <SelectValue placeholder="Selecione um tipo" />
           </SelectTrigger>
@@ -175,15 +174,19 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       <div className="grid grid-cols-4 items-start gap-4">
         <Label className="text-right pt-2">Funções</Label>
         <div className="col-span-3 space-y-2">
-          {functionDescriptions.map((func, index) => (
-            <div key={index} className="flex items-center gap-2 bg-secondary p-2 rounded-md">
-              {functionIconMap[func] && React.createElement(functionIconMap[func], { className: "h-4 w-4 text-primary" })}
-              <span className="flex-grow text-sm">{func}</span>
-              <Button variant="ghost" size="icon" onClick={() => handleRemoveFunctionDescription(func)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
+          {functionDescriptions.map((func, index) => {
+            const functionData = functionIconMap[func];
+            const IconComponent = functionData ? functionData.icon : null;
+            return (
+              <div key={index} className="flex items-center gap-2 bg-secondary p-2 rounded-md">
+                {IconComponent && <IconComponent className="h-4 w-4 text-primary" />}
+                <span className="flex-grow text-sm">{func}</span>
+                <Button variant="ghost" size="icon" onClick={() => handleRemoveFunctionDescription(func)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })}
           <div className="flex gap-2">
             <Select value={newFunctionDescription} onValueChange={setNewFunctionDescription}>
               <SelectTrigger className="flex-grow">
