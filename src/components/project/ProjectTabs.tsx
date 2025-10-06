@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Plus, X, Save, AlertCircle } from "lucide-react";
+import { Plus, X, Save, AlertCircle, BookOpen } from "lucide-react"; // Adicionado BookOpen para o ícone da biblioteca
 import { ProjectTab } from "@/types/project";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,16 +10,15 @@ import ProjectInfoForm from "./ProjectInfoForm";
 import { SavedTrace } from "@/types/materials";
 import { v4 as uuidv4 } from 'uuid';
 import AppButton from "../AppButton";
-import SavedTracesSection from "../calculator/SavedTracesSection";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
+import { useNavigate } from "react-router-dom"; // Importar useNavigate
 
 interface ProjectTabsProps {
-  savedTraces: SavedTrace[];
   onSaveTrace: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<any>;
   fetchUserData: () => Promise<void>;
 }
 
-const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fetchUserData }) => {
+const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData }) => {
   const { user } = useAuth();
   const calculatorState = useCalculatorState();
   const {
@@ -30,10 +29,15 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
     setProjectDate,
     setFormSize,
     setObservations,
-    // loadTrace removido daqui
+    projectId: currentProjectIdInState, // Obter o projectId do calculatorState
+    projectName: currentProjectNameInState,
+    projectDate: currentProjectDateInState,
+    formSize: currentFormSizeInState,
+    observations: currentObservationsInState,
   } = calculatorState;
 
-  const { resetForm, deleteSavedTrace, clearAllSavedTraces, setTraceAsDefault, loadTrace } = useTraceManagement(calculatorState); // loadTrace agora é desestruturado corretamente aqui
+  const { resetForm, loadTrace, savedTraces } = useTraceManagement(calculatorState);
+  const navigate = useNavigate(); // Inicializar useNavigate
 
   const [openTabs, setOpenTabs] = useState<ProjectTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>("new-project-1");
@@ -43,6 +47,31 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
       handleNewProject();
     }
   }, [openTabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Efeito para reagir a um projeto carregado externamente (ex: da Biblioteca)
+  useEffect(() => {
+    if (currentProjectIdInState) {
+      const existingTab = openTabs.find(tab => tab.projectId === currentProjectIdInState);
+      if (existingTab) {
+        setActiveTabId(existingTab.tabId);
+      } else {
+        const newTabId = uuidv4();
+        const loadedProject: ProjectTab = {
+          tabId: newTabId,
+          projectId: currentProjectIdInState,
+          projectName: currentProjectNameInState,
+          projectDate: currentProjectDateInState,
+          formSize: currentFormSizeInState,
+          observations: currentObservationsInState || "",
+          isDirty: false,
+        };
+        setOpenTabs((prev) => [...prev, loadedProject]);
+        setActiveTabId(newTabId);
+        // Não precisa chamar loadTrace aqui, pois o calculatorState já está atualizado
+      }
+    }
+  }, [currentProjectIdInState, currentProjectNameInState, currentProjectDateInState, currentFormSizeInState, currentObservationsInState, openTabs]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const handleNewProject = useCallback(() => {
     const newTabId = uuidv4();
@@ -166,34 +195,6 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
     }
   }, [user?.id, activeTabId, openTabs, onSaveTrace, fetchUserData, activeBasicMaterials, activeAggregates, activeAdditives]);
 
-  const handleLoadSavedTrace = useCallback((trace: SavedTrace) => {
-    const existingTab = openTabs.find(tab => tab.projectId === trace.id);
-    if (existingTab) {
-      setActiveTabId(existingTab.tabId);
-      toast.info(`Alternando para o projeto "${trace.project_name}".`);
-      return;
-    }
-
-    const newTabId = uuidv4();
-    const loadedProject: ProjectTab = {
-      tabId: newTabId,
-      projectId: trace.id,
-      projectName: trace.project_name,
-      projectDate: trace.project_date,
-      formSize: trace.form_size,
-      observations: trace.observations || "",
-      isDirty: false,
-    };
-    setOpenTabs((prev) => [...prev, loadedProject]);
-    setActiveTabId(newTabId);
-    loadTrace(trace);
-    setProjectName(trace.project_name);
-    setProjectDate(trace.project_date);
-    setFormSize(trace.form_size);
-    setObservations(trace.observations || "");
-    toast.success(`Projeto "${trace.project_name}" carregado em uma nova aba.`);
-  }, [openTabs, loadTrace, setProjectName, setProjectDate, setFormSize, setObservations]);
-
   useEffect(() => {
     setOpenTabs(prevTabs => {
       return prevTabs.map(tab => {
@@ -238,6 +239,9 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
           </AppButton>
           <AppButton onClick={handleSaveActiveProject} className="flex items-center text-sm h-9">
             <Save className="mr-1 h-4 w-4" /> Salvar Aba
+          </AppButton>
+          <AppButton onClick={() => navigate("/library")} className="flex items-center text-sm h-9">
+            <BookOpen className="mr-1 h-4 w-4" /> Biblioteca
           </AppButton>
         </div>
       </div>
@@ -292,13 +296,6 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
           </TabsContent>
         ))}
       </Tabs>
-      <SavedTracesSection
-        savedTraces={savedTraces}
-        onLoadTrace={handleLoadSavedTrace}
-        onDeleteSavedTrace={deleteSavedTrace}
-        onClearAllSavedTraces={clearAllSavedTraces}
-        onSetAsDefault={setTraceAsDefault}
-      />
     </div>
   );
 };
