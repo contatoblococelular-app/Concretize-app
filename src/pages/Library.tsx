@@ -21,17 +21,20 @@ import AppButton from "@/components/AppButton";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { useCalculatorState } from "@/contexts/CalculatorContext"; // Importar useCalculatorState
 
 const Library: React.FC = () => {
   const { user } = useAuth();
+  const calculatorState = useCalculatorState(); // Obter o estado completo da calculadora
+  const { savedTraces, fetchSavedTraces } = calculatorState; // Obter savedTraces e fetchSavedTraces do calculatorState
+
   const {
-    savedTraces,
-    fetchSavedTraces,
     deleteSavedTrace,
     clearAllSavedTraces,
     setTraceAsDefault,
     loadTrace,
-  } = useTraceManagement();
+  } = useTraceManagement(calculatorState); // Passar calculatorState para useTraceManagement
+  
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -92,7 +95,7 @@ const Library: React.FC = () => {
           <h2 className="text-xl font-semibold text-primary text-center sm:text-left">
             Biblioteca de Projetos
           </h2>
-          {savedTraces.length > 0 && (
+          {savedTraces && savedTraces.length > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <AppButton variant="destructive" className="text-sm h-8">Limpar Todos</AppButton>
@@ -113,7 +116,7 @@ const Library: React.FC = () => {
           )}
         </div>
 
-        {savedTraces.length === 0 ? (
+        {savedTraces && savedTraces.length === 0 ? (
           <p className="text-muted-foreground">Nenhum traço salvo ainda. Salve um projeto para vê-lo aqui.</p>
         ) : (
           <div className="overflow-x-auto">
@@ -127,7 +130,7 @@ const Library: React.FC = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {savedTraces.map((trace) => (
+                {savedTraces && savedTraces.map((trace) => (
                   <TableRow key={trace.id}>
                     <TableCell className="font-medium">{trace.project_name}</TableCell>
                     <TableCell>{format(new Date(trace.project_date), "dd/MM/yyyy", { locale: ptBR })}</TableCell>
