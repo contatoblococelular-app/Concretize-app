@@ -42,6 +42,8 @@ interface CalculatorState {
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
   isLoadingTrace: boolean;
   setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
+  importMaterialsFromCsv: (csvString: string) => Promise<void>;
+  exportMaterialsToCsv: () => void;
 
   // Propriedades calculadas
   basicMaterials: Material[];
@@ -87,6 +89,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
+    importMaterialsFromCsv,
+    exportMaterialsToCsv,
   } = useCalculatorData({ isLoadingTrace, setIsLoadingTrace });
 
   // Hook para realizar os cálculos
@@ -144,6 +148,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
+    importMaterialsFromCsv,
+    exportMaterialsToCsv,
 
     // Propriedades calculadas
     basicMaterials: updatedBasicMaterials,
@@ -176,6 +182,8 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
+    importMaterialsFromCsv,
+    exportMaterialsToCsv,
     updatedBasicMaterials,
     updatedAggregates,
     updatedAdditives,
