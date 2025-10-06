@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import HeroSection from "@/components/sections/HeroSection";
 import FeaturesSection from "@/components/sections/FeaturesSection";
-import ProductsSection from "@/components/sections/ProductsSection";
+import OurProductsSection from "@/components/sections/OurProductsSection"; // Importação atualizada
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import CTASection from "@/components/sections/CTASection";
 import Footer from "@/components/layout/Footer";
@@ -45,7 +45,7 @@ const Index = () => {
     <div className="min-h-screen bg-background text-foreground">
       <main>
         <HeroSection />
-        <ProductsSection />
+        <OurProductsSection /> {/* Uso do componente atualizado */}
         <FeaturesSection />
         <TestimonialsSection />
         <CTASection />
