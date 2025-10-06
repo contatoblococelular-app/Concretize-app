@@ -30,10 +30,10 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
     setProjectDate,
     setFormSize,
     setObservations,
-    loadTrace,
+    // loadTrace removido daqui
   } = calculatorState;
 
-  const { resetForm, deleteSavedTrace, clearAllSavedTraces, setTraceAsDefault } = useTraceManagement(calculatorState);
+  const { resetForm, deleteSavedTrace, clearAllSavedTraces, setTraceAsDefault, loadTrace } = useTraceManagement(calculatorState); // loadTrace agora é desestruturado corretamente aqui
 
   const [openTabs, setOpenTabs] = useState<ProjectTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>("new-project-1");
