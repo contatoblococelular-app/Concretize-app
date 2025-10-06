@@ -10,9 +10,9 @@ export const useLoadTrace = (calculatorState: ReturnType<typeof useCalculatorSta
     setProjectDate,
     setFormSize,
     setObservations,
-    setBasicMaterials,
-    setAggregates,
-    setAdditives,
+    setActiveBasicMaterials, // Corrigido para setActiveBasicMaterials
+    setActiveAggregates,     // Corrigido para setActiveAggregates
+    setActiveAdditives,      // Corrigido para setActiveAdditives
     setIsLoadingTrace,
   } = calculatorState;
 
@@ -59,14 +59,14 @@ export const useLoadTrace = (calculatorState: ReturnType<typeof useCalculatorSta
     console.log("[useLoadTrace] Setting aggregates:", loadedAggregates);
     console.log("[useLoadTrace] Setting additives:", loadedAdditives);
 
-    setBasicMaterials(loadedBasicMaterials);
-    setAggregates(loadedAggregates);
-    setAdditives(loadedAdditives);
+    setActiveBasicMaterials(loadedBasicMaterials); // Corrigido
+    setActiveAggregates(loadedAggregates);         // Corrigido
+    setActiveAdditives(loadedAdditives);           // Corrigido
 
     setTimeout(() => setIsLoadingTrace(false), 50); 
 
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [userId, setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setIsLoadingTrace, hydrateMaterial]);
+  }, [userId, setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives, setIsLoadingTrace, hydrateMaterial]);
 
   return {
     loadTrace,
