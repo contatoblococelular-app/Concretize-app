@@ -8,23 +8,8 @@ const OurProductsSection: React.FC = () => {
   const { addToCart } = useCart();
   const navigate = useNavigate();
 
-  // SVG background for products section - formatted in multiple lines
-  const chemicalBgAltSvg = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-    <g fill="none" stroke="rgba(105, 103, 244, 0.1)" stroke-width="1.5">
-      <circle cx="100" cy="100" r="12" fill="rgba(105, 103, 244, 0.15)"/>
-      <circle cx="200" cy="100" r="10" fill="rgba(105, 103, 244, 0.12)"/>
-      <circle cx="150" cy="180" r="14" fill="rgba(105, 103, 244, 0.18)"/>
-      <circle cx="80" cy="200" r="9" fill="rgba(105, 103, 244, 0.12)"/>
-      <circle cx="220" cy="200" r="11" fill="rgba(105, 103, 244, 0.14)"/>
-      <line x1="100" y1="100" x2="200" y2="100"/>
-      <line x1="200" y1="100" x2="150" y2="180"/>
-      <line x1="150" y1="180" x2="80" y2="200"/>
-      <line x1="150" y1="180" x2="220" y2="200"/>
-      <line x1="100" y1="100" x2="150" y2="180"/>
-      <line x1="200" y1="100" x2="220" y2="200"/>
-      <line x1="100" y1="100" x2="80" y2="200"/>
-    </g>
-  </svg>')`;
+  // SVG background para a seção de produtos - formatado em uma única linha
+  const chemicalBgAltSvg = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"300\" viewBox=\"0 0 300 300\"><g fill=\"none\" stroke=\"rgba(105, 103, 244, 0.1)\" stroke-width=\"1.5\"><circle cx=\"100\" cy=\"100\" r=\"12\" fill=\"rgba(105, 103, 244, 0.15)\"/><circle cx=\"200\" cy=\"100\" r=\"10\" fill=\"rgba(105, 103, 244, 0.12)\"/><circle cx=\"150\" cy=\"180\" r=\"14\" fill=\"rgba(105, 103, 244, 0.18)\"/><circle cx=\"80\" cy=\"200\" r=\"9\" fill=\"rgba(105, 103, 244, 0.12)\"/><circle cx=\"220\" cy=\"200\" r=\"11\" fill=\"rgba(105, 103, 244, 0.14)\"/><line x1=\"100\" y1=\"100\" x2=\"200\" y2=\"100\"/><line x1=\"200\" y1=\"100\" x2=\"150\" y2=\"180\"/><line x1=\"150\" y1=\"180\" x2=\"80\" y2=\"200\"/><line x1=\"150\" y1=\"180\" x2=\"220\" y2=\"200\"/><line x1=\"100\" y1=\"100\" x2=\"150\" y2=\"180\"/><line x1=\"200\" y1=\"100\" x2=\"220\" y2=\"200\"/><line x1=\"100\" y1=\"100\" x2=\"80\" y2=\"200\"/></g></svg>')";
 
   return (
     <section id="products" className="relative bg-background py-24 md:py-16">
