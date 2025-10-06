@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Plus, X, Save, AlertCircle, BookOpen } from "lucide-react"; // Adicionado BookOpen para o ícone da biblioteca
+import { Plus, X, Save, AlertCircle, BookOpen } from "lucide-react";
 import { ProjectTab } from "@/types/project";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,7 +11,7 @@ import { SavedTrace } from "@/types/materials";
 import { v4 as uuidv4 } from 'uuid';
 import AppButton from "../AppButton";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
-import { useNavigate } from "react-router-dom"; // Importar useNavigate
+import { useNavigate } from "react-router-dom";
 
 interface ProjectTabsProps {
   onSaveTrace: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<any>;
@@ -29,17 +29,17 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     setProjectDate,
     setFormSize,
     setObservations,
-    projectId: currentProjectIdInState, // Obter o projectId do calculatorState
+    projectId: currentProjectIdInState,
     projectName: currentProjectNameInState,
     projectDate: currentProjectDateInState,
     formSize: currentFormSizeInState,
     observations: currentObservationsInState,
-    savedTraces, // <--- Obtendo savedTraces diretamente do calculatorState
+    savedTraces,
   } = calculatorState;
 
-  const { resetForm, loadTrace } = useTraceManagement(calculatorState); // useTraceManagement não retorna savedTraces
+  const { resetForm, loadTrace } = useTraceManagement(calculatorState);
 
-  const navigate = useNavigate(); // Inicializar useNavigate
+  const navigate = useNavigate();
 
   const [openTabs, setOpenTabs] = useState<ProjectTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>("new-project-1");
@@ -50,7 +50,6 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     }
   }, [openTabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Efeito para reagir a um projeto carregado externamente (ex: da Biblioteca)
   useEffect(() => {
     if (currentProjectIdInState) {
       const existingTab = openTabs.find(tab => tab.projectId === currentProjectIdInState);
@@ -69,7 +68,6 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
         };
         setOpenTabs((prev) => [...prev, loadedProject]);
         setActiveTabId(newTabId);
-        // Não precisa chamar loadTrace aqui, pois o calculatorState já está atualizado
       }
     }
   }, [currentProjectIdInState, currentProjectNameInState, currentProjectDateInState, currentFormSizeInState, currentObservationsInState, openTabs]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -120,7 +118,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     const newActiveTab = openTabs.find(tab => tab.tabId === value);
     if (newActiveTab) {
       if (newActiveTab.projectId) {
-        const traceToLoad = savedTraces?.find(trace => trace.id === newActiveTab.projectId); // Usar optional chaining
+        const traceToLoad = savedTraces?.find(trace => trace.id === newActiveTab.projectId);
         if (traceToLoad) {
           loadTrace(traceToLoad);
         } else {
@@ -201,7 +199,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
     setOpenTabs(prevTabs => {
       return prevTabs.map(tab => {
         if (tab.projectId) {
-          const matchingSavedTrace = savedTraces?.find(st => st.id === tab.projectId); // Usar optional chaining
+          const matchingSavedTrace = savedTraces?.find(st => st.id === tab.projectId);
           if (matchingSavedTrace) {
             return {
               ...tab,
@@ -220,8 +218,6 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
           }
         }
         return tab;
-      }).filter(tab => {
-        return true;
       });
     });
   }, [savedTraces]);
@@ -293,8 +289,8 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ onSaveTrace, fetchUserData })
                 observations={activeTab.observations}
                 setObservations={(obs) => handleProjectFormChange(activeTab.tabId, "observations", obs)}
                 onSave={handleSaveActiveProject}
-                savedTraces={savedTraces || []} {/* Passando savedTraces para ProjectInfoForm */}
-                onLoadTrace={loadTrace} {/* Passando loadTrace para ProjectInfoForm */}
+                savedTraces={savedTraces || []}
+                onLoadTrace={loadTrace}
               />
             )}
           </TabsContent>
