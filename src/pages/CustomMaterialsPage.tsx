@@ -14,7 +14,8 @@ import { Material, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"; // Importar Popover
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"; // Importar Tooltip
+import FunctionLegend from "@/components/calculator/FunctionLegend"; // Importar FunctionLegend
 
 const CustomMaterialsPage: React.FC = () => {
   const calculatorState = useCalculatorState();
@@ -85,38 +86,65 @@ const CustomMaterialsPage: React.FC = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="min-w-[150px]">Nome</TableHead>
-                      <TableHead className="min-w-[250px]">Descrição</TableHead>
+                      {/* Descrição removida, agora em tooltip no nome */}
                       <TableHead className="min-w-[100px]">Quant. Traço</TableHead>
                       <TableHead className="min-w-[100px]">Quant. Compra</TableHead>
                       <TableHead className="min-w-[100px]">Preço Total</TableHead>
                       <TableHead className="min-w-[100px]">Tipo</TableHead>
-                      <TableHead className="min-w-[200px]">Funções</TableHead>
-                      <TableHead className="text-center min-w-[80px]">Links</TableHead> {/* Ajustado para ícone */}
+                      <TableHead className="text-center min-w-[100px]">Funções</TableHead> {/* Largura ajustada e centralizado */}
+                      <TableHead className="text-center min-w-[80px]">Links</TableHead>
                       <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {activeCustomMaterials.map((material) => (
                       <TableRow key={material.id}>
-                        <TableCell className="font-medium">{material.name}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm whitespace-normal">{material.description || '-'}</TableCell>
+                        <TableCell className="font-medium">
+                          {material.description ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>{material.name}</span>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs p-2 text-sm">
+                                {material.description}
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <span>{material.name}</span>
+                          )}
+                        </TableCell>
                         <TableCell>{material.traceQuantity.toFixed(2)} {material.traceUnit}</TableCell>
                         <TableCell>{material.baseQuantity.toFixed(2)} {material.baseUnit}</TableCell>
                         <TableCell>R$ {material.fullPrice.toFixed(2).replace(".", ",")}</TableCell>
                         <TableCell>{material.type === 'materiaisBasicos' ? 'Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos'}</TableCell>
-                        <TableCell className="text-sm whitespace-normal">
-                          {(material.functionDescriptions || []).join(', ') || '-'}
+                        <TableCell className="text-sm text-center"> {/* Centralizar ícones */}
+                          <div className="flex flex-wrap gap-1 justify-center">
+                            {(material.functionDescriptions || []).length > 0 ? (
+                              (material.functionDescriptions || []).map((func, index) => {
+                                const functionData = functionIconMap[func];
+                                if (!functionData) return null;
+                                const IconComponent = functionData.icon;
+                                return (
+                                  <span key={index} title={func}> {/* Tooltip para o nome da função */}
+                                    <IconComponent size={16} className={cn(functionData.colorClass)} />
+                                  </span>
+                                );
+                              })
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </div>
                         </TableCell>
-                        <TableCell className="text-center"> {/* Centralizar o ícone */}
+                        <TableCell className="text-center">
                           {(material.purchaseLinks && material.purchaseLinks.length > 0) ? (
-                            <Popover>
-                              <PopoverTrigger asChild>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" className="h-8 w-8">
                                   <ExternalLink className="h-4 w-4 text-blue-600" />
                                   <span className="sr-only">Ver Links de Compra</span>
                                 </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-64 p-2">
+                              </TooltipTrigger>
+                              <TooltipContent className="w-64 p-2">
                                 <div className="flex flex-col gap-1">
                                   <p className="text-sm font-semibold mb-1">Links de Compra:</p>
                                   {(material.purchaseLinks || []).map((link, index) => (
@@ -131,8 +159,8 @@ const CustomMaterialsPage: React.FC = () => {
                                     </a>
                                   ))}
                                 </div>
-                              </PopoverContent>
-                            </Popover>
+                              </TooltipContent>
+                            </Tooltip>
                           ) : (
                             <span className="text-muted-foreground">-</span>
                           )}
@@ -155,6 +183,9 @@ const CustomMaterialsPage: React.FC = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Legenda de Funções */}
+        <FunctionLegend availableFunctions={availableFunctions} />
 
         <footer className="text-center text-muted-foreground text-sm mt-8">
           <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
