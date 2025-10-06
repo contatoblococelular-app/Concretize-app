@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload, Download, XCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, ExternalLink, Settings, Undo2, Upload, Download } from "lucide-react"; // Importar Download
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,37 +22,26 @@ const CustomMaterialsPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState);
   const materialActions = useMaterialActions(calculatorState);
 
-  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState;
+  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState; // Adicionar exportMaterialsToCsv
   const { openEditMaterialModal, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen, newMaterialInitialType, handleAddNewMaterial, isEditMaterialModalOpen, setIsEditMaterialModalOpen, editingMaterial, saveEditedMaterialHandler } = materialModals;
-  const { softDeleteAndRemoveActiveItem, restoreMaterial, permanentlyDeleteItem } = materialActions;
+  const { softDeleteAndRemoveActiveItem } = materialActions;
 
   const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null); // Ref para o input de arquivo
 
-  // Agora exibe TODOS os materiais, incluindo os deletados
-  const allMaterialsToDisplay = useMemo(() => {
-    return allUserCustomMaterials;
+  const activeCustomMaterials = useMemo(() => {
+    return allUserCustomMaterials.filter(m => !m.is_deleted);
   }, [allUserCustomMaterials]);
 
   const handleEditMaterial = (material: Material) => {
     openEditMaterialModal(material);
   };
 
-  const handleToggleMaterialStatus = async (material: Material) => {
-    if (material.is_deleted) {
-      // Se o material está desativado, restaurar
-      await restoreMaterial(material);
-    } else {
-      // Se o material está ativo, desativar
-      if (material.isDefault) {
-        toast.info("Materiais padrão do sistema não podem ser excluídos, apenas desativados.");
-      }
-      await softDeleteAndRemoveActiveItem(material);
+  const handleDeleteMaterial = async (material: Material) => {
+    if (material.isDefault) {
+      toast.info("Materiais padrão do sistema não podem ser excluídos, apenas desativados.");
     }
-  };
-
-  const handlePermanentlyDeleteMaterial = async (material: Material) => {
-    await permanentlyDeleteItem(material);
+    await softDeleteAndRemoveActiveItem(material);
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,38 +184,35 @@ Sorbitol,,,ml,,,,,,,,,
               <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-4 w-4 mr-2" /> Importar CSV
               </Button>
-              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}>
+              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}> {/* Novo botão de exportar */}
                 <Download className="h-4 w-4 mr-2" /> Exportar CSV
               </Button>
             </div>
           </CardHeader>
           <CardContent className="pt-4">
-            {allMaterialsToDisplay.length === 0 ? (
+            {activeCustomMaterials.length === 0 ? (
               <div className="text-center py-8 border border-dashed border-muted-foreground/30 rounded-md text-muted-foreground text-sm">
-                <p>Nenhum material encontrado.</p>
-                <p className="mt-1">Adicione um novo material ou importe via CSV para começar!</p>
+                <p>Nenhum material personalizado ativo encontrado.</p>
+                <p className="mt-1">Adicione um novo material para começar!</p>
               </div>
             ) : (
-              <div className="overflow-x-auto"> {/* Keep overflow-x-auto here to allow scrolling if content is too wide */}
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Quant. Traço</TableHead>
-                      <TableHead>Unid. Traço</TableHead>
-                      <TableHead>Quant. Compra</TableHead>
-                      <TableHead>Unid. Compra</TableHead>
-                      <TableHead>Preço Total</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead className="text-center">Funções</TableHead>
-                      <TableHead className="text-center">Links</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
+                      <TableHead className="min-w-[150px]">Nome</TableHead>
+                      <TableHead className="min-w-[100px]">Quant. Traço</TableHead>
+                      <TableHead className="min-w-[100px]">Quant. Compra</TableHead>
+                      <TableHead className="min-w-[100px]">Preço Total</TableHead>
+                      <TableHead className="min-w-[100px]">Tipo</TableHead>
+                      <TableHead className="text-center min-w-[100px]">Funções</TableHead>
+                      <TableHead className="text-center min-w-[80px]">Links</TableHead>
+                      <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {allMaterialsToDisplay.map((material) => (
-                      <TableRow key={material.id} className={cn(material.is_deleted && "opacity-60 bg-muted/50")}>
+                    {activeCustomMaterials.map((material) => (
+                      <TableRow key={material.id}>
                         <TableCell className="font-medium">
                           {material.description ? (
                             <Tooltip>
@@ -241,21 +227,8 @@ Sorbitol,,,ml,,,,,,,,,
                             <span>{material.name}</span>
                           )}
                         </TableCell>
-                        <TableCell>
-                          {material.is_deleted ? (
-                            <span className="inline-flex items-center rounded-md bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive ring-1 ring-inset ring-destructive/20">
-                              <XCircle className="h-3 w-3 mr-1" /> Desativado
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center rounded-md bg-success/10 px-2 py-1 text-xs font-medium text-success ring-1 ring-inset ring-success/20">
-                              Ativo
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell>{material.traceQuantity.toFixed(2)}</TableCell>
-                        <TableCell>{material.traceUnit}</TableCell>
-                        <TableCell>{material.baseQuantity.toFixed(2)}</TableCell>
-                        <TableCell>{material.baseUnit}</TableCell>
+                        <TableCell>{material.traceQuantity.toFixed(2)} {material.traceUnit}</TableCell>
+                        <TableCell>{material.baseQuantity.toFixed(2)} {material.baseUnit}</TableCell>
                         <TableCell>R$ {material.fullPrice.toFixed(2).replace(".", ",")}</TableCell>
                         <TableCell>{material.type === 'materiaisBasicos' ? 'Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos'}</TableCell>
                         <TableCell className="text-sm text-center">
@@ -311,20 +284,9 @@ Sorbitol,,,ml,,,,,,,,,
                             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleEditMaterial(material)}>
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            {material.is_deleted ? (
-                              <>
-                                <Button variant="outline" size="icon" className="h-8 w-8 text-primary border-primary hover:bg-primary hover:text-white" onClick={() => handleToggleMaterialStatus(material)}>
-                                  <Undo2 className="h-4 w-4" />
-                                </Button>
-                                <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handlePermanentlyDeleteMaterial(material)}>
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </>
-                            ) : (
-                              <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleToggleMaterialStatus(material)}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
+                            <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteMaterial(material)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
