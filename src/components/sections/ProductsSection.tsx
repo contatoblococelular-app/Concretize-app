@@ -1,6 +1,6 @@
 import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
-import { Calculator, Settings } from "lucide-react";
+import { Calculator, Settings, Wrench } from "lucide-react"; // Importar Wrench
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
 
@@ -52,13 +52,13 @@ const ProductsSection: React.FC = () => {
             onViewDetails={() => navigate("/custom-materials")} // Redireciona para a nova página
             bgColorClass="bg-purple-500" // Cor de fundo personalizada
           />
-          {/* Calculadora II */}
+          {/* Gerenciamento de Projeto */}
           <ProductCard
-            icon={Calculator}
+            icon={Wrench} {/* Alterado para Wrench */}
             title="Gerenciamento de Projeto"
             description="Crie e armazene informações detalhadas sobre seus projetos de concreto."
             price={0.0} // Gratuito
-            badge="Grátis" // Alterado para Grátis, pois a página já é funcional
+            badge="Grátis"
             onViewDetails={() => navigate("/calculator-ii")} // Redireciona para a nova página de projetos
             bgColorClass="bg-orange-500" // Cor de fundo personalizada
           />
