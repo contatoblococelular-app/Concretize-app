@@ -26,7 +26,7 @@ import { useCalculatorState } from "@/contexts/CalculatorContext"; // Importar u
 const Library: React.FC = () => {
   const { user } = useAuth();
   const calculatorState = useCalculatorState(); // Obter o estado completo da calculadora
-  const { savedTraces, fetchSavedTraces } = calculatorState; // Obter savedTraces e fetchSavedTraces do calculatorState
+  const { savedTraces, fetchUserData } = calculatorState; // Obter savedTraces e fetchUserData do calculatorState
 
   const {
     deleteSavedTrace,
@@ -39,9 +39,9 @@ const Library: React.FC = () => {
 
   useEffect(() => {
     if (user?.id) {
-      fetchSavedTraces();
+      fetchUserData(); // Usar fetchUserData para carregar todos os dados do usuário, incluindo traços
     }
-  }, [user?.id, fetchSavedTraces]);
+  }, [user?.id, fetchUserData]);
 
   const handleDelete = async (traceId: string) => {
     try {
