@@ -1,6 +1,6 @@
 import React from "react";
 import ProductCard from "@/components/cards/ProductCard";
-import { Calculator, Settings, Wrench } from "lucide-react"; // Importar Wrench
+import { Calculator, Settings, Wrench } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
 
