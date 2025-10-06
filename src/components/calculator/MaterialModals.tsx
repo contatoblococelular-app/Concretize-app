@@ -12,7 +12,7 @@ interface MaterialModalsProps {
   materialActions: ReturnType<typeof useMaterialActions>;
 }
 
-const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorState, materialActions }) => {
+const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorState }) => {
   return (
     <>
       <AddMaterialModal modalState={modalState} calculatorState={calculatorState} />

@@ -121,7 +121,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
 
     const materialToUpdate: MaterialPayload = {
       ...material,
-      user_id: userId, // Garantido que user_id está presente
+      user_id: userId,
       isDefault: false,
       is_deleted: true,
       updated_at: new Date().toISOString(),
@@ -140,6 +140,27 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     }
   }, [userId, fetchUserData, saveCustomMaterialToSupabase]);
 
+  const restoreMaterial = useCallback(async (material: CustomMaterial) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para restaurar materiais.");
+      return;
+    }
+    const materialToRestore: MaterialPayload = {
+      ...material,
+      user_id: userId,
+      is_deleted: false,
+      updated_at: new Date().toISOString(),
+    };
+    try {
+      await saveCustomMaterialToSupabase(materialToRestore);
+      await fetchUserData();
+      toast.success(`Material "${material.name}" restaurado com sucesso.`);
+    } catch (error: any) {
+      console.error("Error restoring material:", error.message);
+      toast.error("Erro ao restaurar material.");
+    }
+  }, [userId, fetchUserData, saveCustomMaterialToSupabase]);
+
   const permanentlyDeleteItem = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
       toast.error("Você precisa estar logado para excluir materiais.");
@@ -153,7 +174,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
         const tombstone: MaterialPayload = {
           ...material,
           id: material.id,
-          user_id: userId, // Garantido que user_id está presente
+          user_id: userId,
           isDefault: false,
           is_deleted: true,
           created_at: material.created_at || new Date().toISOString(),
@@ -182,6 +203,7 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     saveEditedMaterial,
     softDeleteAndRemoveActiveItem,
     permanentlyDeleteItem,
+    restoreMaterial,
     generateId,
   };
 };

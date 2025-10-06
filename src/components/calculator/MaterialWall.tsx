@@ -1,11 +1,10 @@
 import React from "react";
-import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
+import { Material, CustomMaterial } from "@/types/materials";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusSquare, Pencil, XCircle, SquarePlus, X } from "lucide-react";
+import { PlusSquare, Pencil, XCircle, SquarePlus, X, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { toast } from "sonner";
 
 interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
@@ -14,6 +13,7 @@ interface MaterialWallProps {
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
   onDeselectAll: () => void;
+  onOpenDeletedMaterialsModal: () => void; // Nova prop
   userId: string | undefined;
 }
 
@@ -24,10 +24,9 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
   onOpenEditMaterialModal,
   onAddCustomMaterial,
   onDeselectAll,
+  onOpenDeletedMaterialsModal, // Nova prop
   userId,
 }) => {
-  console.log("[MaterialWall] Prop 'allUserCustomMaterials' received:", allUserCustomMaterials);
-
   const { defaultMaterials, customMaterials } = React.useMemo(() => {
     const materialsMap = new Map<string, Material>();
     const deletedCustomMaterialIds = new Set(allUserCustomMaterials.filter(m => m.is_deleted).map(m => m.id));
@@ -49,12 +48,6 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
 
     const finalDefaultMaterials = allMaterials.filter(m => m.isDefault);
     const finalCustomMaterials = allMaterials.filter(m => !m.isDefault);
-
-    console.log("[MaterialWall] allUserCustomMaterials (raw prop):", allUserCustomMaterials);
-    console.log("[MaterialWall] activeCustomMaterialIds:", Array.from(activeCustomMaterialIds));
-    console.log("[MaterialWall] deletedCustomMaterialIds:", Array.from(deletedCustomMaterialIds));
-    console.log("[MaterialWall] Computed defaultMaterials:", finalDefaultMaterials);
-    console.log("[MaterialWall] Computed customMaterials:", finalCustomMaterials);
 
     return {
       defaultMaterials: finalDefaultMaterials,
@@ -97,9 +90,12 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
     <Card className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">
       <CardHeader className="flex flex-col sm:flex-row items-center justify-between pb-3 gap-2">
         <CardTitle className="text-lg font-semibold text-primary text-center sm:text-left">Todos os Materiais Disponíveis</CardTitle>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap justify-center">
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={onDeselectAll}>
             <X className="h-3 w-3 mr-1" /> Desmarcar Todos
+          </Button>
+          <Button variant="outline" className="h-9 px-3 text-sm" onClick={onOpenDeletedMaterialsModal}>
+            <Trash2 className="h-4 w-4 mr-2" /> Lixeira
           </Button>
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onAddCustomMaterial('materiaisBasicos')}>
             <SquarePlus className="h-4 w-4 mr-2" /> Adicionar Novo

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useCallback } from "react";
+import React, { useMemo, useRef, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -12,7 +12,7 @@ import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/calculator/MaterialWall";
 import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
-import { Button } from "@/components/ui/button";
+import DeletedMaterialsModal from "@/components/calculator/modals/DeletedMaterialsModal"; // Importar o novo modal
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ const CalculatorPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
   const traceManagement = useTraceManagement(calculatorState);
   const chartRef = useRef<HTMLDivElement>(null);
+  const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false); // Estado para o novo modal
 
   const {
     projectName, setProjectName,
@@ -48,8 +49,6 @@ const CalculatorPage: React.FC = () => {
 
   const {
     toggleMaterialInActiveList,
-    softDeleteAndRemoveActiveItem,
-    permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -173,6 +172,7 @@ const CalculatorPage: React.FC = () => {
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
+            onOpenDeletedMaterialsModal={() => setIsDeletedMaterialsModalOpen(true)} // Abrir o modal
             userId={userId}
           />
         </div>
@@ -249,6 +249,7 @@ const CalculatorPage: React.FC = () => {
       </div>
 
       <MaterialModals modalState={materialModals} calculatorState={calculatorState} materialActions={materialActions} />
+      <DeletedMaterialsModal isOpen={isDeletedMaterialsModalOpen} onClose={() => setIsDeletedMaterialsModalOpen(false)} />
     </div>
   );
 };

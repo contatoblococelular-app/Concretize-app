@@ -5,8 +5,8 @@ import MaterialForm from "@/components/calculator/forms/MaterialForm";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
-import { useMaterialActions } from "@/hooks/useMaterialActions"; // Importar useMaterialActions
-import { Trash2 } from "lucide-react"; // Importar o ícone de lixeira
+import { useMaterialActions } from "@/hooks/useMaterialActions";
+import { Trash2 } from "lucide-react";
 
 interface EditMaterialModalProps {
   isOpen: boolean;
@@ -14,7 +14,6 @@ interface EditMaterialModalProps {
   materialToEdit: Material | null;
   onSave: (materialPayload: MaterialPayload) => Promise<void>;
   availableFunctions: string[];
-  materialActions: ReturnType<typeof useMaterialActions>; // Receber materialActions
 }
 
 const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
@@ -23,17 +22,16 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
   materialToEdit,
   onSave,
   availableFunctions,
-  materialActions, // Destruturar materialActions
 }) => {
-  const { userId } = useCalculatorState();
+  const calculatorState = useCalculatorState();
+  const materialActions = useMaterialActions(calculatorState);
+  const { userId } = calculatorState;
   const formRef = useRef<HTMLFormElement>(null);
   const formId = materialToEdit ? `edit-material-form-${materialToEdit.id}` : "new-material-form-edit-modal";
 
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    console.log("[EditMaterialModal] handleFormSubmit called with payload:", JSON.stringify(materialPayload, null, 2));
     try {
       await onSave(materialPayload);
-      toast.success("Material salvo com sucesso!");
       onClose();
     } catch (error: any) {
       console.error("[EditMaterialModal] Error saving material:", error.message);
@@ -43,19 +41,8 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
 
   const handleSoftDelete = async () => {
     if (!materialToEdit) return;
-    const materialPayload: MaterialPayload = {
-      ...materialToEdit,
-      user_id: userId!,
-      is_deleted: true,
-      updated_at: new Date().toISOString(),
-    };
-    try {
-      await materialActions.softDeleteAndRemoveActiveItem(materialPayload);
-      onClose();
-    } catch (error) {
-      console.error("Error soft deleting material from modal:", error);
-      toast.error("Erro ao desativar material.");
-    }
+    await materialActions.softDeleteAndRemoveActiveItem(materialToEdit);
+    onClose();
   };
 
   return (
@@ -77,7 +64,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
           userId={userId}
         />
         <DialogFooter className="flex flex-col sm:flex-row sm:justify-between gap-2 mt-4">
-          {materialToEdit && !materialToEdit.isDefault && ( // Mostrar botão de desativar apenas para materiais personalizados e não padrão
+          {materialToEdit && !materialToEdit.isDefault && (
             <Button
               variant="destructive"
               onClick={handleSoftDelete}
