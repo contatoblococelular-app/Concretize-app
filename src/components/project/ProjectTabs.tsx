@@ -11,26 +11,42 @@ import { SavedTrace } from "@/types/materials";
 import { v4 as uuidv4 } from 'uuid';
 import AppButton from "../AppButton";
 import SavedTracesSection from "../calculator/SavedTracesSection"; // Adicionado: Importação do SavedTracesSection
+import { useTraceManagement } from "@/hooks/useTraceManagement"; // Importar useTraceManagement
 
 interface ProjectTabsProps {
   savedTraces: SavedTrace[];
-  onLoadTrace: (trace: SavedTrace) => void; // This will now be handled internally by ProjectTabs
   onSaveTrace: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<any>;
   fetchUserData: () => Promise<void>;
 }
 
 const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fetchUserData }) => {
   const { user } = useAuth();
+  const calculatorState = useCalculatorState();
+  const {
+    activeBasicMaterials,
+    activeAggregates,
+    activeAdditives,
+    setProjectName,
+    setProjectDate,
+    setFormSize,
+    setObservations,
+    loadTrace, // Função loadTrace do CalculatorContext
+    resetMaterialLibrary, // Função para resetar a biblioteca de materiais
+  } = calculatorState;
+
+  const { resetForm } = useTraceManagement(calculatorState); // Usar resetForm do useTraceManagement
+
   const [openTabs, setOpenTabs] = useState<ProjectTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>("new-project-1"); // Default to a new project tab
 
+  // Efeito para inicializar a primeira aba se não houver nenhuma
   useEffect(() => {
     if (openTabs.length === 0) {
-      // If no tabs are open, create a default "New Project" tab
       handleNewProject();
     }
   }, [openTabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Função para criar uma nova aba de projeto
   const handleNewProject = useCallback(() => {
     const newTabId = uuidv4();
     const newProject: ProjectTab = {
@@ -44,22 +60,28 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
     };
     setOpenTabs((prev) => [...prev, newProject]);
     setActiveTabId(newTabId);
-  }, []);
+    resetForm(); // Limpa os materiais ativos no CalculatorContext para a nova aba
+    setProjectName(newProject.projectName);
+    setProjectDate(newProject.projectDate);
+    setFormSize(newProject.formSize);
+    setObservations(newProject.observations);
+  }, [resetForm, setProjectName, setProjectDate, setFormSize, setObservations]);
 
+  // Função para fechar uma aba
   const handleCloseTab = useCallback((tabId: string) => {
     setOpenTabs((prev) => {
       const tabToClose = prev.find(tab => tab.tabId === tabId);
       if (tabToClose?.isDirty && !window.confirm("Você tem alterações não salvas. Deseja descartá-las?")) {
-        return prev; // Don't close if user cancels
+        return prev; // Não fecha se o usuário cancelar
       }
 
       const updatedTabs = prev.filter((tab) => tab.tabId !== tabId);
       if (updatedTabs.length === 0) {
-        // If no tabs left, open a new default project tab
+        // Se não houver mais abas, cria uma nova aba padrão
         handleNewProject();
-        return []; // Clear current tabs to trigger useEffect
+        return []; // Limpa as abas atuais para acionar o useEffect
       } else if (activeTabId === tabId) {
-        // If the closed tab was active, activate the next available tab
+        // Se a aba fechada era a ativa, ativa a próxima aba disponível
         const currentIndex = prev.findIndex(tab => tab.tabId === tabId);
         const newActiveIndex = currentIndex === 0 ? 0 : currentIndex - 1;
         setActiveTabId(updatedTabs[newActiveIndex]?.tabId || updatedTabs[0].tabId);
@@ -68,18 +90,50 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
     });
   }, [activeTabId, handleNewProject]);
 
+  // Função para mudar a aba ativa
   const handleTabChange = useCallback((value: string) => {
     setActiveTabId(value);
-  }, []);
+    const newActiveTab = openTabs.find(tab => tab.tabId === value);
+    if (newActiveTab) {
+      if (newActiveTab.projectId) {
+        // Se a aba tem um projectId, carrega o traço salvo correspondente
+        const traceToLoad = savedTraces.find(trace => trace.id === newActiveTab.projectId);
+        if (traceToLoad) {
+          loadTrace(traceToLoad);
+        } else {
+          // Se o projeto salvo não for encontrado, reseta o formulário
+          resetForm();
+          toast.error("Projeto salvo não encontrado. Formulário resetado.");
+        }
+      } else {
+        // Se é uma nova aba de projeto, reseta o formulário
+        resetForm();
+      }
+      // Atualiza os campos do formulário com os dados da nova aba
+      setProjectName(newActiveTab.projectName);
+      setProjectDate(newActiveTab.projectDate);
+      setFormSize(newActiveTab.formSize);
+      setObservations(newActiveTab.observations);
+    }
+  }, [openTabs, savedTraces, loadTrace, resetForm, setProjectName, setProjectDate, setFormSize, setObservations]);
 
+  // Função para lidar com mudanças nos campos do formulário do projeto
   const handleProjectFormChange = useCallback((tabId: string, field: keyof ProjectTab, value: any) => {
     setOpenTabs((prev) =>
       prev.map((tab) =>
         tab.tabId === tabId ? { ...tab, [field]: value, isDirty: true } : tab
       )
     );
-  }, []);
+    // Também atualiza o CalculatorContext para refletir as mudanças no projeto ativo
+    if (tabId === activeTabId) {
+      if (field === "projectName") setProjectName(value);
+      if (field === "projectDate") setProjectDate(value);
+      if (field === "formSize") setFormSize(value);
+      if (field === "observations") setObservations(value);
+    }
+  }, [activeTabId, setProjectName, setProjectDate, setFormSize, setObservations]);
 
+  // Função para salvar o projeto ativo
   const handleSaveActiveProject = useCallback(async () => {
     if (!user?.id) {
       toast.error("Você precisa estar logado para salvar um projeto.");
@@ -103,14 +157,14 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
       project_date: activeTab.projectDate,
       form_size: activeTab.formSize,
       observations: activeTab.observations.trim(),
-      basic_materials: [], // This page only manages project info, not materials
-      aggregates: [],
-      additives: [],
+      basic_materials: activeBasicMaterials, // Inclui materiais ativos do CalculatorContext
+      aggregates: activeAggregates,         // Inclui materiais ativos do CalculatorContext
+      additives: activeAdditives,           // Inclui materiais ativos do CalculatorContext
     };
 
     try {
       const savedProject = await onSaveTrace(projectDataToSave);
-      await fetchUserData(); // Refresh saved traces in context
+      await fetchUserData(); // Atualiza os traços salvos no contexto
 
       setOpenTabs((prev) =>
         prev.map((tab) =>
@@ -124,10 +178,11 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
       console.error("Error saving project:", error.message);
       toast.error("Erro ao salvar projeto.");
     }
-  }, [user?.id, activeTabId, openTabs, onSaveTrace, fetchUserData]);
+  }, [user?.id, activeTabId, openTabs, onSaveTrace, fetchUserData, activeBasicMaterials, activeAggregates, activeAdditives]);
 
+  // Função para carregar um traço salvo em uma nova aba
   const handleLoadSavedTrace = useCallback((trace: SavedTrace) => {
-    // Check if this trace is already open in a tab
+    // Verifica se este traço já está aberto em uma aba
     const existingTab = openTabs.find(tab => tab.projectId === trace.id);
     if (existingTab) {
       setActiveTabId(existingTab.tabId);
@@ -135,7 +190,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
       return;
     }
 
-    // If not open, create a new tab for it
+    // Se não estiver aberto, cria uma nova aba para ele
     const newTabId = uuidv4();
     const loadedProject: ProjectTab = {
       tabId: newTabId,
@@ -144,46 +199,47 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
       projectDate: trace.project_date,
       formSize: trace.form_size,
       observations: trace.observations || "",
-      isDirty: false, // Loaded projects are not dirty initially
+      isDirty: false, // Projetos carregados não estão sujos inicialmente
     };
     setOpenTabs((prev) => [...prev, loadedProject]);
     setActiveTabId(newTabId);
+    loadTrace(trace); // Carrega os materiais do traço no CalculatorContext
+    // Atualiza os campos do formulário com os dados do traço carregado
+    setProjectName(trace.project_name);
+    setProjectDate(trace.project_date);
+    setFormSize(trace.form_size);
+    setObservations(trace.observations || "");
     toast.success(`Projeto "${trace.project_name}" carregado em uma nova aba.`);
-  }, [openTabs]);
+  }, [openTabs, loadTrace, setProjectName, setProjectDate, setFormSize, setObservations]);
 
-  // Effect to update tabs when savedTraces from context change (e.g., after save/delete)
+  // Efeito para atualizar as abas quando savedTraces do contexto mudam (ex: após salvar/excluir)
   useEffect(() => {
-    // This effect ensures that if a project is deleted or its name changes externally,
-    // the open tabs reflect that. For simplicity, we'll just ensure active tabs
-    // still correspond to existing saved traces or are marked as new/dirty.
     setOpenTabs(prevTabs => {
       return prevTabs.map(tab => {
         if (tab.projectId) {
           const matchingSavedTrace = savedTraces.find(st => st.id === tab.projectId);
           if (matchingSavedTrace) {
-            // Update tab name/date if it changed in savedTraces, but preserve dirty state
+            // Atualiza nome/data da aba se mudou em savedTraces, mas preserva o estado dirty
             return {
               ...tab,
               projectName: matchingSavedTrace.project_name,
               projectDate: matchingSavedTrace.project_date,
               formSize: matchingSavedTrace.form_size,
               observations: matchingSavedTrace.observations || "",
-              // isDirty is preserved
+              // isDirty é preservado
             };
           } else {
-            // If a saved project was deleted, convert it to a new, dirty project
+            // Se um projeto salvo foi excluído, converte-o para um novo projeto, dirty
             return {
               ...tab,
               projectId: null,
-              isDirty: true, // It's now an unsaved new project
+              isDirty: true, // Agora é um novo projeto não salvo
               projectName: `${tab.projectName} (Excluído)`,
             };
           }
         }
         return tab;
       }).filter(tab => {
-        // If a tab was converted to a "deleted" state and then closed, it won't reappear.
-        // For now, we'll keep it simple and just update its status.
         return true;
       });
     });

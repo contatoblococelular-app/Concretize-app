@@ -19,7 +19,17 @@ const ProjectPage: React.FC = () => {
   const materialActions = useMaterialActions(calculatorState); // Inicializar useMaterialActions
   const materialModals = useMaterialModals(calculatorState, materialActions); // Inicializar useMaterialModals
 
-  const { saveTraceToSupabase, fetchUserData, savedTraces, allUserCustomMaterials, userId } = calculatorState;
+  const {
+    saveTraceToSupabase,
+    fetchUserData,
+    savedTraces,
+    allUserCustomMaterials,
+    userId,
+    activeBasicMaterials, // Obter materiais ativos do contexto
+    activeAggregates,     // Obter materiais ativos do contexto
+    activeAdditives,      // Obter materiais ativos do contexto
+  } = calculatorState;
+
   const { deleteSavedTrace, clearAllSavedTraces, setTraceAsDefault } = useTraceManagement(calculatorState);
 
   const [isInfoModalOpen, setIsInfoModalOpen] = useState<boolean>(false);
@@ -42,9 +52,12 @@ const ProjectPage: React.FC = () => {
     setIsInfoModalOpen(true);
   }, []);
 
-  // Para a MaterialWall na ProjectPage, não há materiais "ativos" no sentido de um cálculo de traço.
-  // Então, passamos um Set vazio para activeMaterialIds.
-  const emptyActiveMaterialIds = useMemo(() => new Set<string>(), []);
+  // activeMaterialIds agora é derivado dos materiais ativos do CalculatorContext
+  const activeMaterialIds = useMemo(() => {
+    const ids = new Set<string>();
+    [...activeBasicMaterials, ...activeAggregates, ...activeAdditives].forEach(m => ids.add(m.id));
+    return ids;
+  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
@@ -67,11 +80,11 @@ const ProjectPage: React.FC = () => {
         <div className="mt-8 mb-8">
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
-            activeMaterialIds={emptyActiveMaterialIds} // Não há materiais ativos na ProjectPage
-            onToggleMaterial={() => toast.info("Selecione materiais na Calculadora para adicioná-los a um traço.")} // Ação desabilitada/informativa
+            activeMaterialIds={activeMaterialIds} // Passa os IDs dos materiais ativos do contexto
+            onToggleMaterial={materialActions.toggleMaterialInActiveList} // Usa a ação real de toggle
             onOpenEditMaterialModal={materialModals.openEditMaterialModal}
             onAddCustomMaterial={materialModals.handleAddCustomMaterialToCategory}
-            onDeselectAll={() => toast.info("Esta página não gerencia materiais ativos para cálculo.")} // Ação desabilitada/informativa
+            onDeselectAll={materialActions.handleDeselectAllMaterials} // Usa a ação real de desmarcar todos
             onOpenDeletedMaterialsModal={() => setIsDeletedMaterialsModalOpen(true)}
             userId={userId}
           />

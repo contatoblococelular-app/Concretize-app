@@ -140,11 +140,19 @@ export const useMaterialActions = (calculatorState: ReturnType<typeof useCalcula
     }
   };
 
+  const handleDeselectAllMaterials = () => {
+    setActiveBasicMaterials([]);
+    setActiveAggregates([]);
+    setActiveAdditives([]);
+    toast.info("Todos os materiais foram desmarcados da calculadora.");
+  };
+
   return {
     toggleMaterialInActiveList,
     handleMaterialValueChange,
     softDeleteAndRemoveActiveItem,
     restoreMaterial,
     permanentlyDeleteItem,
+    handleDeselectAllMaterials,
   };
 };
