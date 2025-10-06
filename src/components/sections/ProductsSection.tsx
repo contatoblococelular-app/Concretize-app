@@ -59,7 +59,7 @@ const ProductsSection: React.FC = () => {
             description="Uma versão avançada da calculadora com funcionalidades adicionais para traços complexos."
             price={0.0} // Gratuito
             badge="Em Breve"
-            onViewDetails={() => console.log("Calculadora II em breve!")} // Ação para 'Em Breve'
+            onViewDetails={() => navigate("/calculator-ii")} // Redireciona para a nova página da Calculadora II
             bgColorClass="bg-orange-500" // Cor de fundo personalizada
           />
         </div>
