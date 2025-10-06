@@ -46,7 +46,8 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
   const [newFunctionDescription, setNewFunctionDescription] = useState("");
   const [newPurchaseLink, setNewPurchaseLink] = useState("");
   const [isDefault, setIsDefault] = useState(initialMaterial?.isDefault ?? false);
-  const [isDeleted, setIsDeleted] = useState(initialMaterial?.is_deleted ?? false);
+  // isDeleted state will be managed by the parent modal for the delete action
+  // const [isDeleted, setIsDeleted] = useState(initialMaterial?.is_deleted ?? false);
 
   useEffect(() => {
     setName(initialMaterial?.name || "");
@@ -60,7 +61,7 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
     setFunctionDescriptions(initialMaterial?.functionDescriptions || []);
     setPurchaseLinks(initialMaterial?.purchaseLinks || []);
     setIsDefault(initialMaterial?.isDefault ?? false);
-    setIsDeleted(initialMaterial?.is_deleted ?? false);
+    // setIsDeleted(initialMaterial?.is_deleted ?? false); // No longer managed here
   }, [initialMaterial, initialType]);
 
   const handleAddFunctionDescription = () => {
@@ -105,7 +106,7 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
       functionDescriptions,
       purchaseLinks,
       isDefault: isNewMaterial ? false : isDefault, // Novos materiais não são padrão
-      is_deleted: isNewMaterial ? false : isDeleted, // Novos materiais não são deletados
+      is_deleted: initialMaterial?.is_deleted ?? false, // Manter o estado de is_deleted do material inicial, mas não permitir edição aqui
       created_at: initialMaterial?.created_at,
       updated_at: new Date().toISOString(),
     };
@@ -259,21 +260,6 @@ const MaterialFormContent: React.FC<MaterialFormContentProps> = ({
               disabled={true}
             />
             <span className="text-sm text-muted-foreground">Este material é um padrão do sistema.</span>
-          </div>
-        </div>
-      )}
-
-      {/* Is Deleted Checkbox (only for existing materials, not new ones) */}
-      {!isNewMaterial && (
-        <div className="grid grid-cols-4 items-center gap-4">
-          <Label htmlFor="isDeleted" className="text-right">Desativado</Label>
-          <div className="col-span-3 flex items-center space-x-2">
-            <Checkbox
-              id="isDeleted"
-              checked={isDeleted}
-              onCheckedChange={(checked) => setIsDeleted(!!checked)}
-            />
-            <span className="text-sm text-muted-foreground">Marque para desativar este material (não aparecerá na lista).</span>
           </div>
         </div>
       )}
