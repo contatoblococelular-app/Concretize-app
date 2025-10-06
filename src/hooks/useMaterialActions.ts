@@ -3,11 +3,6 @@ import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { toast } from "sonner";
 
-const generateId = (name: string) => {
-  const baseId = name.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-  return `${baseId}-${Date.now()}`;
-};
-
 export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
@@ -52,66 +47,6 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
     else if (type === 'agregados') setAggregates(updateList);
     else if (type === 'aditivos') setAdditives(updateList);
   }, [setBasicMaterials, setAggregates, setAdditives]);
-
-  const saveEditedMaterial = useCallback(async (
-    editingMaterial: Material,
-    updatedFields: Partial<Material>
-  ) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para salvar materiais.");
-      return;
-    }
-    if (!editingMaterial) {
-      console.error("[saveEditedMaterial] editingMaterial is null or undefined. Aborting save.");
-      toast.error("Erro: Material a ser editado não encontrado.");
-      return;
-    }
-
-    const isNewCustomizationOfDefault = editingMaterial.isDefault && 
-                                       !state.allUserCustomMaterials.some(m => 
-                                           m.id === editingMaterial.id && 
-                                           m.user_id === userId && 
-                                           !m.is_deleted
-                                       );
-
-    const materialToSave: MaterialPayload = {
-      user_id: userId, // Garantido que user_id está presente
-      name: updatedFields.name ?? editingMaterial.name,
-      description: updatedFields.description ?? editingMaterial.description,
-      functionDescriptions: updatedFields.functionDescriptions ?? editingMaterial.functionDescriptions ?? [],
-      purchaseLinks: updatedFields.purchaseLinks ?? editingMaterial.purchaseLinks ?? [],
-      traceQuantity: updatedFields.traceQuantity ?? editingMaterial.traceQuantity,
-      traceUnit: updatedFields.traceUnit ?? editingMaterial.traceUnit,
-      baseQuantity: updatedFields.baseQuantity ?? editingMaterial.baseQuantity,
-      baseUnit: updatedFields.baseUnit ?? editingMaterial.baseUnit,
-      fullPrice: updatedFields.fullPrice ?? editingMaterial.fullPrice,
-      type: updatedFields.type ?? editingMaterial.type,
-      isDefault: updatedFields.isDefault ?? false, // Usar o valor de updatedFields
-      is_deleted: updatedFields.is_deleted ?? false, // Usar o valor de updatedFields
-      created_at: (editingMaterial as CustomMaterial).created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    if (isNewCustomizationOfDefault) {
-      materialToSave.id = undefined;
-    } else {
-      materialToSave.id = editingMaterial.id;
-    }
-
-    console.log("[saveEditedMaterial] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2));
-
-    try {
-      await saveCustomMaterialToSupabase(materialToSave);
-      await fetchUserData();
-      
-      const materialNameForToast = materialToSave.name || "Material";
-      toast.success(`Material "${materialNameForToast}" atualizado com sucesso.`);
-      
-    } catch (error: any) {
-      console.error("Error saving edited material:", error.message);
-      toast.error("Erro ao salvar material editado.");
-    }
-  }, [userId, state.allUserCustomMaterials, fetchUserData, saveCustomMaterialToSupabase]);
 
   const softDeleteAndRemoveActiveItem = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
@@ -200,10 +135,8 @@ export const useMaterialActions = (state: ReturnType<typeof useCalculatorState>)
   return {
     toggleMaterialInActiveList,
     handleMaterialValueChange,
-    saveEditedMaterial,
     softDeleteAndRemoveActiveItem,
     permanentlyDeleteItem,
     restoreMaterial,
-    generateId,
   };
 };

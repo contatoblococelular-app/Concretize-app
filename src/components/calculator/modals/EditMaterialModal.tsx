@@ -32,7 +32,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
     try {
       await onSave(materialPayload);
-      onClose();
+      // onClose() will be called by onSave's success path
     } catch (error: any) {
       console.error("[EditMaterialModal] Error saving material:", error.message);
       toast.error("Erro ao salvar material: " + error.message);
@@ -61,6 +61,7 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
           onCancel={onClose}
           isNewMaterial={!materialToEdit}
           availableFunctions={availableFunctions}
+          formId={formId}
           userId={userId}
         />
         <DialogFooter className="flex flex-col sm:flex-row sm:justify-between gap-2 mt-4">

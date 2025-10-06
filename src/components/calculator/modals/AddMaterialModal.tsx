@@ -17,7 +17,7 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const { availableFunctions, userId } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newMaterialInitialType, // Usar o tipo inicial do estado do modal
+    newMaterialInitialType,
     handleAddNewMaterial,
   } = modalState;
 
@@ -25,7 +25,6 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
   const formId = "add-material-form";
 
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    console.log("[AddMaterialModal] handleFormSubmit received payload:", materialPayload); // LINHA ADICIONADA
     await handleAddNewMaterial(materialPayload);
   };
 
@@ -38,20 +37,21 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
             ref={formRef}
-            initialMaterial={null} // É um novo material, então initialMaterial é null
-            onSubmit={handleFormSubmit} // O onSubmit do formulário aciona a função de adicionar
+            initialMaterial={null}
+            onSubmit={handleFormSubmit}
             onCancel={() => setIsCustomMaterialModalOpen(false)}
             isNewMaterial={true}
             availableFunctions={availableFunctions}
-            initialType={newMaterialInitialType} // Passar o tipo inicial
-            userId={userId} // Passar userId para o formulário
+            initialType={newMaterialInitialType}
+            formId={formId}
+            userId={userId}
           />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
             Cancelar
           </Button>
-          <AppButton type="submit" form={formId}> {/* Botão de submit para o formulário */}
+          <AppButton type="submit" form={formId}>
             <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
           </AppButton>
         </DialogFooter>

@@ -26,7 +26,7 @@ interface CalculatorContextType {
   massaBaseTotal: number;
   resumoPropAreia: string;
   resumoPropGesso: string;
-  resumoPropFilito: string;
+  resumoPropFilito: string; // Corrigido para string
   totalTraceCost: number;
   availableFunctions: string[];
   setAvailableFunctions: React.Dispatch<React.SetStateAction<string[]>>;
@@ -43,7 +43,7 @@ interface CalculatorContextType {
     massaBaseTotal: number;
     resumoPropAreia: string;
     resumoPropGesso: string;
-    resumoPropFilito: number;
+    resumoPropFilito: string; // Corrigido para string
     totalTraceCost: number;
   };
   dataLoading: boolean;
@@ -55,7 +55,7 @@ interface CalculatorContextType {
   fetchUserData: () => Promise<void>;
   resetMaterialLibrary: () => Promise<void>;
   batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>;
-  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>; // Adicionado
+  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
@@ -87,18 +87,14 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
   const [aggregates, setAggregates] = useState<Material[]>([]);
   const [additives, setAdditives] = useState<Material[]>([]);
-  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false); // Novo estado
+  const [isLoadingTrace, setIsLoadingTrace] = useState<boolean>(false);
 
   useEffect(() => {
-    // Este efeito deve ser executado apenas quando os dados são carregados e NÃO estamos carregando ativamente um traço.
-    // Quando isLoadingTrace é true, useLoadTrace é responsável por definir os materiais.
     if (!dataLoading && !isLoadingTrace) {
       console.log("[CalculatorContext] useEffect: Re-avaliando listas de materiais ativos.");
 
       const materialsMap = new Map<string, Material>();
-      // Adiciona todos os materiais padrão ao mapa
       allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
-      // Sobrescreve com os materiais personalizados do usuário (apenas os não excluídos)
       allUserCustomMaterials
         .filter(m => !m.is_deleted)
         .forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
@@ -108,18 +104,14 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         prevList.forEach(activeMaterial => {
           const latestLibraryDefinition = materialsMap.get(activeMaterial.id);
           if (latestLibraryDefinition) {
-            // Se o material ativo ainda existe na biblioteca, atualiza suas propriedades
-            // mas PRESERVA sua traceQuantity e traceUnit.
             newList.push({
-              ...latestLibraryDefinition, // Pega a definição mais recente da biblioteca para todos os campos
-              traceQuantity: activeMaterial.traceQuantity, // Preserva a quantidade atual do traço
-              traceUnit: activeMaterial.traceUnit,       // Preserva a unidade atual do traço
-              calculatedCost: 0, // Será recalculado por useCalculatorCalculations
-              proportion: '0.00%', // Será recalculado por useCalculatorCalculations
+              ...latestLibraryDefinition,
+              traceQuantity: activeMaterial.traceQuantity,
+              traceUnit: activeMaterial.traceUnit,
+              calculatedCost: 0,
+              proportion: '0.00%',
             });
           }
-          // Se latestLibraryDefinition for null/undefined, significa que o material foi excluído da biblioteca.
-          // Neste caso, ele é implicitamente removido da lista ativa por não ser adicionado a newList.
         });
         return newList;
       };
@@ -128,7 +120,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
       setAggregates(prev => synchronizeActiveList(prev));
       setAdditives(prev => synchronizeActiveList(prev));
     }
-  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]); // Dependências: re-executa se materiais personalizados ou estados de carregamento mudarem.
+  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]);
 
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
@@ -180,7 +172,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     fetchUserData,
     resetMaterialLibrary,
     batchUpsertCustomMaterialsToSupabase,
-    setIsLoadingTrace, // Adicionado ao contexto
+    setIsLoadingTrace,
   }), [
     projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId, isLoadingTrace,
     setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions, setIsLoadingTrace,
