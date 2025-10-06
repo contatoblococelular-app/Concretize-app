@@ -295,8 +295,8 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({ savedTraces, onSaveTrace, fet
       <SavedTracesSection
         savedTraces={savedTraces}
         onLoadTrace={handleLoadSavedTrace}
-        onDeleteSavedTrace={deleteSavedTrace} {/* Conectado */}
-        onClearAllSavedTraces={clearAllSavedTraces} {/* Conectado */}
+        onDeleteSavedTrace={deleteSavedTrace}
+        onClearAllSavedTraces={clearAllSavedTraces}
         onSetAsDefault={setTraceAsDefault}
       />
     </div>
