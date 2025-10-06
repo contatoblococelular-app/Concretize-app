@@ -10,6 +10,7 @@ import ProjectInfoForm from "./ProjectInfoForm";
 import { SavedTrace } from "@/types/materials";
 import { v4 as uuidv4 } from 'uuid';
 import AppButton from "../AppButton";
+import SavedTracesSection from "../calculator/SavedTracesSection"; // Adicionado: Importação do SavedTracesSection
 
 interface ProjectTabsProps {
   savedTraces: SavedTrace[];
