@@ -11,6 +11,7 @@ import { useCart } from "@/hooks/useCart";
 import Login from "./pages/Login";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CalculatorProvider } from "./contexts/CalculatorContext";
+import CustomMaterialsPage from "./pages/CustomMaterialsPage"; // Importando a nova página
 import React from "react";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,14 @@ const AppContent = () => {
             element={
               <ProtectedRoute>
                 <CalculatorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/custom-materials" // Nova rota protegida
+            element={
+              <ProtectedRoute>
+                <CustomMaterialsPage />
               </ProtectedRoute>
             }
           />
