@@ -32,6 +32,7 @@ export interface SavedTrace {
   aggregates: Material[];
   additives: Material[];
   created_at: string;
+  observations?: string; // NEW: Added for project observations
 }
 
 export interface CustomFunction {

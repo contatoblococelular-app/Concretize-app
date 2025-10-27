@@ -19,8 +19,8 @@ export const defaultFunctions: string[] = [
   'Redutor de Retração',
   'Melhorador de Resistência',
   'Solvente',
-  'Resistência Estrutural', // Nova
-  'Filler', // Nova
-  'Superplastificante', // Nova
-  'Plastificante', // Nova
+  'Resistência Estrutural',
+  'Filler',
+  'Superplastificante',
+  'Plastificante',
 ];

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useCalculatorState } from "./useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconSVGMap } from "@/utils/functionIconSVGs"; // Importando os SVGs
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -12,6 +12,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
+    observations, setObservations, // NEW: Destructure observations
     basicMaterials, setBasicMaterials,
     aggregates, setAggregates,
     additives, setAdditives,
@@ -23,6 +24,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     resumoPropFilito,
     totalTraceCost,
     calculateTrace, // Need to call this before PDF generation
+    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
+    deleteCustomMaterialFromSupabase, // Importar função de deletar material do useCalculatorState
     saveTraceToSupabase, // Importar função de salvar traço do useCalculatorState
     deleteTraceFromSupabase, // Importar função de deletar traço do useCalculatorState
     fetchUserData, // Importar para recarregar dados
@@ -34,12 +37,13 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
+    setObservations(""); // NEW: Reset observations
     setBasicMaterials([]);
     setAggregates([]);
     setAdditives([]);
     toast.info("Formulário resetado.");
     console.log("[useTraceManagement] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
 
   const saveTrace = useCallback(async () => {
     if (!userId) {
@@ -68,6 +72,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       basic_materials: basicMaterials,
       aggregates: aggregates,
       additives: additives,
+      observations: observations.trim(), // NEW: Include observations
     };
 
     const savedTrace = await saveTraceToSupabase(traceData);
@@ -82,17 +87,18 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }
       resetForm();
     }
-  }, [userId, projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm, saveTraceToSupabase]);
+  }, [userId, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm, saveTraceToSupabase]);
 
   const loadTrace = useCallback((trace: SavedTrace) => {
     setProjectName(trace.project_name);
     setProjectDate(trace.project_date);
     setFormSize(trace.form_size);
+    setObservations(trace.observations || ""); // NEW: Load observations
     setBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 })));
     setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
     setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
     toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives]);
 
   const deleteSavedTrace = useCallback(async (idToDelete: string) => {
     if (!userId) {
@@ -237,35 +243,150 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }).join('');
     };
 
-    const chartHtml = chartImageDataUrl ? `<div class="section"><h2>Perfil Funcional do Traço</h2><div style="text-align: center; margin-top: 20px;"><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 5px;" /></div></div>` : '';
+    const chartHtml = chartImageDataUrl ? `<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" class="chart-image" /></div>` : '<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><p>Gráfico não disponível ou sem dados.</p></div>'; // Updated message for no chart
 
     const printContent = `
       <!DOCTYPE html>
       <html>
       <head>
         <title>Relatório de Traço - ${projectName}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
         <style>
           @media print {
-            @page { size: A4; margin: 15mm; }
+            @page { size: A4; margin: 10mm; } /* Reduced margin */
           }
-          body { font-family: Arial, sans-serif; margin: 0; color: #333; font-size: 9pt; }
-          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 8px; margin-bottom: 15px; }
-          .header h1 { color: #6A67F3; margin: 0; font-size: 16pt; }
-          .header p { margin: 4px 0 0; font-size: 8pt; }
-          .section { margin-bottom: 20px; page-break-inside: avoid; }
-          .section h2 { font-size: 12pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-bottom: 10px; }
-          .section h3 { font-size: 10pt; margin-top: 15px; margin-bottom: 8px; }
-          table { width: 100%; border-collapse: collapse; font-size: 8pt; }
-          th, td { border: 1px solid #ddd; padding: 4px; text-align: left; }
-          th { background-color: #f2f2f2; font-weight: bold; }
-          td.icon-cell { width: 60px; }
-          .summary-table { width: auto; margin: 15px auto; border: none; }
-          .summary-table td { border: none; padding: 4px 8px; font-size: 10pt; }
-          .total { font-weight: bold; font-size: 1.1em; }
-          .legend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; }
-          .legend-item { display: flex; align-items: center; font-size: 8pt; }
-          .legend-item svg { margin-right: 5px; flex-shrink: 0; }
-          footer { text-align: center; font-size: 8pt; color: #777; position: fixed; bottom: 10mm; width: 100%; }
+          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 8pt; line-height: 1.2; } /* Reduced font size and line height */
+          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 5px; margin-bottom: 10px; } /* Reduced padding/margin */
+          .header h1 { color: #6A67F3; margin: 0; font-size: 15pt; font-weight: 700; } /* Reduced font size */
+          .header p { margin: 2px 0 0; font-size: 7.5pt; color: #555; } /* Reduced font size */
+
+          .rpg-sheet-container {
+            width: 190mm; /* A4 width (210mm) - 2*10mm margin */
+            margin: 0 auto; /* Center the container */
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 10px; /* Reduced padding */
+            background-color: #fdfdfd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 12px; /* Reduced margin */
+          }
+
+          .project-chart-row {
+            display: flex;
+            flex-wrap: nowrap; /* Ensure they stay side-by-side */
+            gap: 8px; /* Reduced gap */
+            margin-bottom: 12px; /* Reduced margin */
+            page-break-inside: avoid; /* Keep this row together */
+          }
+          .project-info-box {
+            width: calc(40% - 4px); /* Adjusted width to 40% */
+            flex-shrink: 0; /* Prevent shrinking */
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 7px; /* Reduced padding */
+            background-color: #fff;
+            page-break-inside: avoid;
+          }
+          .radar-chart-box {
+            width: calc(60% - 4px); /* Adjusted width to 60% */
+            flex-shrink: 0; /* Prevent shrinking */
+            height: 80mm; /* Fixed height for the chart container */
+            display: flex;
+            flex-direction: column; /* Stack title and image */
+            align-items: center;
+            justify-content: center; /* Changed from flex-start to center */
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 7px; /* Reduced padding */
+            background-color: #fff;
+            page-break-inside: avoid;
+          }
+          .project-info-box h2, .radar-chart-box h2 {
+            font-size: 9.5pt; /* Reduced font size */
+            color: #6A67F3;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 3px; /* Reduced padding */
+            margin-top: 0;
+            margin-bottom: 5px; /* Reduced margin */
+            font-weight: 600;
+            text-align: center; /* Added text-align center for the title */
+          }
+          .project-info-box table {
+            width: 100%;
+            border-collapse: collapse;
+          }
+          .project-info-box th, .project-info-box td {
+            border: none;
+            padding: 1px 0; /* Reduced padding */
+            font-size: 8pt; /* Reduced font size */
+          }
+          .project-info-box th {
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            width: 90px; /* Fixed width for labels */
+          }
+          .project-info-box td {
+            text-align: right;
+            color: #333;
+          }
+          .project-info-box .observations-row {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-top: 5px;
+          }
+          .project-info-box .observations-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 2px;
+            font-size: 8pt;
+          }
+          .project-info-box .observations-text {
+            text-align: left;
+            color: #333;
+            font-size: 8pt;
+            width: 100%;
+            white-space: pre-wrap; /* Preserve whitespace and wrap text */
+          }
+
+
+          .chart-image {
+            max-width: 100%;
+            height: auto; /* Let height adjust based on aspect ratio */
+            flex-grow: 1; /* Allow image to take available space */
+            display: block;
+            margin-top: 0; /* Remove top margin, already handled by h2 margin-bottom */
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            object-fit: contain; /* Ensure image scales without cropping */
+          }
+
+          .section { margin-bottom: 12px; page-break-inside: avoid; } /* Reduced margin */
+          .section h2 { font-size: 10.5pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin-bottom: 7px; font-weight: 600; } /* Reduced font size and padding/margin */
+          .section h3 { font-size: 9pt; margin-top: 10px; margin-bottom: 5px; color: #444; font-weight: 600; } /* Reduced font size and margin */
+          table { width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-bottom: 7px; } /* Reduced font size and margin */
+          th, td { border: 1px solid #eee; padding: 3px; text-align: left; } /* Reduced padding */
+          th { background-color: #f8f8f8; font-weight: 600; color: #444; }
+          td.icon-cell { width: 25px; text-align: center; } /* Adjusted width */
+          td { color: #333; }
+
+          .summary-table { width: 100%; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; page-break-inside: avoid; } /* Reduced margin */
+          .summary-table td { border: none; padding: 5px 8px; font-size: 8.5pt; } /* Reduced padding and font size */
+          .summary-table tr:first-child td { border-bottom: 1px solid #eee; }
+          .summary-table strong { color: #555; }
+          .total { font-weight: 700; font-size: 1em; color: #6A67F3; } /* Slightly reduced font size */
+
+          .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); /* Adjusted minmax */
+            gap: 5px 8px; /* Reduced gap */
+            margin-top: 7px; /* Reduced margin */
+          }
+          .legend-item { display: flex; align-items: center; font-size: 7.5pt; color: #555; } /* Reduced font size */
+          .legend-item svg { margin-right: 3px; flex-shrink: 0; } /* Reduced margin */
+
+          footer { text-align: center; font-size: 7pt; color: #777; margin-top: 15px; } /* Reduced font size and margin */
         </style>
       </head>
       <body>
@@ -274,35 +395,47 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           <p>Concretize - Soluções Construtivas</p>
         </div>
 
-        <div class="section">
-          <h2>Informações do Projeto</h2>
-          <table>
-            <tr><th>Nome do Projeto</th><td>${projectName || 'Não especificado'}</td></tr>
-            <tr><th>Data</th><td>${new Date(projectDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
-            <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
-            <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
-          </table>
-        </div>
+        <div class="rpg-sheet-container">
+          <div class="project-chart-row">
+            <div class="project-info-box">
+              <h2>Informações do Projeto</h2>
+              <table>
+                <tr><th>Nome do Projeto</th><td>${projectName || 'Não especificado'}</td></tr>
+                <tr><th>Data</th><td>${new Date(projectDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
+                <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
+                <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
+              </table>
+              ${observations.trim() ? `
+                <div class="observations-row">
+                  <span class="observations-label">Observações:</span>
+                  <span class="observations-text">${observations.trim()}</span>
+                </div>
+              ` : ''}
+            </div>
+            ${chartHtml}
+          </div>
 
-        <div class="section">
-          <h2>Resultados do Cálculo</h2>
-          ${basicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(basicMaterials)}</tbody></table>` : ''}
-          ${aggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(aggregates)}</tbody></table>` : ''}
-          ${additives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(additives)}</tbody></table>` : ''}
-          <table class="summary-table">
-            <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
-            <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
-          </table>
-        </div>
+          <div class="section">
+            <h2>Resultados do Cálculo</h2>
+            ${basicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(basicMaterials)}</tbody></table>` : ''}
+            ${aggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(aggregates)}</tbody></table>` : ''}
+            ${additives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(additives)}</tbody></table>` : ''}
+            <table class="summary-table">
+              <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
+              <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
+            </table>
+          </div>
 
-        ${chartHtml}
-
-        <div class="section">
-          <h2>Legenda de Funções</h2>
-          <div class="legend-grid">${getLegendHTML()}</div>
-        </div>
+          <div class="section">
+            <h2>Legenda de Funções</h2>
+            <div class="legend-grid">${getLegendHTML()}</div>
+          </div>
+        </div> <!-- End rpg-sheet-container -->
         
-        <footer>© 2025 Archverso.3d - Soluções - 35 9 91362207</footer>
+        <footer>
+          <p>www.concretizebloco.com.br</p>
+          <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
+        </footer>
       </body>
       </html>
     `;
@@ -311,7 +444,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     printWindow.document.close();
     printWindow.focus();
     setTimeout(() => { printWindow.print(); }, 500); // Timeout to ensure content loads
-  }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
+  }, [calculateTrace, projectName, projectDate, formSize, observations, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
   return {
     resetForm,
