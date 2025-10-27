@@ -18,7 +18,7 @@ import { functionIconMap } from "@/utils/functionIcons";
 interface MaterialTableProps {
   allMaterials: (Material | CustomMaterial)[];
   onEdit: (material: Material) => void;
-  onPermanentlyDelete: (material: Material) => void;
+  onPermanentlyDelete: (materialId: string, materialType: Material['type']) => void; // Updated signature
 }
 
 const MaterialTable: React.FC<MaterialTableProps> = ({
@@ -114,7 +114,7 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
                   <TableCell className="text-center">
                     <div className="flex justify-center gap-1">
                       <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => onEdit(material)} title="Editar Material"><Pencil className="h-3 w-3" /></Button>
-                      <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => onPermanentlyDelete(material)} title="Excluir Permanentemente"><Trash2 className="h-3 w-3" /></Button>
+                      <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => onPermanentlyDelete(material.id, material.type)} title="Excluir Permanentemente"><Trash2 className="h-3 w-3" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -138,7 +138,7 @@ const MaterialTable: React.FC<MaterialTableProps> = ({
                 </div>
                 <div className="flex items-center gap-1">
                   <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onEdit(material)} title="Editar Material"><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => onPermanentlyDelete(material)} title="Excluir Permanentemente"><Trash2 className="h-4 w-4" /></Button>
+                  <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => onPermanentlyDelete(material.id, material.type)} title="Excluir Permanentemente"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

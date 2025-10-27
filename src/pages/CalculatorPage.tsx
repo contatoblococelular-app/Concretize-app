@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useCallback } from "react"; // Importar useCallback
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
+import { AspectRatio } from "@/components/ui/aspect-ratio"; // Importar AspectRatio
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,9 +31,9 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    basicMaterials,
-    aggregates,
-    additives,
+    basicMaterials, setBasicMaterials, // Adicionado setBasicMaterials
+    aggregates, setAggregates,     // Adicionado setAggregates
+    additives, setAdditives,       // Adicionado setAdditives
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -45,8 +46,9 @@ const CalculatorPage: React.FC = () => {
   } = calculatorState;
 
   const {
-    toggleMaterialInActiveList,
-    permanentlyDeleteItem,
+    toggleMaterialInActiveList, // Corrected name
+    softDeleteAndRemoveActiveItem, // For soft delete
+    permanentlyDeleteItem, // For permanent delete (used in MaterialManagerPage)
     handleMaterialValueChange,
   } = materialActions;
 
@@ -78,14 +80,15 @@ const CalculatorPage: React.FC = () => {
           } else {
             functionCounts[func] = 1;
           }
-        });
+        }); // <--- Chave de fechamento adicionada aqui
       }
     });
 
+    const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
       A: score,
-      fullMark: Math.max(Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) + 1 : 1, 3),
+      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
     }));
   }, [basicMaterials, aggregates, additives]);
 
@@ -107,6 +110,13 @@ const CalculatorPage: React.FC = () => {
       generatePDF();
     }
   };
+
+  const handleDeselectAllMaterials = useCallback(() => {
+    setBasicMaterials([]);
+    setAggregates([]);
+    setAdditives([]);
+    toast.info("Todos os materiais foram desmarcados da calculadora.");
+  }, [setBasicMaterials, setAggregates, setAdditives]);
 
   if (dataLoading) {
     return (
@@ -160,10 +170,11 @@ const CalculatorPage: React.FC = () => {
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
-            onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={permanentlyDeleteItem}
+            onToggleMaterial={toggleMaterialInActiveList} // Corrected
+            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem} // Correct
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
+            onDeselectAll={handleDeselectAllMaterials} // Passar a nova função
           />
         </div>
 
@@ -221,8 +232,16 @@ const CalculatorPage: React.FC = () => {
           </div>
 
           {/* Seção do Gráfico de Radar */}
-          <div className="h-[400px]">
-            <ResultsRadarChart data={radarChartData} ref={chartRef} />
+          <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
+            {radarChartData.length > 0 ? (
+              <AspectRatio ratio={1 / 1} className="w-full">
+                <ResultsRadarChart data={radarChartData} ref={chartRef} />
+              </AspectRatio>
+            ) : (
+              <div className="text-muted-foreground text-center p-4">
+                Adicione materiais com funções para visualizar o perfil funcional do traço.
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useCalculatorState } from "./useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconSVGMap } from "@/utils/functionIconSVGs"; // Importando os SVGs
 import { allDefaultMaterials } from "@/data/defaultMaterials";
@@ -24,6 +24,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     resumoPropFilito,
     totalTraceCost,
     calculateTrace, // Need to call this before PDF generation
+    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
+    deleteCustomMaterialFromSupabase, // Importar função de deletar material do useCalculatorState
     saveTraceToSupabase, // Importar função de salvar traço do useCalculatorState
     deleteTraceFromSupabase, // Importar função de deletar traço do useCalculatorState
     fetchUserData, // Importar para recarregar dados
@@ -241,7 +243,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }).join('');
     };
 
-    const chartHtml = chartImageDataUrl ? `<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" class="chart-image" /></div>` : '<div class="radar-chart-box"><p>Gráfico não disponível.</p></div>';
+    const chartHtml = chartImageDataUrl ? `<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" class="chart-image" /></div>` : '<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><p>Gráfico não disponível ou sem dados.</p></div>'; // Updated message for no chart
 
     const printContent = `
       <!DOCTYPE html>
@@ -290,9 +292,9 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             flex-shrink: 0; /* Prevent shrinking */
             height: 80mm; /* Fixed height for the chart container */
             display: flex;
-            flex-direction: column;
+            flex-direction: column; /* Stack title and image */
             align-items: center;
-            justify-content: center;
+            justify-content: center; /* Changed from flex-start to center */
             border: 1px solid #eee;
             border-radius: 6px;
             padding: 7px; /* Reduced padding */
@@ -305,8 +307,9 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
             border-bottom: 1px solid #eee;
             padding-bottom: 3px; /* Reduced padding */
             margin-top: 0;
-            margin-bottom: 6px; /* Reduced margin */
+            margin-bottom: 5px; /* Reduced margin */
             font-weight: 600;
+            text-align: center; /* Added text-align center for the title */
           }
           .project-info-box table {
             width: 100%;
@@ -350,10 +353,10 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
           .chart-image {
             max-width: 100%;
-            max-height: calc(100% - 20px); /* Adjust based on h2 height and padding */
-            height: auto;
+            height: auto; /* Let height adjust based on aspect ratio */
+            flex-grow: 1; /* Allow image to take available space */
             display: block;
-            margin-top: 4px; /* Reduced margin */
+            margin-top: 0; /* Remove top margin, already handled by h2 margin-bottom */
             border: 1px solid #ddd;
             border-radius: 5px;
             object-fit: contain; /* Ensure image scales without cropping */
