@@ -48,6 +48,10 @@ const MaterialManagerPage: React.FC = () => {
   }, [allUserCustomMaterials]); // A dependência em allUserCustomMaterials garante o recálculo quando os dados mudam
 
   const handleResetLibrary = () => {
+    if (!userId) {
+      toast.error("Você precisa ter uma sessão ativa para resetar a biblioteca.");
+      return;
+    }
     if (window.confirm("Tem certeza que deseja resetar sua biblioteca? Todas as suas personalizações (edições, adições e exclusões) serão perdidas e os materiais padrão serão restaurados.")) {
       resetMaterialLibrary();
     }
@@ -100,7 +104,7 @@ const MaterialManagerPage: React.FC = () => {
 
   const handleImportMaterials = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!userId) {
-      toast.error("Você precisa estar logado para importar materiais.");
+      toast.error("Você precisa ter uma sessão ativa para importar materiais.");
       return;
     }
     const file = event.target.files?.[0];
@@ -209,13 +213,14 @@ const MaterialManagerPage: React.FC = () => {
   };
 
 
-  if (dataLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
-        Carregando seus dados...
-      </div>
-    );
-  }
+  // Removed dataLoading check for userId, as guest mode is always active
+  // if (dataLoading) {
+  //   return (
+  //     <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+  //       Carregando seus dados...
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">

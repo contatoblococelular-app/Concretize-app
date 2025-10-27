@@ -1,10 +1,10 @@
 import React from "react";
-import { ShoppingCart, LogOut, UserCircle } from "lucide-react";
+import { ShoppingCart, UserCircle, RefreshCw } from "lucide-react"; // Changed LogOut to RefreshCw
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileNav from "./MobileNav";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext"; // Still need useAuth for signOut
 import { Button } from "@/components/ui/button";
 
 interface HeaderProps {
@@ -16,7 +16,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   const [scrolled, setScrolled] = React.useState(false);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const { user, profile, signOut, loading } = useAuth();
+  const { user, signOut } = useAuth(); // Only user and signOut are relevant now
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -28,7 +28,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
     };
 
     window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("change", handleScroll); // Changed to removeEventListener("change")
   }, []);
 
   const smoothScroll = (id: string) => {
@@ -46,9 +46,9 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
     navigate("/");
   };
 
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/login");
+  const handleNewSession = async () => {
+    await signOut(); // This will clear the guestId and generate a new one
+    navigate("/"); // Redirect to home or calculator after new session
   };
 
   return (
@@ -76,13 +76,13 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
 
         {isMobile ? (
           <div className="flex items-center gap-4">
-            {user && profile && (
+            {user && (
               <div className="flex items-center text-muted-foreground text-sm">
                 <UserCircle className="h-5 w-5 mr-1" />
-                {profile.username}
+                {user.username}
               </div>
             )}
-            <MobileNav cartCount={cartCount} toggleCart={toggleCart} smoothScroll={smoothScroll} navigate={navigate} />
+            <MobileNav cartCount={cartCount} toggleCart={toggleCart} smoothScroll={smoothScroll} />
           </div>
         ) : (
           <nav>
@@ -150,12 +150,12 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
                   {cartCount}
                 </span>
               </li>
-              {user && profile && (
+              {user && (
                 <li className="ml-8 flex items-center gap-2">
                   <UserCircle className="h-5 w-5 text-muted-foreground" />
-                  <span className="font-medium text-muted-foreground">{profile.username}</span>
-                  <Button variant="ghost" size="icon" onClick={handleLogout} className="ml-2">
-                    <LogOut className="h-5 w-5 text-muted-foreground hover:text-primary" />
+                  <span className="font-medium text-muted-foreground">{user.username}</span>
+                  <Button variant="ghost" size="icon" onClick={handleNewSession} className="ml-2">
+                    <RefreshCw className="h-5 w-5 text-muted-foreground hover:text-primary" />
                   </Button>
                 </li>
               )}
