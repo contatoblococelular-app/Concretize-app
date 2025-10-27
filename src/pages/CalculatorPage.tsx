@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useCallback } from "react";
+import React, { useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,23 +30,22 @@ const CalculatorPage: React.FC = () => {
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    activeBasicMaterials, setActiveBasicMaterials,
-    activeAggregates, setActiveAggregates,
-    activeAdditives, setActiveAdditives,
+    basicMaterials,
+    aggregates,
+    additives,
     availableFunctions,
-    allUserCustomMaterials,
-    userId,
+    activeMaterialIds,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
+    allUserCustomMaterials,
   } = calculatorState;
 
   const {
     toggleMaterialInActiveList,
-    softDeleteAndRemoveActiveItem,
     permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
@@ -68,16 +66,8 @@ const CalculatorPage: React.FC = () => {
     saveCurrentTraceAsDefault,
   } = traceManagement;
 
-  const activeMaterialIds = useMemo(() => {
-    const ids = new Set<string>();
-    activeBasicMaterials.forEach(m => ids.add(m.id));
-    activeAggregates.forEach(m => ids.add(m.id));
-    activeAdditives.forEach(m => ids.add(m.id));
-    return ids;
-  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
-
   const radarChartData = useMemo(() => {
-    const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives];
+    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
     const functionCounts: { [key: string]: number } = {};
 
     allMaterials.forEach(material => {
@@ -88,17 +78,16 @@ const CalculatorPage: React.FC = () => {
           } else {
             functionCounts[func] = 1;
           }
-        }); // Corrected: This closes the inner forEach callback
-      } // Corrected: This closes the if (material.functionDescriptions) block
-    }); // This closes the outer forEach
+        });
+      }
+    });
 
-    const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
       A: score,
-      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
+      fullMark: Math.max(Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) + 1 : 1, 3),
     }));
-  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
+  }, [basicMaterials, aggregates, additives]);
 
   const handleGeneratePDF = async () => {
     if (!chartRef.current) {
@@ -118,13 +107,6 @@ const CalculatorPage: React.FC = () => {
       generatePDF();
     }
   };
-
-  const handleDeselectAllMaterials = useCallback(() => {
-    setActiveBasicMaterials([]);
-    setActiveAggregates([]);
-    setActiveAdditives([]);
-    toast.info("Todos os materiais foram desmarcados da calculadora.");
-  }, [setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
 
   if (dataLoading) {
     return (
@@ -179,11 +161,9 @@ const CalculatorPage: React.FC = () => {
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem}
+            onDeleteCustomMaterial={permanentlyDeleteItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
-            onDeselectAll={handleDeselectAllMaterials}
-            userId={userId}
           />
         </div>
 
@@ -192,7 +172,7 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
-              materials={activeBasicMaterials}
+              materials={basicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -202,7 +182,7 @@ const CalculatorPage: React.FC = () => {
 
             <MaterialInputSection
               title="Agregados"
-              materials={activeAggregates}
+              materials={aggregates}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -215,7 +195,7 @@ const CalculatorPage: React.FC = () => {
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
-              materials={activeAdditives}
+              materials={additives}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -229,9 +209,9 @@ const CalculatorPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           <div>
             <CalculationResultsSection
-              basicMaterials={activeBasicMaterials}
-              aggregates={activeAggregates}
-              additives={activeAdditives}
+              basicMaterials={basicMaterials}
+              aggregates={aggregates}
+              additives={additives}
               resumoPropAreia={resumoPropAreia}
               resumoPropGesso={resumoPropGesso}
               resumoPropFilito={resumoPropFilito}
@@ -241,16 +221,8 @@ const CalculatorPage: React.FC = () => {
           </div>
 
           {/* Seção do Gráfico de Radar */}
-          <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
-            {radarChartData.length > 0 ? (
-              <AspectRatio ratio={1 / 1} className="w-full">
-                <ResultsRadarChart data={radarChartData} ref={chartRef} />
-              </AspectRatio>
-            ) : (
-              <div className="text-muted-foreground text-center p-4">
-                Adicione materiais com funções para visualizar o perfil funcional do traço.
-              </div>
-            )}
+          <div className="h-[400px]">
+            <ResultsRadarChart data={radarChartData} ref={chartRef} />
           </div>
         </div>
 

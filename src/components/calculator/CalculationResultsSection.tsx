@@ -32,8 +32,7 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          if (!functionData) return null;
-          const IconComponent = functionData.icon;
+          const IconComponent = functionData ? functionData.icon : Circle; // Fallback para Circle
           const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500'; // Fallback para cinza
           return (
             <span key={index} className="flex items-center justify-center" title={func}>
@@ -53,10 +52,10 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       </div>
       <div className="flex items-center justify-between sm:justify-end w-full sm:w-1/2">
         <div className="flex items-baseline">
-          <span className="font-medium">{(item.traceQuantity ?? 0).toFixed(2)} {item.traceUnit}</span>
+          <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
           <span className="ml-2 text-muted-foreground text-xs">({item.proportion})</span>
         </div>
-        <span className="ml-4 font-semibold">R$ {(item.calculatedCost ?? 0).toFixed(2).replace(".", ",")}</span>
+        <span className="ml-4 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
       </div>
     </div>
   );

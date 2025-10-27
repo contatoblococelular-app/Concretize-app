@@ -1,54 +1,108 @@
 import React from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Material, MaterialPayload } from "@/types/materials";
-import MaterialForm from "@/components/calculator/forms/MaterialForm";
-import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import AppButton from "@/components/AppButton";
+import { Trash2 } from "lucide-react";
+import MaterialForm from "../forms/MaterialForm";
+import { useMaterialModals } from "@/hooks/useMaterialModals";
+import { useMaterialActions } from "@/hooks/useMaterialActions";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 
 interface EditMaterialModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  materialToEdit: Material | null;
-  onSave: (materialPayload: MaterialPayload) => Promise<void>; // Alterado para aceitar MaterialPayload
-  availableFunctions: string[];
+  modalState: ReturnType<typeof useMaterialModals>;
+  calculatorState: ReturnType<typeof useCalculatorState>;
+  materialActions: ReturnType<typeof useMaterialActions>;
 }
 
-const EditMaterialModal: React.FC<EditMaterialModalProps> = ({
-  isOpen,
-  onClose,
-  materialToEdit,
-  onSave,
-  availableFunctions,
-}) => {
-  const handleFormSubmit = async (materialPayload: MaterialPayload) => {
-    console.log("[EditMaterialModal] handleFormSubmit called with payload:", JSON.stringify(materialPayload, null, 2));
-    try {
-      await onSave(materialPayload); // Passa o payload completo diretamente
-      // toast.success("Material salvo com sucesso!"); // Toast handled by onSave callback
-      onClose();
-    } catch (error: any) {
-      console.error("[EditMaterialModal] Error saving material:", error.message);
-      toast.error("Erro ao salvar material: " + error.message);
+const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calculatorState, materialActions }) => {
+  const { availableFunctions } = calculatorState;
+  const {
+    isEditMaterialModalOpen, setIsEditMaterialModalOpen,
+    editingMaterial,
+    editMaterialName, setEditMaterialName,
+    editMaterialDescription, setEditMaterialDescription,
+    editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
+    currentEditFunctionSelection, setCurrentEditFunctionSelection,
+    addFunctionToEditMaterial, removeFunctionFromEditMaterial,
+    editMaterialPurchaseLinks, setEditMaterialPurchaseLinks,
+    editMaterialCurrentLink, setEditMaterialCurrentLink,
+    addEditPurchaseLink, removeEditPurchaseLink,
+    editMaterialTraceQuantity, setEditMaterialTraceQuantity,
+    editMaterialTraceUnit, setEditMaterialTraceUnit,
+    editMaterialBaseQuantity, setEditMaterialBaseQuantity,
+    editMaterialBaseUnit, setEditMaterialBaseUnit,
+    editMaterialFullPrice, setEditMaterialFullPrice,
+    editMaterialType, setEditMaterialType,
+    saveEditedMaterialHandler,
+    setIsAddFunctionModalOpen,
+  } = modalState;
+
+  const { permanentlyDeleteCustomItem } = materialActions;
+
+  const handlePermanentDelete = () => {
+    if (editingMaterial) {
+      permanentlyDeleteCustomItem(editingMaterial.id);
+      setIsEditMaterialModalOpen(false);
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+    <Dialog open={isEditMaterialModalOpen} onOpenChange={setIsEditMaterialModalOpen}>
+      <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle>{materialToEdit ? "Editar Material" : "Adicionar Novo Material"}</DialogTitle>
-          <DialogDescription>
-            {materialToEdit ? "Faça alterações no material existente aqui." : "Adicione um novo material à sua biblioteca."}
-          </DialogDescription>
+          <DialogTitle className="text-lg font-medium text-primary">Editar Material: {editMaterialName}</DialogTitle>
         </DialogHeader>
-        {materialToEdit && ( // Only render form if there's a material to edit
+        <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
-            initialMaterial={materialToEdit}
-            onSubmit={handleFormSubmit}
-            onCancel={onClose}
-            isNewMaterial={!materialToEdit}
+            name={editMaterialName}
+            setName={setEditMaterialName}
+            description={editMaterialDescription}
+            setDescription={setEditMaterialDescription}
+            functionDescriptions={editMaterialFunctionDescriptions}
+            setFunctionDescriptions={setEditMaterialFunctionDescriptions}
+            currentFunctionSelection={currentEditFunctionSelection}
+            setCurrentFunctionSelection={setCurrentEditFunctionSelection}
+            addFunction={addFunctionToEditMaterial}
+            removeFunction={removeFunctionFromEditMaterial}
+            purchaseLinks={editMaterialPurchaseLinks}
+            setPurchaseLinks={setEditMaterialPurchaseLinks}
+            currentLink={editMaterialCurrentLink}
+            setCurrentLink={setEditMaterialCurrentLink}
+            addLink={addEditPurchaseLink}
+            removeLink={removeEditPurchaseLink}
+            traceQuantity={editMaterialTraceQuantity}
+            setTraceQuantity={setEditMaterialTraceQuantity}
+            traceUnit={editMaterialTraceUnit}
+            setTraceUnit={setEditMaterialTraceUnit}
+            baseQuantity={editMaterialBaseQuantity}
+            setBaseQuantity={setEditMaterialBaseQuantity}
+            baseUnit={editMaterialBaseUnit}
+            setBaseUnit={setEditMaterialBaseUnit}
+            fullPrice={editMaterialFullPrice}
+            setFullPrice={setEditMaterialFullPrice}
+            type={editMaterialType}
+            setType={setEditMaterialType}
             availableFunctions={availableFunctions}
+            onOpenAddFunctionModal={() => setIsAddFunctionModalOpen(true)}
           />
-        )}
+        </div>
+        <DialogFooter className="flex w-full flex-wrap items-center justify-between gap-y-2 pt-4">
+          <div>
+            {editingMaterial && !editingMaterial.isDefault && (
+              <Button variant="destructive" onClick={handlePermanentDelete}>
+                <Trash2 className="mr-2 h-4 w-4" /> Excluir Permanentemente
+              </Button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setIsEditMaterialModalOpen(false)}>
+              Cancelar
+            </Button>
+            <AppButton onClick={saveEditedMaterialHandler}>
+              Salvar Alterações
+            </AppButton>
+          </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
