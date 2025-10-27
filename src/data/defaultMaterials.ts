@@ -24,38 +24,6 @@ export const allDefaultMaterials: Material[] = [
     purchaseLinks: []
   },
   {
-    id: 'cimento-cpv',
-    name: 'Cimento CPV',
-    traceQuantity: 50,
-    traceUnit: 'kg',
-    baseQuantity: 50,
-    baseUnit: 'kg',
-    fullPrice: 35.00,
-    calculatedCost: 0,
-    type: 'materiaisBasicos',
-    isDefault: true,
-    proportion: '0.00%',
-    description: 'Cimento de alta resistência inicial, ideal para concreto estrutural e obras que exigem desforma rápida.',
-    functionDescriptions: ['Aglomerante', 'Resistência Estrutural', 'Acelerador de Pega'],
-    purchaseLinks: []
-  },
-  {
-    id: 'cimento-cpiii',
-    name: 'Cimento CPIII',
-    traceQuantity: 50,
-    traceUnit: 'kg',
-    baseQuantity: 50,
-    baseUnit: 'kg',
-    fullPrice: 32.00,
-    calculatedCost: 0,
-    type: 'materiaisBasicos',
-    isDefault: true,
-    proportion: '0.00%',
-    description: 'Cimento de baixo calor de hidratação, indicado para grandes volumes de concreto e ambientes agressivos.',
-    functionDescriptions: ['Aglomerante', 'Retardante'],
-    purchaseLinks: []
-  },
-  {
     id: 'areia-fina',
     name: 'Areia Fina Peneirada',
     traceQuantity: 15,
@@ -203,22 +171,6 @@ export const allDefaultMaterials: Material[] = [
   },
 
   // --- ADITIVOS ---
-  {
-    id: 'sulfato-aluminio',
-    name: 'Sulfato de Alumínio',
-    traceQuantity: 50,
-    traceUnit: 'g',
-    baseQuantity: 1,
-    baseUnit: 'kg',
-    fullPrice: 15.00,
-    calculatedCost: 0,
-    type: 'aditivos',
-    isDefault: true,
-    proportion: '0.00 g/kg',
-    description: 'Aditivo utilizado como acelerador de pega em algumas aplicações de concreto.',
-    functionDescriptions: ['Acelerador de Pega'],
-    purchaseLinks: []
-  },
   {
     id: 'plv4000',
     name: 'PLV 4000 Alcalino Reforçado',

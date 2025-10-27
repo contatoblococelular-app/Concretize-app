@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox"; // Import Checkbox
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -14,7 +13,6 @@ const Login: React.FC = () => {
   const [username, setUsername] = useState<string>(""); // For signup
   const [loading, setLoading] = useState<boolean>(false);
   const [isSignUp, setIsSignUp] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(false); // New state for remember me
   const navigate = useNavigate();
   const { signIn, signUp, user } = useAuth();
 
@@ -24,25 +22,6 @@ const Login: React.FC = () => {
       navigate("/calculator");
     }
   }, [user, navigate]);
-
-  // Load remembered email from localStorage on component mount
-  useEffect(() => {
-    const savedEmail = localStorage.getItem("rememberedEmail");
-    if (savedEmail) {
-      setEmail(savedEmail);
-      setRememberMe(true); // Assume remember me was checked if email was saved
-    }
-  }, []);
-
-  // Save/clear email in localStorage when rememberMe or email changes
-  useEffect(() => {
-    if (rememberMe && email) {
-      localStorage.setItem("rememberedEmail", email);
-    } else if (!rememberMe) {
-      localStorage.removeItem("rememberedEmail");
-    }
-  }, [rememberMe, email]);
-
 
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
@@ -122,18 +101,6 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            {!isSignUp && ( // Only show "Remember me" for login
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="rememberMe"
-                  checked={rememberMe}
-                  onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-                />
-                <Label htmlFor="rememberMe" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                  Lembrar meu e-mail
-                </Label>
-              </div>
-            )}
             <div className="flex flex-col gap-4">
               <Button
                 type="button"
