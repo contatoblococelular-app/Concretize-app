@@ -302,10 +302,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
           <div class="legend-grid">${getLegendHTML()}</div>
         </div>
         
-        <footer>
-          <p>www.concretizebloco.com.br</p>
-          <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
-        </footer>
+        <footer>© 2025 Archverso.3d - Soluções - 35 9 91362207</footer>
       </body>
       </html>
     `;
