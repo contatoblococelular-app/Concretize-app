@@ -118,14 +118,13 @@ const CalculatorPage: React.FC = () => {
     toast.info("Todos os materiais foram desmarcados da calculadora.");
   }, [setBasicMaterials, setAggregates, setAdditives]);
 
-  // Removed dataLoading check for userId, as guest mode is always active
-  // if (dataLoading) {
-  //   return (
-  //     <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
-  //       Carregando seus dados...
-  //     </div>
-  //   );
-  // }
+  if (dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        Carregando seus dados...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">

@@ -3,21 +3,21 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { Menu, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
-// Removed NavigateFunction import as it's no longer needed
+import { NavigateFunction } from "react-router-dom"; // Importando NavigateFunction
 
 interface MobileNavProps {
   cartCount: number;
   toggleCart: () => void;
   smoothScroll: (id: string) => void;
-  // Removed navigate prop
+  navigate: NavigateFunction; // Adicionando a prop navigate
 }
 
-const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScroll }) => {
+const MobileNav: React.FC<MobileNavProps> = ({ cartCount, toggleCart, smoothScroll, navigate }) => {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const handleLinkClick = (id: string) => {
     if (id === "home") {
-      window.location.href = "/"; // Navega para a página principal
+      navigate("/"); // Navega para a página principal
     } else {
       smoothScroll(id);
     }
