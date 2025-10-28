@@ -8,7 +8,7 @@ interface SavedTracesSectionProps {
   onLoadTrace: (trace: SavedTrace) => void;
   onDeleteSavedTrace: (id: string) => void;
   onClearAllSavedTraces: () => void;
-  onSetAsDefault: (trace: SavedTrace) => void;
+  onSetAsDefault: (trace: SavedTrace) => void; // Nova prop
 }
 
 const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
@@ -16,7 +16,7 @@ const SavedTracesSection: React.FC<SavedTracesSectionProps> = ({
   onLoadTrace,
   onDeleteSavedTrace,
   onClearAllSavedTraces,
-  onSetAsDefault,
+  onSetAsDefault, // Nova prop
 }) => {
   const currentSavedTraces = savedTraces || [];
 

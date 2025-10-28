@@ -7,6 +7,7 @@ import CTASection from "@/components/sections/CTASection";
 import Footer from "@/components/layout/Footer";
 
 const Index = () => {
+  // Add animation on scroll effect
   useEffect(() => {
     const observerOptions = {
       root: null,
@@ -45,7 +46,7 @@ const Index = () => {
     <div className="min-h-screen bg-background text-foreground">
       <main>
         <HeroSection />
-        <ProductsSection />
+        <ProductsSection /> {/* ProductsSection agora vem antes de FeaturesSection */}
         <FeaturesSection />
         <TestimonialsSection />
         <CTASection />

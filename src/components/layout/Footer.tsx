@@ -10,13 +10,14 @@ import {
 } from "lucide-react";
 
 const Footer: React.FC = () => {
+  // SVG background for footer
   const footerBgSvg = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><g fill="none" stroke="rgba(255, 255, 255, 0.05)" stroke-width="1"><circle cx="50" cy="50" r="8" fill="rgba(255, 255, 255, 0.03)"/><circle cx="150" cy="50" r="8" fill="rgba(255, 255, 255, 0.03)"/><circle cx="100" cy="100" r="10" fill="rgba(255, 255, 255, 0.05)"/><circle cx="50" cy="150" r="8" fill="rgba(255, 255, 255, 0.03)"/><circle cx="150" cy="150" r="8" fill="rgba(255, 255, 255, 0.03)"/><line x1="50" y1="50" x2="100" y2="100"/><line x1="150" y1="50" x2="100" y2="100"/><line x1="100" y1="100" x2="50" y2="150"/><line x1="100" y1="100" x2="150" y2="150"/><line x1="50" y1="50" x2="150" y2="50"/><line x1="50" y1="150" x2="150" y2="150"/></g></svg>')`;
 
   const smoothScroll = (id: string) => {
     const target = document.getElementById(id);
     if (target) {
       window.scrollTo({
-        top: target.offsetTop - 80,
+        top: target.offsetTop - 80, // Adjust for fixed header height
         behavior: "smooth",
       });
     }
@@ -64,7 +65,7 @@ const Footer: React.FC = () => {
                 href="#"
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary"
               >
-                <MessageSquare size={20} />
+                <MessageSquare size={20} /> {/* Using MessageSquare for Whatsapp */}
               </a>
             </div>
           </div>

@@ -11,9 +11,10 @@ interface ResultsRadarChartProps {
   }[];
 }
 
+// Use React.forwardRef para permitir que o ref seja anexado a um elemento DOM
 const ResultsRadarChart = React.forwardRef<HTMLDivElement, ResultsRadarChartProps>(({ data }, ref) => {
   return (
-    <div ref={ref} style={{ width: '100%', height: '100%' }}>
+    <div ref={ref} style={{ width: '100%', height: '100%' }}> {/* Anexar o ref a esta div */}
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="60%" data={data}>
           <PolarGrid />
@@ -26,6 +27,6 @@ const ResultsRadarChart = React.forwardRef<HTMLDivElement, ResultsRadarChartProp
   );
 });
 
-ResultsRadarChart.displayName = 'ResultsRadarChart';
+ResultsRadarChart.displayName = 'ResultsRadarChart'; // Adicionar display name para melhor depuração
 
 export default ResultsRadarChart;

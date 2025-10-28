@@ -6,15 +6,8 @@ import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { toSnakeCaseKeys, isUUID } from "@/lib/utils";
 import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
-import Papa from 'papaparse'; // Importar PapaParse
-import { parseCsvMaterial } from "@/utils/csvParser"; // Importar o utilitário de parsing
 
-interface UseCalculatorDataProps {
-  isLoadingTrace: boolean;
-  setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
-export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalculatorDataProps) => {
+export const useCalculatorData = () => {
   console.log("[useCalculatorData] Hook initialized.");
   const { user } = useAuth();
   const userId = user?.id;
@@ -37,6 +30,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           .eq('user_id', userId);
         if (customMaterialsError) throw customMaterialsError;
         
+        // Ensure all fields are valid when fetching custom materials
         userCustomMaterials = (customMaterialsData || []).map(m => ({
           id: m.id,
           user_id: m.user_id,
@@ -49,7 +43,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           baseQuantity: m.base_quantity ?? 0,
           baseUnit: m.base_unit || 'kg',
           fullPrice: m.full_price ?? 0,
-          calculatedCost: 0,
+          calculatedCost: 0, // Client-side calculation, always 0 on fetch
           type: m.type || 'materiaisBasicos',
           isDefault: m.is_default ?? false,
           is_deleted: m.is_deleted ?? false,
@@ -67,6 +61,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           .eq('user_id', userId);
         if (tracesError) throw tracesError;
         
+        // Ensure all fields are valid when fetching saved traces and their materials
         userSavedTraces = (tracesData || []).map(trace => ({
           id: trace.id,
           user_id: trace.user_id,
@@ -77,7 +72,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           created_at: trace.created_at || new Date().toISOString(),
           basic_materials: (trace.basic_materials || []).map((m: any) => ({
             id: m.id,
-            user_id: m.user_id || userId, // Garantir user_id para materiais dentro do traço
             name: m.name || '',
             description: m.description || '',
             functionDescriptions: m.function_descriptions || [],
@@ -96,7 +90,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           })),
           aggregates: (trace.aggregates || []).map((m: any) => ({
             id: m.id,
-            user_id: m.user_id || userId, // Garantir user_id para materiais dentro do traço
             name: m.name || '',
             description: m.description || '',
             functionDescriptions: m.function_descriptions || [],
@@ -115,7 +108,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
           })),
           additives: (trace.additives || []).map((m: any) => ({
             id: m.id,
-            user_id: m.user_id || userId, // Garantir user_id para materiais dentro do traço
             name: m.name || '',
             description: m.description || '',
             functionDescriptions: m.function_descriptions || [],
@@ -174,14 +166,25 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
   const saveCustomMaterialToSupabase = useCallback(async (material: MaterialPayload) => {
     if (!userId) {
       console.warn("[saveCustomMaterialToSupabase] No userId, cannot save material.");
-      throw new Error("User not authenticated.");
+      return;
     }
     
     const isUpdating = material.id && isUUID(material.id);
 
     const cleanedMaterial: MaterialPayload = {
-      ...material, // Usar o materialPayload diretamente, já deve ter user_id
-      user_id: userId, // Garantir que o user_id seja o do usuário logado
+      user_id: userId,
+      name: material.name || '',
+      description: material.description || '',
+      functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
+      purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
+      traceQuantity: material.traceQuantity ?? 0,
+      traceUnit: material.traceUnit || 'kg',
+      baseQuantity: material.baseQuantity ?? 0,
+      baseUnit: material.baseUnit || 'kg',
+      fullPrice: material.fullPrice ?? 0,
+      type: material.type || 'materiaisBasicos',
+      isDefault: material.isDefault ?? false,
+      is_deleted: material.is_deleted ?? false,
       created_at: material.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -226,8 +229,19 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
       }
 
       const materialWithUserId: MaterialPayload = {
-        ...material, // Usar o materialPayload diretamente, já deve ter user_id
-        user_id: userId, // Garantir que o user_id seja o do usuário logado
+        user_id: userId,
+        name: material.name || '',
+        description: material.description || '',
+        functionDescriptions: Array.isArray(material.functionDescriptions) ? material.functionDescriptions : [],
+        purchaseLinks: Array.isArray(material.purchaseLinks) ? material.purchaseLinks : [],
+        traceQuantity: material.traceQuantity ?? 0,
+        traceUnit: material.traceUnit || 'kg',
+        baseQuantity: material.baseQuantity ?? 0,
+        baseUnit: material.baseUnit || 'kg',
+        fullPrice: material.fullPrice ?? 0,
+        type: material.type || 'materiaisBasicos',
+        isDefault: material.isDefault ?? false,
+        is_deleted: material.is_deleted ?? false,
         created_at: material.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
@@ -273,10 +287,7 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
 
   console.log("[useCalculatorData] Defining deleteCustomMaterialFromSupabase...");
   const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
-    if (!userId) {
-      console.warn("[deleteCustomMaterialFromSupabase] No userId, cannot delete material.");
-      throw new Error("User not authenticated.");
-    }
+    if (!userId) return;
     console.log("[deleteCustomMaterialFromSupabase] Deleting custom material from Supabase:", materialId);
     const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
     if (error) {
@@ -352,100 +363,6 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     }
   }, [userId]);
 
-  const importMaterialsFromCsv = useCallback(async (csvString: string) => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para importar materiais.");
-      return;
-    }
-
-    const loadingToast = toast.loading("Importando materiais do CSV...");
-
-    try {
-      const { data, errors } = Papa.parse(csvString, {
-        header: true,
-        skipEmptyLines: true,
-        encoding: 'utf8', // Ensure correct encoding
-      });
-
-      if (errors.length > 0) {
-        console.error("[importMaterialsFromCsv] CSV parsing errors:", errors);
-        toast.error("Erro ao parsear o CSV. Verifique o formato.");
-        return;
-      }
-
-      const materialsToImport: MaterialPayload[] = [];
-      for (const row of data) {
-        const material = parseCsvMaterial(row, userId);
-        if (material) {
-          materialsToImport.push(material);
-        }
-      }
-
-      if (materialsToImport.length === 0) {
-        toast.dismiss(loadingToast);
-        toast.info("Nenhum material válido encontrado no CSV para importar.");
-        return;
-      }
-
-      await batchUpsertCustomMaterialsToSupabase(materialsToImport);
-      await fetchUserData(); // Refresh data after import
-      toast.dismiss(loadingToast);
-      toast.success(`${materialsToImport.length} materiais importados com sucesso!`);
-
-    } catch (error: any) {
-      toast.dismiss(loadingToast);
-      console.error("[importMaterialsFromCsv] Erro ao importar materiais do CSV:", error.message);
-      toast.error("Erro ao importar materiais do CSV.");
-    }
-  }, [userId, batchUpsertCustomMaterialsToSupabase, fetchUserData]);
-
-  const exportMaterialsToCsv = useCallback(() => {
-    if (!userId) {
-      toast.error("Você precisa estar logado para exportar materiais.");
-      return;
-    }
-
-    if (allUserCustomMaterials.length === 0) {
-      toast.info("Não há materiais personalizados para exportar.");
-      return;
-    }
-
-    const dataToExport = allUserCustomMaterials
-      .filter(m => !m.is_deleted) // Exportar apenas materiais ativos
-      .map(material => ({
-        'Nome do Material': material.name,
-        'Descrição': material.description || '',
-        'Quantidade Traço': material.traceQuantity,
-        'Unidade Traço': material.traceUnit,
-        'Quantidade Base': material.baseQuantity,
-        'Unidade Base': material.baseUnit,
-        'Preço Total': material.fullPrice.toFixed(2).replace('.', ','), // Formatar para moeda brasileira
-        'Funções': (material.functionDescriptions || []).join(', '),
-        'Link de Compra 1': (material.purchaseLinks && material.purchaseLinks.length > 0) ? material.purchaseLinks[0] : '',
-        'Link de Compra 2': (material.purchaseLinks && material.purchaseLinks.length > 1) ? material.purchaseLinks[1] : '',
-        'Tipo': material.type === 'materiaisBasicos' ? 'Materiais Básicos' : material.type === 'agregados' ? 'Agregados' : 'Aditivos',
-        'É Padrão': material.isDefault ? 'Sim' : 'Não',
-        'Está Deletado': material.is_deleted ? 'Sim' : 'Não',
-      }));
-
-    const csv = Papa.unparse(dataToExport, {
-      quotes: true,
-      delimiter: ';', // Usar ponto e vírgula como delimitador para compatibilidade com Excel em PT-BR
-      header: true,
-      encoding: 'utf8',
-    });
-
-    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: 'text/csv;charset=utf-8;' }); // Adicionar BOM para UTF-8
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'meus_materiais_personalizados.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    toast.success("Materiais exportados com sucesso para CSV!");
-  }, [userId, allUserCustomMaterials]);
-
   return {
     userId,
     allUserCustomMaterials,
@@ -462,7 +379,5 @@ export const useCalculatorData = ({ isLoadingTrace, setIsLoadingTrace }: UseCalc
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    importMaterialsFromCsv,
-    exportMaterialsToCsv, // Expor a nova função
   };
 };

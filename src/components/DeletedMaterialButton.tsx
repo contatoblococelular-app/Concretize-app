@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Undo2, Trash2 } from "lucide-react";
+import { Undo2, Trash2 } from "lucide-react"; // Import Trash2 for the delete button
 import { Material } from "@/types/materials";
 
 interface DeletedMaterialButtonProps {
