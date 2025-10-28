@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
-import { Material, CustomMaterial, SavedTrace, MaterialPayload } from '@/types/materials'; // Importar SavedTrace e MaterialPayload
+import { Material, CustomMaterial } from '@/types/materials';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useCalculatorCalculations } from '@/hooks/useCalculatorCalculations'; // Importar o hook de cálculos
 import { useCalculatorData } from '@/hooks/useCalculatorData'; // Importar o hook de dados
 
-interface CalculatorContextType {
+interface CalculatorState {
   // Propriedades ativas que o usuário seleciona
   activeBasicMaterials: Material[];
   setActiveBasicMaterials: React.Dispatch<React.SetStateAction<Material[]>>;
@@ -28,22 +28,20 @@ interface CalculatorContextType {
   userId: string | null;
   allUserCustomMaterials: CustomMaterial[];
   setAllUserCustomMaterials: React.Dispatch<React.SetStateAction<CustomMaterial[]>>;
-  savedTraces: SavedTrace[]; // Usar interface SavedTrace
-  setSavedTraces: React.Dispatch<React.SetStateAction<SavedTrace[]>>;
+  savedTraces: any[]; // Usar 'any' temporariamente ou definir interface SavedTrace
+  setSavedTraces: React.Dispatch<React.SetStateAction<any[]>>;
   availableFunctions: string[];
   setAvailableFunctions: React.Dispatch<React.SetStateAction<string[]>>;
   dataLoading: boolean;
   fetchUserData: () => Promise<void>;
   resetMaterialLibrary: () => Promise<void>;
-  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>; // Usar MaterialPayload
-  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>; // Usar MaterialPayload
+  saveCustomMaterialToSupabase: (material: any) => Promise<void>;
+  batchUpsertCustomMaterialsToSupabase: (materials: any[]) => Promise<void>;
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
-  saveTraceToSupabase: (trace: Partial<SavedTrace> & { id?: string }) => Promise<SavedTrace | null>; // Usar Partial<SavedTrace>
+  saveTraceToSupabase: (trace: any) => Promise<any>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
   isLoadingTrace: boolean;
   setIsLoadingTrace: React.Dispatch<React.SetStateAction<boolean>>;
-  importMaterialsFromCsv: (csvString: string) => Promise<void>; // Adicionado
-  exportMaterialsToCsv: () => void; // Adicionado
 
   // Propriedades calculadas
   basicMaterials: Material[];
@@ -54,25 +52,10 @@ interface CalculatorContextType {
   resumoPropGesso: string;
   resumoPropFilito: string;
   totalTraceCost: number;
-  // Updated calculateTrace return type to match useCalculatorCalculations
-  calculateTrace: (
-    basicMaterials: Material[],
-    aggregates: Material[],
-    additives: Material[],
-    formSize: number
-  ) => {
-    updatedBasicMaterials: Material[];
-    updatedAggregates: Material[];
-    updatedAdditives: Material[];
-    massaBaseTotal: number;
-    resumoPropAreia: string;
-    resumoPropGesso: string;
-    resumoPropFilito: string;
-    totalTraceCost: number;
-  };
+  calculateTrace: (basicMaterials: Material[], aggregates: Material[], additives: Material[], formSize: number) => { basicMaterials: Material[]; aggregates: Material[]; additives: Material[]; massaBaseTotal: number; resumoPropAreia: string; resumoPropGesso: string; resumoPropFilito: string; totalTraceCost: number; };
 }
 
-const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
+const CalculatorContext = createContext<CalculatorState | undefined>(undefined);
 
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Estados para as entradas do usuário
@@ -104,8 +87,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    importMaterialsFromCsv,
-    exportMaterialsToCsv,
   } = useCalculatorData({ isLoadingTrace, setIsLoadingTrace });
 
   // Hook para realizar os cálculos
@@ -126,38 +107,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     formSize,
   });
 
-  // Efeito para atualizar os materiais ativos quando allUserCustomMaterials muda
-  useEffect(() => {
-    if (!dataLoading && !isLoadingTrace) {
-      const materialsMap = new Map<string, Material>(); // Use Material here
-      allUserCustomMaterials.forEach(m => materialsMap.set(m.id, m));
-
-      const updateActiveList = (prevList: Material[]) => {
-        return prevList
-          .map(activeMaterial => {
-            const updatedMaterial = materialsMap.get(activeMaterial.id);
-            if (updatedMaterial && !updatedMaterial.is_deleted) {
-              // Ensure the returned object conforms to Material interface
-              return { 
-                ...updatedMaterial, 
-                traceQuantity: activeMaterial.traceQuantity, 
-                calculatedCost: activeMaterial.calculatedCost, 
-                proportion: activeMaterial.proportion 
-              } as Material; // Explicitly cast to Material
-            }
-            return null;
-          })
-          .filter((m): m is Material => m !== null);
-      };
-
-      setActiveBasicMaterials(prev => updateActiveList(prev));
-      setActiveAggregates(prev => updateActiveList(prev));
-      setActiveAdditives(prev => updateActiveList(prev));
-    }
-  }, [allUserCustomMaterials, dataLoading, isLoadingTrace]);
-
-
-  const calculatorStateValue: CalculatorContextType = useMemo(() => ({
+  const calculatorState: CalculatorState = useMemo(() => ({
     // Entradas do usuário
     projectName,
     setProjectName,
@@ -194,8 +144,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    importMaterialsFromCsv,
-    exportMaterialsToCsv,
 
     // Propriedades calculadas
     basicMaterials: updatedBasicMaterials,
@@ -228,8 +176,6 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteCustomMaterialFromSupabase,
     saveTraceToSupabase,
     deleteTraceFromSupabase,
-    importMaterialsFromCsv,
-    exportMaterialsToCsv,
     updatedBasicMaterials,
     updatedAggregates,
     updatedAdditives,
@@ -242,7 +188,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
   ]);
 
   return (
-    <CalculatorContext.Provider value={calculatorStateValue}>
+    <CalculatorContext.Provider value={calculatorState}>
       {children}
     </CalculatorContext.Provider>
   );

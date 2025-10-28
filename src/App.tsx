@@ -5,18 +5,17 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import CalculatorPage from "./pages/CalculatorPage";
-// import MaterialManagerPage from "./pages/MaterialManagerPage"; // Importando a nova página
 import HeaderComponent from "@/components/layout/HeaderComponent";
 import CartModal from "@/components/CartModal";
 import { useCart } from "@/hooks/useCart";
-import Login from "./pages/Login"; // Importando a página de Login
-import { AuthProvider, useAuth } from "./contexts/AuthContext"; // Importando AuthProvider e useAuth
-import { CalculatorProvider } from "./contexts/CalculatorContext"; // Importando CalculatorProvider
-import React from "react"; // Importando React para o componente ProtectedRoute
+import Login from "./pages/Login";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { CalculatorProvider } from "./contexts/CalculatorContext";
+import CustomMaterialsPage from "./pages/CustomMaterialsPage"; // Importando a nova página
+import React from "react";
 
 const queryClient = new QueryClient();
 
-// Componente para proteger rotas
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
 
@@ -63,8 +62,14 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          {/* Rota para MaterialManagerPage removida */}
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route
+            path="/custom-materials" // Nova rota protegida
+            element={
+              <ProtectedRoute>
+                <CustomMaterialsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -88,7 +93,7 @@ const App = () => {
       <TooltipProvider>
         <Sonner />
         <AuthProvider>
-          <CalculatorProvider> {/* Wrap with CalculatorProvider */}
+          <CalculatorProvider>
             <AppContent />
           </CalculatorProvider>
         </AuthProvider>

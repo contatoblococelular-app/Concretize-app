@@ -11,20 +11,28 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 interface MaterialFormProps {
-  initialMaterial?: MaterialPayload | null; // Changed to MaterialPayload
+  initialMaterial?: Material | null;
   onSubmit: (material: MaterialPayload) => void;
   onCancel: () => void;
   isNewMaterial: boolean;
   availableFunctions: string[];
+  initialType?: Material['type'];
+  formRef: React.RefObject<HTMLFormElement>;
+  formId: string;
+  userId: string | undefined;
 }
 
-const MaterialForm: React.FC<MaterialFormProps> = ({
+const MaterialForm = React.forwardRef<HTMLFormElement, MaterialFormProps>(({
   initialMaterial,
   onSubmit,
   onCancel,
   isNewMaterial,
   availableFunctions,
-}) => {
+  initialType = "materiaisBasicos",
+  formRef,
+  formId,
+  userId,
+}, ref) => {
   const [name, setName] = useState(initialMaterial?.name || "");
   const [description, setDescription] = useState(initialMaterial?.description || "");
   const [traceQuantity, setTraceQuantity] = useState(initialMaterial?.traceQuantity ?? 0);
@@ -32,13 +40,12 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
   const [baseQuantity, setBaseQuantity] = useState(initialMaterial?.baseQuantity ?? 0);
   const [baseUnit, setBaseUnit] = useState(initialMaterial?.baseUnit || "kg");
   const [fullPrice, setFullPrice] = useState(initialMaterial?.fullPrice ?? 0);
-  const [type, setType] = useState<Material['type']>(initialMaterial?.type || "materiaisBasicos");
+  const [type, setType] = useState<Material['type']>(initialMaterial?.type || initialType);
   const [functionDescriptions, setFunctionDescriptions] = useState<string[]>(initialMaterial?.functionDescriptions || []);
   const [purchaseLinks, setPurchaseLinks] = useState<string[]>(initialMaterial?.purchaseLinks || []);
   const [newFunctionDescription, setNewFunctionDescription] = useState("");
   const [newPurchaseLink, setNewPurchaseLink] = useState("");
   const [isDefault, setIsDefault] = useState(initialMaterial?.isDefault ?? false);
-  const [isDeleted, setIsDeleted] = useState(initialMaterial?.is_deleted ?? false);
 
   useEffect(() => {
     setName(initialMaterial?.name || "");
@@ -48,12 +55,11 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
     setBaseQuantity(initialMaterial?.baseQuantity ?? 0);
     setBaseUnit(initialMaterial?.baseUnit || "kg");
     setFullPrice(initialMaterial?.fullPrice ?? 0);
-    setType(initialMaterial?.type || "materiaisBasicos");
+    setType(initialMaterial?.type || initialType);
     setFunctionDescriptions(initialMaterial?.functionDescriptions || []);
     setPurchaseLinks(initialMaterial?.purchaseLinks || []);
     setIsDefault(initialMaterial?.isDefault ?? false);
-    setIsDeleted(initialMaterial?.is_deleted ?? false);
-  }, [initialMaterial]);
+  }, [initialMaterial, initialType]);
 
   const handleAddFunctionDescription = () => {
     if (newFunctionDescription.trim() && !functionDescriptions.includes(newFunctionDescription.trim())) {
@@ -79,9 +85,13 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!userId) {
+      console.error("[MaterialForm] User ID is missing. Cannot submit material form.");
+      return;
+    }
     const materialPayload: MaterialPayload = {
       id: initialMaterial?.id,
-      // user_id will be added by the parent component (modal)
+      user_id: userId,
       name,
       description,
       traceQuantity,
@@ -92,16 +102,16 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       type,
       functionDescriptions,
       purchaseLinks,
-      isDefault,
-      is_deleted: isDeleted,
-      created_at: initialMaterial?.created_at, // Use optional chaining for created_at
+      isDefault: isNewMaterial ? false : isDefault,
+      is_deleted: initialMaterial?.is_deleted ?? false,
+      created_at: initialMaterial?.created_at,
       updated_at: new Date().toISOString(),
     };
     onSubmit(materialPayload);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+    <form ref={ref} onSubmit={handleSubmit} className="grid gap-4 py-4" id={formId}>
       <div className="grid grid-cols-4 items-center gap-4">
         <Label htmlFor="materialName" className="text-right">Nome</Label>
         <Input id="materialName" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" required />
@@ -158,7 +168,7 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       </div>
       <div className="grid grid-cols-4 items-center gap-4">
         <Label htmlFor="materialType" className="text-right">Tipo</Label>
-        <Select value={type} onValueChange={(value) => setType(value as Material['type'])}>
+        <Select value={type} onValueChange={setType}>
           <SelectTrigger id="materialType" className="col-span-3">
             <SelectValue placeholder="Selecione um tipo" />
           </SelectTrigger>
@@ -174,19 +184,15 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
       <div className="grid grid-cols-4 items-start gap-4">
         <Label className="text-right pt-2">Funções</Label>
         <div className="col-span-3 space-y-2">
-          {functionDescriptions.map((func, index) => {
-            const functionData = functionIconMap[func];
-            const IconComponent = functionData ? functionData.icon : null;
-            return (
-              <div key={index} className="flex items-center gap-2 bg-secondary p-2 rounded-md">
-                {IconComponent && <IconComponent className="h-4 w-4 text-primary" />}
-                <span className="flex-grow text-sm">{func}</span>
-                <Button variant="ghost" size="icon" onClick={() => handleRemoveFunctionDescription(func)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            );
-          })}
+          {functionDescriptions.map((func, index) => (
+            <div key={index} className="flex items-center gap-2 bg-secondary p-2 rounded-md">
+              {functionIconMap[func] && React.createElement(functionIconMap[func].icon, { className: cn("h-4 w-4", functionIconMap[func].colorClass) })}
+              <span className="flex-grow text-sm">{func}</span>
+              <Button variant="ghost" size="icon" onClick={() => handleRemoveFunctionDescription(func)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
           <div className="flex gap-2">
             <Select value={newFunctionDescription} onValueChange={setNewFunctionDescription}>
               <SelectTrigger className="flex-grow">
@@ -247,33 +253,16 @@ const MaterialForm: React.FC<MaterialFormProps> = ({
               id="isDefault"
               checked={isDefault}
               onCheckedChange={(checked) => setIsDefault(!!checked)}
+              disabled={true}
             />
-            <span className="text-sm text-muted-foreground">Marque se este é um material padrão do sistema.</span>
+            <span className="text-sm text-muted-foreground">Este material é um padrão do sistema.</span>
           </div>
         </div>
       )}
-
-      {/* Is Deleted Checkbox (only for existing materials, not new ones) */}
-      {!isNewMaterial && (
-        <div className="grid grid-cols-4 items-center gap-4">
-          <Label htmlFor="isDeleted" className="text-right">Desativado</Label>
-          <div className="col-span-3 flex items-center space-x-2">
-            <Checkbox
-              id="isDeleted"
-              checked={isDeleted}
-              onCheckedChange={(checked) => setIsDeleted(!!checked)}
-            />
-            <span className="text-sm text-muted-foreground">Marque para desativar este material (não aparecerá na lista).</span>
-          </div>
-        </div>
-      )}
-
-      <div className="flex justify-end gap-2 mt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-        <Button type="submit">Salvar Alterações</Button>
-      </div>
     </form>
   );
-};
+});
+
+MaterialForm.displayName = 'MaterialForm';
 
 export default MaterialForm;

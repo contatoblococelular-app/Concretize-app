@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useCallback } from "react";
+import React, { useMemo, useRef, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -12,7 +12,7 @@ import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/calculator/MaterialWall";
 import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
-import { Button } from "@/components/ui/button";
+import DeletedMaterialsModal from "@/components/calculator/modals/DeletedMaterialsModal"; // Importar o novo modal
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
@@ -25,30 +25,30 @@ const CalculatorPage: React.FC = () => {
   const materialModals = useMaterialModals(calculatorState, materialActions);
   const traceManagement = useTraceManagement(calculatorState);
   const chartRef = useRef<HTMLDivElement>(null);
+  const [isDeletedMaterialsModalOpen, setIsDeletedMaterialsModalOpen] = useState(false); // Estado para o novo modal
 
   const {
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
     observations, setObservations,
-    activeBasicMaterials, setActiveBasicMaterials,
-    activeAggregates, setActiveAggregates,
-    activeAdditives, setActiveAdditives,
+    basicMaterials, setBasicMaterials,
+    aggregates, setAggregates,
+    additives, setAdditives,
     availableFunctions,
-    allUserCustomMaterials,
-    userId,
+    activeMaterialIds,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
     dataLoading,
+    allUserCustomMaterials,
+    userId,
   } = calculatorState;
 
   const {
     toggleMaterialInActiveList,
-    softDeleteAndRemoveActiveItem,
-    permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -68,16 +68,8 @@ const CalculatorPage: React.FC = () => {
     saveCurrentTraceAsDefault,
   } = traceManagement;
 
-  const activeMaterialIds = useMemo(() => {
-    const ids = new Set<string>();
-    activeBasicMaterials.forEach(m => ids.add(m.id));
-    activeAggregates.forEach(m => ids.add(m.id));
-    activeAdditives.forEach(m => ids.add(m.id));
-    return ids;
-  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
-
   const radarChartData = useMemo(() => {
-    const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives];
+    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
     const functionCounts: { [key: string]: number } = {};
 
     allMaterials.forEach(material => {
@@ -88,17 +80,17 @@ const CalculatorPage: React.FC = () => {
           } else {
             functionCounts[func] = 1;
           }
-        }); // Corrected: This closes the inner forEach callback
-      } // Corrected: This closes the if (material.functionDescriptions) block
-    }); // This closes the outer forEach
+        });
+      }
+    });
 
     const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
       A: score,
-      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
+      fullMark: Math.max(maxScore + 1, 3),
     }));
-  }, [activeBasicMaterials, activeAggregates, activeAdditives]);
+  }, [basicMaterials, aggregates, additives]);
 
   const handleGeneratePDF = async () => {
     if (!chartRef.current) {
@@ -120,11 +112,11 @@ const CalculatorPage: React.FC = () => {
   };
 
   const handleDeselectAllMaterials = useCallback(() => {
-    setActiveBasicMaterials([]);
-    setActiveAggregates([]);
-    setActiveAdditives([]);
+    setBasicMaterials([]);
+    setAggregates([]);
+    setAdditives([]);
     toast.info("Todos os materiais foram desmarcados da calculadora.");
-  }, [setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]);
+  }, [setBasicMaterials, setAggregates, setAdditives]);
 
   if (dataLoading) {
     return (
@@ -162,7 +154,6 @@ const CalculatorPage: React.FC = () => {
           onSaveAsDefault={saveCurrentTraceAsDefault}
         />
 
-        {/* Seção de Traços Salvos */}
         <div className="mt-8 mb-8">
           <SavedTracesSection
             savedTraces={calculatorState.savedTraces}
@@ -173,26 +164,24 @@ const CalculatorPage: React.FC = () => {
           />
         </div>
 
-        {/* Novo Mural de Materiais */}
         <div className="mt-8 mb-8">
           <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
             onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={softDeleteAndRemoveActiveItem}
             onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
             onDeselectAll={handleDeselectAllMaterials}
+            onOpenDeletedMaterialsModal={() => setIsDeletedMaterialsModalOpen(true)} // Abrir o modal
             userId={userId}
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
-          {/* Coluna Esquerda: Materiais Básicos e Agregados */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
-              materials={activeBasicMaterials}
+              materials={basicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -202,7 +191,7 @@ const CalculatorPage: React.FC = () => {
 
             <MaterialInputSection
               title="Agregados"
-              materials={activeAggregates}
+              materials={aggregates}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -211,11 +200,10 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
 
-          {/* Coluna Direita: Aditivos */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
-              materials={activeAdditives}
+              materials={additives}
               onMaterialValueChange={handleMaterialValueChange}
               onRemoveItem={toggleMaterialInActiveList}
               onOpenEditMaterialModal={openEditMaterialModal}
@@ -225,13 +213,12 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Seção de resultados do cálculo e o Gráfico de Radar lado a lado */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           <div>
             <CalculationResultsSection
-              basicMaterials={activeBasicMaterials}
-              aggregates={activeAggregates}
-              additives={activeAdditives}
+              basicMaterials={basicMaterials}
+              aggregates={aggregates}
+              additives={additives}
               resumoPropAreia={resumoPropAreia}
               resumoPropGesso={resumoPropGesso}
               resumoPropFilito={resumoPropFilito}
@@ -240,7 +227,6 @@ const CalculatorPage: React.FC = () => {
             />
           </div>
 
-          {/* Seção do Gráfico de Radar */}
           <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
             {radarChartData.length > 0 ? (
               <AspectRatio ratio={1 / 1} className="w-full">
@@ -263,6 +249,7 @@ const CalculatorPage: React.FC = () => {
       </div>
 
       <MaterialModals modalState={materialModals} calculatorState={calculatorState} materialActions={materialActions} />
+      <DeletedMaterialsModal isOpen={isDeletedMaterialsModalOpen} onClose={() => setIsDeletedMaterialsModalOpen(false)} />
     </div>
   );
 };

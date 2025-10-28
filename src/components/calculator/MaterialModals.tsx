@@ -12,7 +12,7 @@ interface MaterialModalsProps {
   materialActions: ReturnType<typeof useMaterialActions>;
 }
 
-const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorState, materialActions }) => {
+const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorState }) => {
   return (
     <>
       <AddMaterialModal modalState={modalState} calculatorState={calculatorState} />
@@ -21,7 +21,7 @@ const MaterialModals: React.FC<MaterialModalsProps> = ({ modalState, calculatorS
         onClose={() => modalState.setIsEditMaterialModalOpen(false)}
         materialToEdit={modalState.editingMaterial}
         onSave={modalState.saveEditedMaterialHandler}
-        availableFunctions={calculatorState.availableFunctions} // PASSANDO A NOVA PROPRIEDADE
+        availableFunctions={calculatorState.availableFunctions}
       />
       <AddFunctionModal
         isOpen={modalState.isAddFunctionModalOpen}

@@ -9,7 +9,7 @@ interface MaterialInputSectionProps {
   title: string;
   materials: Material[];
   onMaterialValueChange: (type: Material['type'], id: string, newValue: number) => void;
-  onRemoveItem: (material: Material) => void;
+  onRemoveItem: (material: Material) => void; // Alterado para aceitar Material
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
   type: Material['type'];
@@ -25,6 +25,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
   type,
 }) => {
   const currentMaterials = Array.isArray(materials) ? materials : [];
+  console.log(`[MaterialInputSection - ${title}] Materials received:`, currentMaterials);
 
   return (
     <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border">

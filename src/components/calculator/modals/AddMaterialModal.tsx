@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"; // Import useEffect
+import React, { useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import AppButton from "@/components/AppButton";
@@ -14,90 +14,47 @@ interface AddMaterialModalProps {
 }
 
 const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calculatorState }) => {
-  const { availableFunctions } = calculatorState;
+  const { availableFunctions, userId } = calculatorState;
   const {
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newMaterialInitialType, handleAddNewMaterial,
+    newMaterialInitialType,
+    handleAddNewMaterial,
   } = modalState;
 
-  // Internal state for the new material form
-  const [newMaterialFormState, setNewMaterialFormState] = useState<MaterialPayload>({
-    name: "",
-    description: "",
-    traceQuantity: 1,
-    traceUnit: "kg",
-    baseQuantity: 1,
-    baseUnit: "kg",
-    fullPrice: 0,
-    type: newMaterialInitialType,
-    functionDescriptions: [],
-    purchaseLinks: [],
-    isDefault: false,
-    is_deleted: false,
-  });
-
-  // Update internal form state when newMaterialInitialType changes
-  useEffect(() => {
-    setNewMaterialFormState(prev => ({
-      ...prev,
-      type: newMaterialInitialType,
-    }));
-  }, [newMaterialInitialType]);
+  const formRef = useRef<HTMLFormElement>(null);
+  const formId = "add-material-form";
 
   const handleFormSubmit = async (materialPayload: MaterialPayload) => {
     await handleAddNewMaterial(materialPayload);
-    // Reset form state after successful submission
-    setNewMaterialFormState({
-      name: "",
-      description: "",
-      traceQuantity: 1,
-      traceUnit: "kg",
-      baseQuantity: 1,
-      baseUnit: "kg",
-      fullPrice: 0,
-      type: newMaterialInitialType, // Reset to current initial type
-      functionDescriptions: [],
-      purchaseLinks: [],
-      isDefault: false,
-      is_deleted: false,
-    });
-  };
-
-  const handleCloseModal = () => {
-    setIsCustomMaterialModalOpen(false);
-    // Reset form state when modal is closed
-    setNewMaterialFormState({
-      name: "",
-      description: "",
-      traceQuantity: 1,
-      traceUnit: "kg",
-      baseQuantity: 1,
-      baseUnit: "kg",
-      fullPrice: 0,
-      type: newMaterialInitialType,
-      functionDescriptions: [],
-      purchaseLinks: [],
-      isDefault: false,
-      is_deleted: false,
-    });
   };
 
   return (
-    <Dialog open={isCustomMaterialModalOpen} onOpenChange={handleCloseModal}>
+    <Dialog open={isCustomMaterialModalOpen} onOpenChange={setIsCustomMaterialModalOpen}>
       <DialogContent className="w-[90%] max-w-md p-6 flex flex-col max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material ({newMaterialInitialType === 'materiaisBasicos' ? 'Básico' : newMaterialInitialType === 'agregados' ? 'Agregado' : 'Aditivo'})</DialogTitle>
+          <DialogTitle className="text-lg font-medium text-primary">Adicionar Novo Material</DialogTitle>
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
           <MaterialForm
-            initialMaterial={newMaterialFormState}
+            ref={formRef}
+            initialMaterial={null}
             onSubmit={handleFormSubmit}
-            onCancel={handleCloseModal}
+            onCancel={() => setIsCustomMaterialModalOpen(false)}
             isNewMaterial={true}
             availableFunctions={availableFunctions}
+            initialType={newMaterialInitialType}
+            formId={formId}
+            userId={userId}
           />
         </div>
-        {/* The footer buttons are now part of the MaterialForm */}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setIsCustomMaterialModalOpen(false)}>
+            Cancelar
+          </Button>
+          <AppButton type="submit" form={formId}>
+            <CheckCircle className="h-4 w-4 mr-2" /> Adicionar Material
+          </AppButton>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

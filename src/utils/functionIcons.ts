@@ -30,8 +30,8 @@ export const functionIconMap: FunctionIconMap = {
   'Redutor de Retração': { icon: MinusSquare, colorClass: 'text-fuchsia-600' },
   'Melhorador de Resistência': { icon: PlusSquare, colorClass: 'text-emerald-600' },
   'Solvente': { icon: Pipette, colorClass: 'text-blue-500' },
-  'Resistência Estrutural': { icon: HardHat, colorClass: 'text-orange-800' }, // Novo
-  'Filler': { icon: Layers, colorClass: 'text-stone-500' }, // Novo
-  'Superplastificante': { icon: Atom, colorClass: 'text-sky-500' }, // Novo
-  'Plastificante': { icon: Hand, colorClass: 'text-pink-500' }, // Novo
+  'Resistência Estrutural': { icon: HardHat, colorClass: 'text-orange-800' },
+  'Filler': { icon: Layers, colorClass: 'text-stone-500' },
+  'Superplastificante': { icon: Atom, colorClass: 'text-sky-500' },
+  'Plastificante': { icon: Hand, colorClass: 'text-pink-500' },
 };

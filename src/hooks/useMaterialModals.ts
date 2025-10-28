@@ -1,20 +1,17 @@
 import { useState, useCallback } from "react";
 import { Material, CustomMaterial, MaterialPayload } from "@/types/materials";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
-import { useMaterialActions } from "./useMaterialActions";
 import { toast } from "sonner";
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
+import { allDefaultMaterials } from "@/data/defaultMaterials";
 
-export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>, materialActions: ReturnType<typeof useMaterialActions>) => {
+export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
     userId,
     availableFunctions, setAvailableFunctions,
-    allUserCustomMaterials, // Used for checking name existence
-    fetchUserData, // Import fetchUserData
-    saveCustomMaterialToSupabase, // Importar função de salvar material do useCalculatorState
+    allUserCustomMaterials,
+    fetchUserData,
+    saveCustomMaterialToSupabase,
   } = calculatorState;
-
-  const { generateId } = materialActions; // Only generateId is needed here, saveEditedMaterial is now handled by saveEditedMaterialHandler
 
   // Modal State for adding *custom* materials
   const [isCustomMaterialModalOpen, setIsCustomMaterialModalOpen] = useState<boolean>(false);
@@ -38,23 +35,22 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     setIsCustomMaterialModalOpen(true);
   }, [userId]);
 
-  const handleAddNewMaterial = useCallback(async (materialPayloadFromForm: MaterialPayload) => {
+  const handleAddNewMaterial = useCallback(async (materialPayload: MaterialPayload) => {
     if (!userId) {
       toast.error("Você precisa estar logado para adicionar materiais personalizados.");
       return;
     }
-    if (!materialPayloadFromForm.name.trim()) {
+    if (!materialPayload.name.trim()) {
       toast.error('Por favor, insira um nome para o material.');
       return;
     }
-    if (materialPayloadFromForm.baseQuantity <= 0 || materialPayloadFromForm.fullPrice < 0) {
+    if (materialPayload.baseQuantity <= 0 || materialPayload.fullPrice < 0) {
       toast.error('Quantidade base e preço cheio devem ser valores válidos.');
       return;
     }
 
-    const newMaterialNameLower = materialPayloadFromForm.name.trim().toLowerCase();
+    const newMaterialNameLower = materialPayload.name.trim().toLowerCase();
 
-    // Check for existing material with the same name (case-insensitive)
     const customNameExists = allUserCustomMaterials.some(m =>
       m.name.toLowerCase() === newMaterialNameLower && m.user_id === userId && !m.is_deleted
     );
@@ -72,30 +68,28 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     }
 
     const newItem: MaterialPayload = {
-      ...materialPayloadFromForm,
+      ...materialPayload,
       user_id: userId,
-      isDefault: false, // User-added materials are never 'default' in the static sense
+      isDefault: false, // Novos materiais personalizados não são padrão do sistema
       is_deleted: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    console.log("[addCustomMaterial] Material payload being sent to Supabase:", JSON.stringify(newItem, null, 2));
-
     try {
       await saveCustomMaterialToSupabase(newItem);
-      await fetchUserData(); // Refetch all data to ensure consistency
+      await fetchUserData();
       toast.success(`Material "${newItem.name}" adicionado com sucesso!`);
       setIsCustomMaterialModalOpen(false);
     } catch (error: any) {
       console.error("Error adding custom material:", error.message);
       toast.error("Erro ao adicionar material personalizado.");
     }
-  }, [userId, allUserCustomMaterials, generateId, saveCustomMaterialToSupabase, fetchUserData]);
+  }, [userId, allUserCustomMaterials, saveCustomMaterialToSupabase, fetchUserData]);
+
 
   // --- Edit Material Modal Actions ---
   const openEditMaterialModal = useCallback((material: Material) => {
-    console.log("[openEditMaterialModal] Attempting to open modal for material:", material);
     if (!userId && !material.isDefault) {
       toast.error("Você precisa estar logado para editar materiais personalizados.");
       return;
@@ -118,14 +112,14 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     const materialToSave: MaterialPayload = {
       ...materialPayloadFromForm,
       user_id: userId!,
-      created_at: materialPayloadFromForm.created_at || editingMaterial.created_at || new Date().toISOString(),
+      created_at: materialPayloadFromForm.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    const isNewCustomizationOfDefault = editingMaterial.isDefault &&
-                                       !allUserCustomMaterials.some(m =>
-                                           m.id === editingMaterial.id &&
-                                           m.user_id === userId &&
+    const isNewCustomizationOfDefault = editingMaterial.isDefault && 
+                                       !allUserCustomMaterials.some(m => 
+                                           m.id === editingMaterial.id && 
+                                           m.user_id === userId && 
                                            !m.is_deleted
                                        );
 
@@ -134,8 +128,6 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
     } else {
       materialToSave.id = editingMaterial.id;
     }
-
-    console.log("[saveEditedMaterialHandler] Material payload being sent to Supabase:", JSON.stringify(materialToSave, null, 2));
 
     try {
       await saveCustomMaterialToSupabase(materialToSave);
@@ -176,13 +168,13 @@ export const useMaterialModals = (calculatorState: ReturnType<typeof useCalculat
   return {
     // Custom Material Modal
     isCustomMaterialModalOpen, setIsCustomMaterialModalOpen,
-    newMaterialInitialType, setNewMaterialInitialType,
-    handleAddCustomMaterialToCategory, // Corrected: This opens the modal
-    handleAddNewMaterial, // Corrected: This handles the form submission
+    newMaterialInitialType,
+    handleAddCustomMaterialToCategory,
+    handleAddNewMaterial,
 
     // Edit Material Modal
     isEditMaterialModalOpen, setIsEditMaterialModalOpen,
-    editingMaterial, setEditingMaterial,
+    editingMaterial,
     openEditMaterialModal,
     saveEditedMaterialHandler,
 

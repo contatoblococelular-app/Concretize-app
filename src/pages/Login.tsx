@@ -4,37 +4,32 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox"; // Import Checkbox
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
-  const [username, setUsername] = useState<string>(""); // For signup
+  const [username, setUsername] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [isSignUp, setIsSignUp] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(false); // New state for remember me
+  const [rememberMe, setRememberMe] = useState<boolean>(false);
   const navigate = useNavigate();
   const { signIn, signUp, user } = useAuth();
 
-  // Redirect if already logged in
-  React.useEffect(() => {
-    if (user) {
-      navigate("/calculator");
-    }
-  }, [user, navigate]);
+  // Remove the direct redirection to /calculator on user change
+  // The ProtectedRoute will handle redirection for protected routes if not logged in.
+  // After successful login, the user will stay on the login page until they navigate.
 
-  // Load remembered email from localStorage on component mount
   useEffect(() => {
     const savedEmail = localStorage.getItem("rememberedEmail");
     if (savedEmail) {
       setEmail(savedEmail);
-      setRememberMe(true); // Assume remember me was checked if email was saved
+      setRememberMe(true);
     }
   }, []);
 
-  // Save/clear email in localStorage when rememberMe or email changes
   useEffect(() => {
     if (rememberMe && email) {
       localStorage.setItem("rememberedEmail", email);
@@ -58,14 +53,13 @@ const Login: React.FC = () => {
     try {
       if (isSignUp) {
         await signUp(email, password, username);
-        // Supabase sends a verification email, user needs to confirm
-        // No direct redirect here, wait for email confirmation
       } else {
         await signIn(email, password);
-        // If successful, AuthContext listener will handle navigation
       }
+      // Redirect to home page after successful login/signup
+      navigate("/"); 
     } catch (error) {
-      // Errors are already handled by toasts in AuthContext
+      // Error handling is already done in AuthContext
     } finally {
       setLoading(false);
     }
@@ -122,7 +116,7 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            {!isSignUp && ( // Only show "Remember me" for login
+            {!isSignUp && (
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="rememberMe"

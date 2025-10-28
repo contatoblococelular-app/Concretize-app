@@ -9,7 +9,7 @@ import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import AddMaterialModal from "@/components/calculator/modals/AddMaterialModal";
 import EditMaterialModal from "@/components/calculator/modals/EditMaterialModal";
-import DeletedMaterialsModal from "@/components/calculator/modals/DeletedMaterialsModal"; // Corrected import
+import DeletedMaterialsModal from "@/components/calculator/modals/DeletedMaterialsModal";
 import { Material, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { cn } from "@/lib/utils";
@@ -19,10 +19,10 @@ import FunctionLegend from "@/components/calculator/FunctionLegend";
 
 const CustomMaterialsPage: React.FC = () => {
   const calculatorState = useCalculatorState();
+  const materialModals = useMaterialModals(calculatorState);
   const materialActions = useMaterialActions(calculatorState);
-  const materialModals = useMaterialModals(calculatorState, materialActions); // Pass materialActions
 
-  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState;
+  const { allUserCustomMaterials, availableFunctions, userId, dataLoading, importMaterialsFromCsv, exportMaterialsToCsv } = calculatorState; // Adicionar exportMaterialsToCsv
   const { openEditMaterialModal, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen, newMaterialInitialType, handleAddNewMaterial, isEditMaterialModalOpen, setIsEditMaterialModalOpen, editingMaterial, saveEditedMaterialHandler } = materialModals;
   const { softDeleteAndRemoveActiveItem } = materialActions;
 
@@ -59,91 +59,6 @@ const CustomMaterialsPage: React.FC = () => {
       reader.readAsText(file);
     }
   };
-
-  // CSV content provided by the user
-  const userProvidedCsvContent = `Nome do Material,Descrição,Quantidade Traço,Unidade Traço,Quantidade Base,Unidade Base,Preço Total,Funções,Link de Compra 1,Link de Compra 2,Tipo,É Padrão,Está Deletado
-Espuma (Agente),Agente espumante para criar a estrutura celular do concreto. Dosagem: 40ml para meio litro de água.,40,kg,1,L,"15,00",Agente Espumante,,,Aditivos,Sim,Não
-Silicato de Sódio (Vidro Líquido),Impermeabilizante que retarda a pega e aumenta a resistência final. Torna o material mais forte.,1,mL,5,L,"49,76","Impermeabilizante, Retardante, Melhorador de Resistência",https://www.mercadolivre.com.br/silicato-de-sodio-alcalino-vidro-liquido-frasco-5-litro/p/MLB51905091,,Aditivos,Sim,Não
-Ácido Sulfônico,Agente espumante (surfactante) que dá trabalhabilidade e retarda a pega. Base para detergente.,1,mL,1,kg,"35,00","Agente Espumante, Retardante",https://produto.mercadolivre.com.br/MLB-3820192205-acido-sulfnico-1kg-concentrado-uso-profissional-_JM,,Aditivos,Sim,Não
-Cimento CPV,"Cimento de alta resistência inicial, ideal para concreto estrutural e obras que exigem desforma rápida.",6,kg,40,kg,"39,00","Aglomerante, Resistência Estrutural, Acelerador de Pega",,,Materiais Básicos,Sim,Não
-Gesso,Atua como regulador de pega e contribui para a reação exotérmica.,10,kg,40,kg,"30,00","Regulador de Pega, Ag. Exotérmico",,,Materiais Básicos,Sim,Não
-Fibra de Vidro,Dosagem ideal: 1/800 para cada 50kg de produto (aprox. 62.5g). Mínimo de 100g por traço. Uma mão cheia tem aprox. 50-60g.,70,g,9,kg,"105,00","Controle de Fissuras, Resistência Estrutural",https://produto.mercadolivre.com.br/MLB-1972814860-9-kg-de-fibra-de-vidro-picada-para-concreto-e-reboco-_JM,,Agregados,Sim,Não
-Cimento CPV,"Cimento de alta resistência inicial, ideal para concreto estrutural e obras que exigem desforma rápida.",50,kg,39.5,kg,"39,00","Aglomerante, Resistência Estrutural, Acelerador de Pega",,,Materiais Básicos,Sim,Não
-Macrofibra Estrutural,Macrofibras (geralmente de aço ou polímero) para reforço estrutural do concreto.,3,kg,231,kg,"234,00",Controle de Fissuras,,,Agregados,Não,Não
-PLV 2000 NEUTRO,"ADERENCIA, FLEXIBILIDADE","1 COLHER DE CAFE: 1,5 g - 0,2% Do total da masssa",g,,,392,"Co polimero multiuso, acetado de vinila e etileno.
-Promove o aumento de aderência permitindo maior durabilidade. ",+55 11 3797-3400,,,,
-PLV 4000 ALCALINO REFORÇADO,FLEXIBILIDADE,"1 COLHER DE CAFE: 1,5 g - 0,2% Do total da masssa",g,,,608,"co polimero altamente flexivel em po, composto por acetato de vinila e etileno. Usado para necessidades de alta flexao tração deformação e variacao dimensional, maior durabilidade de produtos.",aditex.com.br,,,,
-CIMENTO,"AG.EXOTERMICO, AGREGADO, INDISPENSAVEL",1 SACO DE CIMENTO 50KG,kg,,,30,"USA-SE CPV OU CPII, VAI DEPENDER SE VOCE QUER ESTRUTURAL OU VEDAÇÃO.
-EU RECOMENDO O CPII PARA INICIO",,,,,
-GESSO,"AG.EXOTERMICO, AGREGADO",Saco 40kg,kg,,,29,Direto de pernambuco,,,,,
-CAL VIRGEM (TEM QUE QUEIMAR),"AG.EXOTERMICO, AGREGADO",3 SACOS DE 50KG,g,,,40,Ele é responsavel por gerar calor na massa,,,,,
-TERRA VERMELHA PENEIRADA,AGREGADO,12L,kg,,,,"AGREGADO 
-MUITA ATENÇÃO PARA QUE A TERRA NÃO SEJA A BASE DE SAIBRO",,,,,
-25kg Talco Industrial Brancol DOLOMITA BRANCA,FILLER,2 colheres,g,,,78,"usado corretamente como filler (material de preenchimento fino)
-Reduz retração e fissuras",https://produto.mercadolivre.com.br/MLB-3951844389-15kg-talco-industrial-branco-uso-em-resina-carga-mineral-_JM#polycard_client=search-nordic&position=10&search_layout=stack&type=item&tracking_id=317f4431-30d3-41c6-8a25-eaad4edc2779&wid=MLB3951844389&sid=search,,,,
-Cloreto de Cálcio ,"ACELERADOR DE PEGA, AG.EXOTERMICO",2 colheres,g,,,31,"MAIS BARATO QUE FORMIATO DE CALCIO E PODE-SE USAR MAIS
-(CUIDADO É TIPO UM SAL)",https://www.mercadolivre.com.br/cloreto-de-calcio-po-saco-25-kg--alimenticio/up/MLBU1472118064#polycard_client=search-nordic&searchVariation=MLBU1472118064&wid=MLB4480041430&position=7&search_layout=stack&type=product&tracking_id=0b47bbdf-b04f-422f-aaf4-190df8a6b68c&sid=search,https://www.mercadolivre.com.br/fertilizante-cloreto-de-calcio-27-ca-1kg-ferti-foliar/p/MLB32669534#polycard_client=search-nordic&searchVariation=MLB32669534&wid=MLB4441861930&position=5&search_layout=stack&type=product&tracking_id=b5312f51-b015-475d-9f98-6ab0d9f97b56&sid=search,,,
-FIBRA DE VIDRO  10KG,"INDISPENSAVEL, RESISTENCIA ESTRUTURAL","Use luvas de borracha.
-A medida é uma mão disso, aproximadamente 60 a 120g.",g,,,105,"1/800 PARA CADA 50KG DE PRODUTO É O IDEAL
-
-100G NO MINIMO",https://produto.mercadolivre.com.br/MLB-1972814860-9-kg-de-fibra-de-vidro-picada-para-concreto-e-reboco-_JM#polycard_client=recommendations_vip-seller_items-above&reco_backend=ranker-retsys-same-seller&reco_model=rk_entity_sameseller&reco_client=vip-seller_items-above&reco_item_pos=0&reco_backend_type=low_level&reco_id=927c6060-79bf-4811-aa87-f75bd8a0d1a0&wid=MLB1972814860&sid=recos,,,,
-CAPIM ,AGREGADO,1/800 PARA CADA 50KG,l,,,,"AGREGADO
-qualquer fibra aumenta a resistencia a tração e flexão",,,,,
-ISOPOR MOIDO 600 L,AGREGADO,6L,l,,,"103,23",AGREGADO,https://produto.mercadolivre.com.br/MLB-4042972687-saco-isopor-moido-em-pedacos-enchimento-obra-600-litros-_JM?attributes=VOLTAGE%3ANjAwIExpdHJvcw%3D%3D&picker=true&searchVariation=187671895435&quantity=1,,,,
-Acido Sulfônico - 1kg - Concentrado - Uso Profissional,"INDISPENSAVEL, RETARDANTE","1,5ML ",ml,,,35,"oleoso / dar trabalhabilidade na massa / RETARDANTE de pega
-/ base forte para detergente /
-se colocar de mais vai demorar mais pra secar o bloco",https://produto.mercadolivre.com.br/MLB-3820192205-acido-sulfnico-1kg-concentrado-uso-profissional-_JM#polycard_client=search-nordic&position=1&search_layout=stack&type=item&tracking_id=b282dab4-ac4f-44b7-97da-81d80324abf3&wid=MLB3820192205&sid=search,https://www.casadosquimicos.com.br/produto/acido-sulfonico-90-1-litro-151372?srsltid=AfmBOooko0OYJSJJN_J2T_ILgZnSo-6bV4GDoWrtq8DNL9nsXYV-befZ,,,
-Silicato De Sódio Alcalino ( Vidro Líquido ) Frasco 5 Litro,"AG.EXOTERMICO, IMPERMEABILIZANTE",2ML,ml,,,"49,76",oleoso / impermeabilizante / retarda pega / aumenta resitencia final / vidro liquido / arborite / torna o material forte,https://www.mercadolivre.com.br/silicato-de-sodio-alcalino-vidro-liquido-frasco-5-litro/p/MLB51905091?pdp_filters=item_id:MLB5468942592#wid=MLB5468942592&sid=search&is_advertising=true&searchVariation=MLB51905091&backend_model=search-backend&position=1&search_layout=stack&type=pad&tracking_id=841c1d40-ada5-4473-8385-0c5072200d60&is_advertising=true&ad_domain=VQCATCORE_LST&ad_position=1&ad_click_id=YTUwNDViMmYtNzRlOC00ODU1LTlhNWMtZTMxMjEyZDI1MzZm,,,,
-Macrofibra Estrutural Concreto Aguenta 4 Tonelada P/m²,RESISTENCIA ESTRUTURAL,32-kg ,g,,,,microfobras de aço para concreto,https://produto.mercadolivre.com.br/MLB-2706418789-32-kg-macrofibra-estrutural-concreto-aguenta-4-tonelada-pm-_JM?matt_tool=18956390&utm_source=google_shopping&utm_medium=organic,1100,,,
-Caulim Em Pó / Silicato De Aluminio Hidratado 1kg,ESPESSAMENTO,2 colheres,g,,,39,"Silicato de alumínio hidratado
-Vai vedar os poros do concreto
-Pode ser substituito por Filito
-3.EXPLICAÇÃO 7:30",https://www.mercadolivre.com.br/caulim-em-po-silicato-de-aluminio-hidratado-creme-1kg/up/MLBU1707549613?pdp_filters=item_id:MLB1095259635,https://produto.mercadolivre.com.br/MLB-3996160279-5kg-caulim-argila-branco-po-tintas-fertilizantes-cermicas-_JM#polycard_client=search-nordic&position=32&search_layout=stack&type=item&tracking_id=d9493a76-60af-433a-a9c7-b36e20f9685e&wid=MLB3996160279&sid=search,,,
-Estearato De Calcio - Com 1kg,"-RESITENCIA INICIAL, IMPERMEABILIZANTE, RETARDANTE",2 colheres,g,,,62,"-RETARDA A PEGA DA MASSA
--DIMINUI A RESISTENCIA INICIAL DO BLOCO
--IMPERMEABILIZANTE",https://produto.mercadolivre.com.br/MLB-1703557172-estearato-de-calcio-com-1kg--_JM#polycard_client=search-nordic&position=19&search_layout=stack&type=item&tracking_id=395eb1c7-ed0b-4c17-8b7c-19457f70312a&wid=MLB1703557172&sid=search,,,,
-Calcita Carbonato Cálcio Malha 1000 Tinta Seladora,IMPERMEABILIZANTE,2KG - 40%,g,,,21,IMPERMEABILIZANTE,https://produto.mercadolivre.com.br/MLB-5256895114-2kg-calcita-carbonato-calcio-malha-1000-tinta-seladora-_JM#polycard_client=search-nordic&position=30&search_layout=stack&type=item&tracking_id=5b5b0488-744b-408d-ae78-8a1f99155cc0&wid=MLB5256895114&sid=search,,,,
-Calcita 325 Cimentos Cal Argamassa Corretor De Ph,IMPERMEABILIZANTE,15KG - 30%,g,,,56,IMPERMEABILIZANTE,https://produto.mercadolivre.com.br/MLB-5232323722-15kg-calcita-325-cimentos-cal-argamassa-corretor-de-ph-_JM#polycard_client=search-nordic&position=23&search_layout=stack&type=item&tracking_id=b4104fe4-9656-49dc-b4b6-c75d57ac67a4&wid=MLB5232323722&sid=search,,,,
-FILITO,AGREGADO,5% a 10% do volume de cimento,g,,,65,Resistencia a fissura e diminui a quantidade de cimento,,,,,
-Bianco,"AG.EXOTERMICO, PLASTIFICANTE",50ml por 25kg cimento,ml,,,,Plastificante,,,,,
-Rebotermic 500g,"AG.EXOTERMICO, HIDROFUGANTE","1 tampa por 50kg de cimento
-Usa-se 1,5g",g,,,,HIDROFUGANTE,https://produto.mercadolivre.com.br/MLB-3892433223-rebotermic-impermeabilizante-800g-blinda-reboco-_JM#is_advertising=true&backend_model=search-backend&position=1&search_layout=grid&type=pad&tracking_id=910113f3-aca4-4332-be2f-068b6c11a7c2&ad_domain=VQCATCORE_LST&ad_position=1&ad_click_id=ZDU0ZjY0MmUtYTNiOC00NzcyLTg0MTEtODMzNjdhNTdjMTM5,120,,,
-HPMC - K60 - Hidroxietilcelulose Cellosize Qp 100 500g,ACELERADOR DE PEGA,"1 COLHER DE CAFE: 1,5 g - 0,2%",g,,,139,"Eter de celulose Premium de alta viscosidade ( HPMC ) Aumenta viscsosidade e retem agua. Melhora o tempo de trabalho, auxilia aderencia mecanica e outors produtos cimenticios",https://produto.mercadolivre.com.br/MLB-2176227464-hidroxietilcelulose-cellosize-qp-100-500g-_JM?matt_tool=18956390&utm_source=google_shopping&utm_medium=organic,ADITEX,,,
-AREIA FINA,AGREGADO,15kg,g,,,8,"SEMPRE PENERE, E SEQUE SUA AREIA",,,,,
-Formiato de Cálcio,"ACELERADOR DE PEGA, AG.EXOTERMICO","1 COLHER DE CAFE: 1,5 g - 0,2%",g,,,263,"ACELERADOR DE PEGA Aumenta reistencia inicial do produto 
-Se encontra no cimento CPV",ADITEX,,,,
-SAL DE NAFTALENO,ACELERADOR DE PEGA,,kg,,,,"contem isso no cpV formiato de calcio ou sal de naftaleno como acelarador de pega, e cinzas de auto forno",,,,,
-ITAU CIMENTO CPV OBRAS ESPECIAIS 40KG,,,kg,,,45,,JP FERRAGENS,,,,
-ITAU CAL 20KG,,,kg,,,35,"Usamos a cal virgem para liberar calor na massa assim
-ajudar o processo de aceleração de pega . Ajudando nossos aditivos aceleradores de pega
-como FORMIATO DE CALCIO CLORETO DE CALCIO SAL DE NAFTALENO
-devemos adicionar 1% do total da massa de cal virgem ex. se você
-fez 500 litros de mix deve adicionar 5 litros de cal v",JP FERRAGENS,,,,
-AREIA FINA SACO 15KG,,,kg,,,8,,JP FERRAGENS,,,,
-FIBRAS ORGANICAS,,,,,,,"50 gramas de fibra por bloco
-50gr/15kg",,,,,
-Silano/Siloxano ,,,g,,,,para Proteção Superficial,,,,,
-ESPUMA,,40ml meio litto,g,,,,,,,,,
-Amida 90,"ESPESSAMENTO, ESTABILIZANTE",,ml,,,,"o segredo para espuma estável, cremosa e resistente no concreto celular.",https://produto.mercadolivre.com.br/MLB-3167943560-amida-90-1-litro-_JM#polycard_client=cart_list,,,,
-Glicerina,,,ml,,,"31,25",(ESPUMA),,,,,
-Lauril,,,ml,,,"15,61",(ESPUMA),https://www.mercadolivre.com.br/p/MLB32361938?pdp_filters=item_id%3AMLB4435572834#polycard_client=cart_list&wid=MLB4435572834&sid=cart,,,,
-Goma Xantana,,,g,,,17,(ESPUMA),https://produto.mercadolivre.com.br/MLB-1689721999-goma-xantana-alimenticia-sem-gluten-100g-ingredientes-online-_JM#polycard_client=cart_list,,,,
-Alcool Isopropilico,,,ml,,,79,(ESPUMA),https://www.mercadolivre.com.br/alcool-para-limpeza-de-componentes-eletronicos-e-pci-1l/up/MLBU3235192828?pdp_filters=item_id:MLB4092469493#polycard_client=cart_list,,,,
-Proteina Hidrolisada,,,ml,,,13,(ESPUMA),https://www.mercadolivre.com.br/p/MLB20973431?pdp_filters=item_id%3AMLB4084304645#polycard_client=cart_list&wid=MLB4084304645&sid=cart,,,,
-Sulfato de Aluminio,,,g,,,,SULT,https://www.mercadolivre.com.br/decantador-de-impurezas-2kg-piscina-sulfato-de-aluminio/p/MLB2040171779?pdp_filters=item_id:MLB3861274269#is_advertising=true&searchVariation=MLB2040171779&backend_model=search-backend&position=1&search_layout=grid&type=pad&tracking_id=4acb54fd-5089-4731-a0b6-80b528e9f04f&ad_domain=VQCATCORE_LST&ad_position=1&ad_click_id=YTAwODZkY2MtMjBkYS00Y2NlLTg0ODUtMzgyYTliMTZmODMx,,,,
-Nitrato de calcio,,,g,,,"28,9",,https://www.mercadolivre.com.br/nitrato-de-calcio-adubo-soluvel-para-hidroponia-foliar-1-kg/up/MLBU1941795182?has_official_store=false&highlight=false&headerTopBrand=false#polycard_client=search-nordic&search_layout=grid&position=3&type=product&tracking_id=54a41e99-97d4-4ebd-8f35-cfb651572cf5&wid=MLB2090884339&sid=search,,,,
-Sorbitol,,,ml,,,,,,,,,
-Ácido Esteárico,,,g,,,,,,,,,`;
-
-  React.useEffect(() => {
-    if (userId && !dataLoading && allUserCustomMaterials.length === 0) {
-      // Only import if user is logged in, data is not loading, and there are no custom materials yet.
-      // This prevents re-importing on every page load if materials are already there.
-      // This is a one-time import for initial setup.
-      importMaterialsFromCsv(userProvidedCsvContent);
-    }
-  }, [userId, dataLoading, allUserCustomMaterials.length, importMaterialsFromCsv, userProvidedCsvContent]);
-
 
   if (dataLoading) {
     return (
@@ -184,7 +99,7 @@ Sorbitol,,,ml,,,,,,,,,
               <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-4 w-4 mr-2" /> Importar CSV
               </Button>
-              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}>
+              <Button variant="outline" className="h-9 px-3 text-sm" onClick={exportMaterialsToCsv}> {/* Novo botão de exportar */}
                 <Download className="h-4 w-4 mr-2" /> Exportar CSV
               </Button>
             </div>
@@ -307,7 +222,7 @@ Sorbitol,,,ml,,,,,,,,,
       </div>
 
       <AddMaterialModal
-        modalState={materialModals}
+        modalState={{ ...materialModals, isCustomMaterialModalOpen, setIsCustomMaterialModalOpen }}
         calculatorState={calculatorState}
       />
       <EditMaterialModal
