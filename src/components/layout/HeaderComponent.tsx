@@ -1,11 +1,9 @@
 import React from "react";
-import { ShoppingCart, LogOut, UserCircle } from "lucide-react"; // Importando LogOut e UserCircle
+import { ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileNav from "./MobileNav";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext"; // Importando useAuth
-import { Button } from "@/components/ui/button"; // Importando Button para o logout
+import { useNavigate } from "react-router-dom"; // Importando useNavigate
 
 interface HeaderProps {
   cartCount: number;
@@ -15,8 +13,7 @@ interface HeaderProps {
 const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   const [scrolled, setScrolled] = React.useState(false);
   const isMobile = useIsMobile();
-  const navigate = useNavigate();
-  const { user, profile, signOut, loading } = useAuth(); // Usando useAuth
+  const navigate = useNavigate(); // Inicializando useNavigate
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -43,26 +40,19 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
 
   const handleHomeClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    navigate("/");
-  };
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/login"); // Redireciona para a página de login após o logout
+    navigate("/"); // Navega para a página principal
   };
 
   return (
     <header
       className={cn(
-        "relative fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm",
+        "fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm", // Adicionado border border-border e shadow-sm
         scrolled && "shadow-lg",
       )}
     >
-      <div className="absolute top-1 right-3 text-xs text-muted-foreground/50 select-none">
-        v.0.1
-      </div>
       <div className="container flex items-center justify-between py-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center">
+          {/* Placeholder for logo image */}
           <img
             src="https://i.imgur.com/lsiDvgt.png"
             alt="Logo Concreto Celular Pro"
@@ -73,12 +63,6 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
 
         {isMobile ? (
           <div className="flex items-center gap-4">
-            {user && profile && (
-              <div className="flex items-center text-muted-foreground text-sm">
-                <UserCircle className="h-5 w-5 mr-1" />
-                {profile.username}
-              </div>
-            )}
             <MobileNav cartCount={cartCount} toggleCart={toggleCart} smoothScroll={smoothScroll} navigate={navigate} />
           </div>
         ) : (
@@ -147,15 +131,6 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
                   {cartCount}
                 </span>
               </li>
-              {user && profile && (
-                <li className="ml-8 flex items-center gap-2">
-                  <UserCircle className="h-5 w-5 text-muted-foreground" />
-                  <span className="font-medium text-muted-foreground">{profile.username}</span>
-                  <Button variant="ghost" size="icon" onClick={handleLogout} className="ml-2">
-                    <LogOut className="h-5 w-5 text-muted-foreground hover:text-primary" />
-                  </Button>
-                </li>
-              )}
             </ul>
           </nav>
         )}

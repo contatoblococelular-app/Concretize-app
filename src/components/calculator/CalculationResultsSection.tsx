@@ -3,7 +3,7 @@ import { Material } from "@/types/materials";
 import { cn } from "@/lib/utils";
 import { functionIconMap } from "@/utils/functionIcons";
 import AppButton from "@/components/AppButton"; // Importando AppButton
-import { FileText, Circle } from "lucide-react"; // Importando FileText e Circle para fallback
+import { FileText } from "lucide-react"; // Importando FileText
 
 interface CalculationResultsSectionProps {
   basicMaterials: Material[];
@@ -32,11 +32,14 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
       <div className="flex flex-wrap gap-1 justify-center">
         {functionDescriptions.map((func, index) => {
           const functionData = functionIconMap[func];
-          const IconComponent = functionData ? functionData.icon : Circle; // Fallback para Circle
-          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500'; // Fallback para cinza
+          if (!functionData) {
+            console.warn(`Function icon data not found for: ${func}`);
+            return null;
+          }
+          const IconComponent = functionData.icon;
           return (
             <span key={index} className="flex items-center justify-center" title={func}>
-              <IconComponent size={16} className={cn(iconColorClass)} />
+              <IconComponent size={16} className={cn(functionData.colorClass)} />
             </span>
           );
         })}
@@ -44,53 +47,68 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
     );
   };
 
-  const renderMaterialRow = (item: Material) => (
-    <div key={`result-${item.id}`} className="flex flex-col sm:flex-row items-start sm:items-center justify-between py-2 text-sm border-b border-border/50 last:border-b-0">
-      <div className="flex items-center w-full sm:w-1/2 mb-2 sm:mb-0">
-        <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
-        <span className="font-medium pl-2">{item.name}:</span>
-      </div>
-      <div className="flex items-center justify-between sm:justify-end w-full sm:w-1/2">
-        <div className="flex items-baseline">
-          <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
-          <span className="ml-2 text-muted-foreground text-xs">({item.proportion})</span>
-        </div>
-        <span className="ml-4 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
-      </div>
-    </div>
-  );
-
-  // Ensure arrays are valid before mapping
-  const currentBasicMaterials = Array.isArray(basicMaterials) ? basicMaterials : [];
-  const currentAggregates = Array.isArray(aggregates) ? aggregates : [];
-  const currentAdditives = Array.isArray(additives) ? additives : [];
-
   return (
-    <div className="bg-primary/5 p-4 sm:p-6 rounded-lg border border-primary/20">
-      <h3 className="font-semibold text-primary mb-3 pb-2 border-b border-border text-lg">Resultados do Cálculo</h3>
+    <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
+      <h3 className="font-semibold text-primary mb-3 pb-1 border-b border-border">Resultados do Cálculo</h3>
 
       <div className="mb-4">
         <h4 className="font-medium text-primary mb-2">Materiais Base</h4>
         <div className="space-y-1">
-          {currentBasicMaterials.map(renderMaterialRow)}
+          {basicMaterials.map(item => (
+            <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
+              <div className="flex items-center w-1/2">
+                <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                <span className="font-medium pl-2">{item.name}:</span>
+              </div>
+              <div className="flex items-center justify-end w-1/2">
+                <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
+                <span className="ml-2 text-muted-foreground">({item.proportion})</span>
+                <span className="ml-2 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
       <div className="mb-4">
         <h4 className="font-medium text-primary mb-2">Agregados</h4>
         <div className="space-y-1">
-          {currentAggregates.map(renderMaterialRow)}
+          {aggregates.map(item => (
+            <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
+              <div className="flex items-center w-1/2">
+                <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                <span className="font-medium pl-2">{item.name}:</span>
+              </div>
+              <div className="flex items-center justify-end w-1/2">
+                <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
+                <span className="ml-2 text-muted-foreground">({item.proportion})</span>
+                <span className="ml-2 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
       <div className="mb-4">
         <h4 className="font-medium text-primary mb-2">Aditivos</h4>
         <div className="space-y-1">
-          {currentAdditives.map(renderMaterialRow)}
+          {additives.map(item => (
+            <div key={`result-${item.id}`} className="flex items-center justify-between py-1 text-sm">
+              <div className="flex items-center w-1/2">
+                <div className="w-[60px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                <span className="font-medium pl-2">{item.name}:</span>
+              </div>
+              <div className="flex items-center justify-end w-1/2">
+                <span className="font-medium">{item.traceQuantity.toFixed(2)} {item.traceUnit}</span>
+                <span className="ml-2 text-muted-foreground">({item.proportion})</span>
+                <span className="ml-2 font-semibold">R$ {item.calculatedCost.toFixed(2).replace(".", ",")}</span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="mt-4 p-4 bg-card rounded-lg border border-border">
+      <div className="mt-4 p-3 bg-card rounded-lg border border-border">
         <h4 className="font-medium text-primary mb-2">Proporções do Traço</h4>
         <div className="text-center">
           <p className="text-lg font-semibold">1 : <span id="resumoPropAreia">{resumoPropAreia}</span> : <span id="resumoPropGesso">{resumoPropGesso}</span> : <span id="resumoPropFilito">{resumoPropFilito}</span></p>
@@ -98,7 +116,7 @@ const CalculationResultsSection: React.FC<CalculationResultsSectionProps> = ({
         </div>
         <div className="mt-4 border-t pt-4">
           <h4 className="font-medium text-primary mb-2">Custo Total do Traço</h4>
-          <p className="text-2xl font-bold text-center">R$ {totalTraceCost.toFixed(2).replace(".", ",")}</p>
+          <p className="text-lg font-bold text-center">R$ {totalTraceCost.toFixed(2).replace(".", ",")}</p>
         </div>
       </div>
       <div className="mt-6 text-center">

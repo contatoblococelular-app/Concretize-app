@@ -4,7 +4,7 @@ import AppButton from "@/components/AppButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Redo, Save, Settings, Star } from "lucide-react"; // Adicionado Star
+import { Redo, Save, Settings } from "lucide-react"; // Removido FileText
 
 interface ProjectInfoSectionProps {
   projectName: string;
@@ -16,7 +16,7 @@ interface ProjectInfoSectionProps {
   massaBaseTotal: number;
   resetForm: () => void;
   saveTrace: () => void;
-  onSaveAsDefault: () => void; // Nova prop
+  // generatePDF: () => void; // Removido
 }
 
 const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
@@ -26,31 +26,29 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
   massaBaseTotal,
   resetForm,
   saveTrace,
-  onSaveAsDefault, // Nova prop
+  // generatePDF, // Removido
 }) => {
   return (
     <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
-      <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-        <h2 className="text-xl font-semibold text-primary text-center sm:text-left">Informações do Projeto</h2>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm h-9">
+      <div className="flex flex-col sm:flex-row justify-between items-center mb-4">
+        <h2 className="text-xl font-semibold text-primary mb-4 sm:mb-0">Informações do Projeto</h2>
+        <div className="flex space-x-2">
+          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm">
             <Redo className="mr-1 h-4 w-4" /> Resetar
           </Button>
-          <Button variant="outline" onClick={onSaveAsDefault} className="flex items-center text-sm h-9">
-            <Star className="mr-1 h-4 w-4" /> Salvar Padrão
-          </Button>
-          <AppButton onClick={saveTrace} className="flex items-center text-sm h-9">
+          <AppButton onClick={saveTrace} className="flex items-center text-sm">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
-          <Link to="/material-manager">
-            <Button variant="outline" className="flex items-center text-sm h-9">
+          {/* Botão Gerar PDF movido para a seção de resultados */}
+          <Link to="/material-editor">
+            <Button variant="outline" className="flex items-center text-sm">
               <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div>
           <Label htmlFor="nomeDoProjeto" className="block text-sm font-medium text-foreground mb-1">Nome do Projeto</Label>
           <Input

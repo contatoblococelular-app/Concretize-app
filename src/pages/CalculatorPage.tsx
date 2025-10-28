@@ -1,6 +1,6 @@
-import React, { useMemo, useRef } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { useCalculatorState } from "@/hooks/useCalculatorState";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useTraceManagement } from "@/hooks/useTraceManagement";
@@ -10,12 +10,9 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import MaterialWall from "@/components/calculator/MaterialWall";
-import ResultsRadarChart from "@/components/calculator/ResultsRadarChart"; // Importando o novo componente
+import DeletedMaterialsSection from "@/components/DeletedMaterialsSection";
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
-import html2canvas from "html2canvas";
-import { toast } from "sonner";
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,7 +20,6 @@ const CalculatorPage: React.FC = () => {
   const materialActions = useMaterialActions(calculatorState);
   const materialModals = useMaterialModals(calculatorState, materialActions);
   const traceManagement = useTraceManagement(calculatorState);
-  const chartRef = useRef<HTMLDivElement>(null);
 
   const {
     projectName, setProjectName,
@@ -32,6 +28,7 @@ const CalculatorPage: React.FC = () => {
     basicMaterials,
     aggregates,
     additives,
+    deletedCustomMaterials,
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -39,13 +36,12 @@ const CalculatorPage: React.FC = () => {
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    dataLoading,
-    allUserCustomMaterials,
   } = calculatorState;
 
   const {
-    toggleMaterialInActiveList,
-    permanentlyDeleteItem,
+    removeItem,
+    restoreCustomItem,
+    permanentlyDeleteCustomItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -59,60 +55,9 @@ const CalculatorPage: React.FC = () => {
     saveTrace,
     loadTrace,
     deleteSavedTrace,
-    clearAllSavedTraces,
+    clearAllSavedTraces, // Importando a nova função
     generatePDF,
-    setTraceAsDefault,
-    saveCurrentTraceAsDefault, // Importando a nova função
   } = traceManagement;
-
-  const radarChartData = useMemo(() => {
-    const allMaterials = [...basicMaterials, ...aggregates, ...additives];
-    const functionCounts: { [key: string]: number } = {};
-
-    allMaterials.forEach(material => {
-      if (material.functionDescriptions) {
-        material.functionDescriptions.forEach(func => {
-          if (functionCounts[func]) {
-            functionCounts[func]++;
-          } else {
-            functionCounts[func] = 1;
-          }
-        });
-      }
-    });
-
-    return Object.entries(functionCounts).map(([subject, score]) => ({
-      subject,
-      score,
-    }));
-  }, [basicMaterials, aggregates, additives]);
-
-  const handleGeneratePDF = async () => {
-    if (!chartRef.current) {
-      generatePDF();
-      return;
-    }
-
-    try {
-      const canvas = await html2canvas(chartRef.current, {
-        backgroundColor: null, // Use transparent background for better blending
-      });
-      const chartImageDataUrl = canvas.toDataURL('image/png');
-      generatePDF(chartImageDataUrl);
-    } catch (error) {
-      console.error("Error generating chart image:", error);
-      toast.error("Erro ao gerar a imagem do gráfico. O PDF será gerado sem ele.");
-      generatePDF(); // Generate PDF without chart on error
-    }
-  };
-
-  if (dataLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
-        Carregando seus dados...
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-background text-foreground p-6">
@@ -137,40 +82,16 @@ const CalculatorPage: React.FC = () => {
           massaBaseTotal={massaBaseTotal}
           resetForm={resetForm}
           saveTrace={saveTrace}
-          onSaveAsDefault={saveCurrentTraceAsDefault} // Conectando a nova função
         />
 
-        {/* Seção de Traços Salvos */}
-        <div className="mt-8 mb-8">
-          <SavedTracesSection
-            savedTraces={calculatorState.savedTraces}
-            onLoadTrace={loadTrace}
-            onDeleteSavedTrace={deleteSavedTrace}
-            onClearAllSavedTraces={clearAllSavedTraces}
-            onSetAsDefault={setTraceAsDefault}
-          />
-        </div>
-
-        {/* Novo Mural de Materiais */}
-        <div className="mt-8 mb-8">
-          <MaterialWall
-            allUserCustomMaterials={allUserCustomMaterials}
-            activeMaterialIds={activeMaterialIds}
-            onToggleMaterial={toggleMaterialInActiveList}
-            onDeleteCustomMaterial={permanentlyDeleteItem}
-            onOpenEditMaterialModal={openEditMaterialModal}
-            onAddCustomMaterial={handleAddCustomMaterialToCategory}
-          />
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8 mb-8">
-          {/* Coluna Esquerda: Materiais Básicos e Agregados */}
+          {/* Coluna Esquerda: Entradas de Materiais */}
           <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Materiais Básicos"
               materials={basicMaterials}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={toggleMaterialInActiveList}
+              onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="materiaisBasicos"
@@ -180,23 +101,36 @@ const CalculatorPage: React.FC = () => {
               title="Agregados"
               materials={aggregates}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={toggleMaterialInActiveList}
+              onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="agregados"
             />
-          </div>
 
-          {/* Coluna Direita: Aditivos */}
-          <div className="flex flex-col gap-6">
             <MaterialInputSection
               title="Aditivos"
               materials={additives}
               onMaterialValueChange={handleMaterialValueChange}
-              onRemoveItem={toggleMaterialInActiveList}
+              onRemoveItem={removeItem}
               onOpenEditMaterialModal={openEditMaterialModal}
               onAddCustomMaterial={handleAddCustomMaterialToCategory}
               type="aditivos"
+            />
+          </div>
+
+          {/* Coluna Direita: Materiais Excluídos e Traços Salvos */}
+          <div className="flex flex-col gap-6">
+            <DeletedMaterialsSection
+              deletedMaterials={deletedCustomMaterials}
+              onRestoreMaterial={restoreCustomItem}
+              onPermanentlyDeleteMaterial={permanentlyDeleteCustomItem}
+              onEditMaterial={openEditMaterialModal}
+            />
+            <SavedTracesSection
+              savedTraces={traceManagement.savedTraces}
+              onLoadTrace={loadTrace}
+              onDeleteSavedTrace={deleteSavedTrace}
+              onClearAllSavedTraces={clearAllSavedTraces} // Passando a nova função
             />
           </div>
         </div>
@@ -211,13 +145,8 @@ const CalculatorPage: React.FC = () => {
             resumoPropGesso={resumoPropGesso}
             resumoPropFilito={resumoPropFilito}
             totalTraceCost={totalTraceCost}
-            onGeneratePDF={handleGeneratePDF}
+            onGeneratePDF={generatePDF}
           />
-        </div>
-
-        {/* Seção do Gráfico de Radar */}
-        <div className="mt-8">
-          <ResultsRadarChart data={radarChartData} ref={chartRef} />
         </div>
 
         <FunctionLegend availableFunctions={availableFunctions} />
@@ -228,7 +157,7 @@ const CalculatorPage: React.FC = () => {
         </footer>
       </div>
 
-      <MaterialModals modalState={materialModals} calculatorState={calculatorState} materialActions={materialActions} />
+      <MaterialModals modalState={materialModals} calculatorState={calculatorState} />
     </div>
   );
 };

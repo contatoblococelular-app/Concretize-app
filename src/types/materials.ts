@@ -12,26 +12,17 @@ export interface Material {
   proportion: string;    // Calculated proportion for display
   description: string;   // Description of the material
   functionDescriptions?: string[]; // New: Allows multiple function descriptions
-  is_deleted?: boolean; // Added for soft delete of custom materials
-  purchaseLinks?: string[]; // NEW: Array to store purchase links
-}
-
-export interface CustomMaterial extends Material {
-  user_id: string; // Adicionado para vincular ao usuário no Supabase
-  created_at: string;
-  updated_at: string;
 }
 
 export interface SavedTrace {
   id: string;
-  user_id: string; // Adicionado para vincular ao usuário no Supabase
-  project_name: string;
-  project_date: string;
-  form_size: number;
-  basic_materials: Material[];
+  projectName: string;
+  projectDate: string;
+  formSize: number;
+  basicMaterials: Material[];
+  calVirgemProp: number;
   aggregates: Material[];
   additives: Material[];
-  created_at: string;
 }
 
 export interface CustomFunction {

@@ -33,8 +33,8 @@ const Footer: React.FC = () => {
         style={{ backgroundImage: footerBgSvg, backgroundSize: "200px 200px" }}
       ></div>
       <div className="container relative z-10">
-        <div className="mb-12 grid grid-cols-1 gap-12 text-center sm:text-left md:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col items-center sm:items-start">
+        <div className="mb-12 grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col">
             <h3 className="relative mb-6 inline-block text-xl font-semibold text-white after:absolute after:-bottom-2 after:left-0 after:h-[3px] after:w-10 after:rounded-sm after:bg-primary">
               Concreto Celular Pro
             </h3>
@@ -182,14 +182,14 @@ const Footer: React.FC = () => {
             <h3 className="relative mb-6 inline-block text-xl font-semibold text-white after:absolute after:-bottom-2 after:left-0 after:h-[3px] after:w-10 after:rounded-sm after:bg-primary">
               Contato
             </h3>
-            <p className="mb-4 flex items-center justify-center sm:justify-start text-gray-400">
+            <p className="mb-4 flex items-center text-gray-400">
               <Mail size={18} className="mr-3 text-primary" />{" "}
               contato@concretocelularpro.com.br
             </p>
-            <p className="mb-4 flex items-center justify-center sm:justify-start text-gray-400">
+            <p className="mb-4 flex items-center text-gray-400">
               <Phone size={18} className="mr-3 text-primary" /> (11) 99999-9999
             </p>
-            <p className="mb-4 flex items-center justify-center sm:justify-start text-gray-400">
+            <p className="mb-4 flex items-center text-gray-400">
               <MapPin size={18} className="mr-3 text-primary" /> São Paulo,
               Brasil
             </p>

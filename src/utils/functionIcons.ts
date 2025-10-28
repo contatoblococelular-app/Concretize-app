@@ -1,4 +1,4 @@
-import { LucideIcon, Leaf, ShieldCheck, Thermometer, Gauge, Flame, DollarSign, Droplet, Sparkles, Blend, FlaskConical, HardHat, Scale, Lightbulb, Zap, Snowflake, Waves, Shrink, Expand, Pipette, Hand, Layers, Clock, Sun, CloudRain, MinusSquare, PlusSquare, ZapOff, Atom, Anchor } from "lucide-react";
+import { LucideIcon, Leaf, ShieldCheck, Thermometer, Gauge, Flame, DollarSign, Droplet, Sparkles, Blend, FlaskConical, HardHat, Scale, Lightbulb, Zap, Snowflake, Waves, Shrink, Expand, Pipette, Hand, Layers, Clock, Sun, CloudRain, MinusSquare, PlusSquare } from "lucide-react";
 
 interface FunctionIconData {
   icon: LucideIcon;
@@ -20,18 +20,14 @@ export const functionIconMap: FunctionIconMap = {
   'Controle de Fissuras': { icon: Shrink, colorClass: 'text-red-600' },
   'Agente Espumante': { icon: Sparkles, colorClass: 'text-yellow-600' },
   'Flexibilidade': { icon: Waves, colorClass: 'text-indigo-600' },
-  'Aderência': { icon: Anchor, colorClass: 'text-amber-700' },
+  'Aderência': { icon: Hand, colorClass: 'text-brown-600' }, // Usando Hand para aderência
   'Espessamento': { icon: Expand, colorClass: 'text-teal-600' },
   'Acelerador de Pega': { icon: Zap, colorClass: 'text-red-700' },
-  'Retardante': { icon: ZapOff, colorClass: 'text-amber-600' },
-  'Ag. Exotérmico': { icon: Sun, colorClass: 'text-red-800' },
-  'Hidrofugante': { icon: CloudRain, colorClass: 'text-blue-800' },
+  'Retardante': { icon: Clock, colorClass: 'text-amber-600' }, // Usando Clock para retardante
+  'Ag. Exotérmico': { icon: Sun, colorClass: 'text-red-800' }, // Usando Sun para exotérmico
+  'Hidrofugante': { icon: CloudRain, colorClass: 'text-blue-800' }, // Usando CloudRain para hidrofugante
   'Impermeabilizante': { icon: ShieldCheck, colorClass: 'text-sky-600' },
-  'Redutor de Retração': { icon: MinusSquare, colorClass: 'text-fuchsia-600' },
-  'Melhorador de Resistência': { icon: PlusSquare, colorClass: 'text-emerald-600' },
-  'Solvente': { icon: Pipette, colorClass: 'text-blue-500' },
-  'Resistência Estrutural': { icon: HardHat, colorClass: 'text-orange-800' }, // Novo
-  'Filler': { icon: Layers, colorClass: 'text-stone-500' }, // Novo
-  'Superplastificante': { icon: Atom, colorClass: 'text-sky-500' }, // Novo
-  'Plastificante': { icon: Hand, colorClass: 'text-pink-500' }, // Novo
+  'Redutor de Retração': { icon: MinusSquare, colorClass: 'text-fuchsia-600' }, // Usando MinusSquare para retração
+  'Melhorador de Resistência': { icon: PlusSquare, colorClass: 'text-emerald-600' }, // Usando PlusSquare para resistência
+  'Solvente': { icon: Pipette, colorClass: 'text-blue-500' }, // Usando Pipette para solvente (água)
 };

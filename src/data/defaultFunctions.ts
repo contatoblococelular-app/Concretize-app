@@ -18,9 +18,5 @@ export const defaultFunctions: string[] = [
   'Impermeabilizante',
   'Redutor de Retração',
   'Melhorador de Resistência',
-  'Solvente',
-  'Resistência Estrutural', // Nova
-  'Filler', // Nova
-  'Superplastificante', // Nova
-  'Plastificante', // Nova
+  'Solvente', // Nova função para Água
 ];
