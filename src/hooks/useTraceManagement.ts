@@ -1,362 +1,444 @@
 import { useCallback } from "react";
-import { useCalculatorState } from "./useCalculatorState";
-import { Material, SavedTrace } from "@/types/materials";
-import { functionIconMap } from "@/utils/functionIcons"; // Import functionIconMap
-import { allDefaultMaterials } from "@/data/defaultMaterials"; // Import allDefaultMaterials
+import { useCalculatorState } from "@/contexts/CalculatorContext";
+import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
+import { functionIconSVGMap } from "@/utils/functionIconSVGs";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export const useTraceManagement = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
+    userId,
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
-    basicMaterials, setBasicMaterials,
-    aggregates, setAggregates,
-    additives, setAdditives,
-    deletedCustomMaterials, setDeletedCustomMaterials,
+    observations, setObservations,
+    activeBasicMaterials, setActiveBasicMaterials, // Corrected
+    activeAggregates, setActiveAggregates,       // Corrected
+    activeAdditives, setActiveAdditives,         // Corrected
+    setAllUserCustomMaterials,
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    calculateTrace, // Need to call this before PDF generation
+    calculateTrace,
+    saveCustomMaterialToSupabase,
+    saveTraceToSupabase,
+    deleteTraceFromSupabase,
+    fetchUserData,
   } = calculatorState;
 
-  // Helper to get initial materials from the default list
-  const getInitialMaterials = (type: Material['type']) =>
-    allDefaultMaterials.filter(m => m.type === type).map(m => ({ ...m, calculatedCost: 0 }));
-
-  // Reset Function
   const resetForm = useCallback(() => {
     console.log("[useTraceManagement] 🔄 Resetting form...");
     setProjectName("");
     setProjectDate(new Date().toISOString().split("T")[0]);
     setFormSize(21);
-    setBasicMaterials(getInitialMaterials('materiaisBasicos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAggregates(getInitialMaterials('agregados').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setAdditives(getInitialMaterials('aditivos').map(m => ({ ...m, traceQuantity: m.baseQuantity, traceUnit: m.baseUnit, calculatedCost: 0, proportion: '0.00%' })));
-    setDeletedCustomMaterials([]);
+    setObservations("");
+    setActiveBasicMaterials([]); // Corrected
+    setActiveAggregates([]);     // Corrected
+    setActiveAdditives([]);      // Corrected
+    toast.info("Formulário resetado.");
     console.log("[useTraceManagement] ✅ Form reset complete.");
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]); // Corrected dependencies
 
-  const saveTrace = useCallback(() => {
-    console.log("[useTraceManagement] 💾 Attempting to save trace...");
+  const saveTrace = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para salvar um traço.");
+      return;
+    }
     if (!projectName.trim()) {
-      alert("Por favor, insira um nome para o projeto antes de salvar.");
-      console.warn("[useTraceManagement] ❌ Save aborted: Project name is empty.");
+      toast.error("Por favor, insira um nome para o projeto antes de salvar.");
       return;
     }
 
-    const newTrace: SavedTrace = {
-      id: `trace-${Date.now()}`,
-      projectName,
-      projectDate,
-      formSize,
-      basicMaterials,
-      // calVirgemProp removed
-      aggregates,
-      additives,
+    const existingTrace = savedTraces.find(trace => trace.project_name.toLowerCase() === projectName.trim().toLowerCase());
+
+    if (existingTrace) {
+      if (!window.confirm(`Já existe um traço com o nome "${projectName}". Deseja sobrescrevê-lo?`)) {
+        return;
+      }
+    }
+
+    const traceData = {
+      id: existingTrace?.id,
+      user_id: userId,
+      project_name: projectName.trim(),
+      project_date: projectDate,
+      form_size: formSize,
+      basic_materials: activeBasicMaterials, // Corrected
+      aggregates: activeAggregates,         // Corrected
+      additives: activeAdditives,           // Corrected
+      observations: observations.trim(),
     };
 
-    const updatedTraces = [...savedTraces, newTrace];
-    
-    // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
-    setSavedTraces(updatedTraces); 
-    
-    console.log("[useTraceManagement] ✅ Saved new trace to state:", newTrace);
-    alert(`Traço "${projectName}" salvo com sucesso!`);
-    resetForm();
-  }, [projectName, projectDate, formSize, basicMaterials, aggregates, additives, savedTraces, setSavedTraces, resetForm]);
+    try {
+      const savedTrace = await saveTraceToSupabase(traceData);
+      if (savedTrace) {
+        await fetchUserData(); // Refetch all data to ensure consistency
+        resetForm();
+      }
+    } catch (error: any) {
+      console.error("Error saving trace:", error.message);
+      toast.error("Erro ao salvar traço.");
+    }
+  }, [userId, projectName, projectDate, formSize, observations, activeBasicMaterials, activeAggregates, activeAdditives, savedTraces, saveTraceToSupabase, fetchUserData, resetForm]); // Corrected dependencies
 
   const loadTrace = useCallback((trace: SavedTrace) => {
-    console.log("[useTraceManagement] 📥 Attempting to load trace:", trace.projectName, "ID:", trace.id);
-    setProjectName(trace.projectName);
-    setProjectDate(trace.projectDate);
-    setFormSize(trace.formSize);
-    setBasicMaterials(trace.basicMaterials.map(m => ({ ...m, calculatedCost: 0 })));
-    // calVirgemProp removed
-    setAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));
-    setAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));
-    setDeletedCustomMaterials([]);
-    console.log("[useTraceManagement] ✅ Trace loaded successfully.");
-  }, [setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setDeletedCustomMaterials]);
+    setProjectName(trace.project_name);
+    setProjectDate(trace.project_date);
+    setFormSize(trace.form_size);
+    setObservations(trace.observations || "");
+    setActiveBasicMaterials(trace.basic_materials.map(m => ({ ...m, calculatedCost: 0 }))); // Corrected
+    setActiveAggregates(trace.aggregates.map(m => ({ ...m, calculatedCost: 0 })));         // Corrected
+    setActiveAdditives(trace.additives.map(m => ({ ...m, calculatedCost: 0 })));           // Corrected
+    toast.success(`Traço "${trace.project_name}" carregado com sucesso!`);
+  }, [setProjectName, setProjectDate, setFormSize, setObservations, setActiveBasicMaterials, setActiveAggregates, setActiveAdditives]); // Corrected dependencies
 
-  const deleteSavedTrace = useCallback((idToDelete: string) => {
-    console.log("[useTraceManagement] 🗑️ Attempting to delete saved trace with ID:", idToDelete);
-    const updatedTraces = savedTraces.filter(trace => trace.id !== idToDelete);
-    
-    // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
-    setSavedTraces(updatedTraces); 
-    console.log("[useTraceManagement] ✅ Saved trace deleted from state. Remaining traces:", updatedTraces);
-    alert("Traço salvo excluído com sucesso!");
-  }, [savedTraces, setSavedTraces]);
-
-  const clearAllSavedTraces = useCallback(() => {
-    if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
-      console.log("[useTraceManagement] 🗑️🗑️ Attempting to clear ALL saved traces...");
-      // A persistência para localStorage será gerenciada pelo useEffect em useCalculatorState
-      setSavedTraces([]); // Clear from state
-      console.log("[useTraceManagement] ✅ ALL saved traces cleared.");
-      alert("Todos os traços salvos foram excluídos.");
+  const deleteSavedTrace = useCallback(async (idToDelete: string) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para excluir traços.");
+      return;
     }
-  }, [setSavedTraces]);
+    try {
+      await deleteTraceFromSupabase(idToDelete);
+      await fetchUserData(); // Refetch all data to ensure consistency
+    } catch (error: any) {
+      console.error("Error deleting saved trace:", error.message);
+      toast.error("Erro ao deletar traço.");
+    }
+  }, [userId, deleteTraceFromSupabase, fetchUserData]);
 
-  // PDF Generation
-  const generatePDF = useCallback(() => {
+  const clearAllSavedTraces = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para excluir todos os traços.");
+      return;
+    }
+    if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
+      try {
+        const { error } = await supabase
+          .from('traces')
+          .delete()
+          .eq('user_id', userId);
+
+        if (error) {
+          throw error;
+        }
+        await fetchUserData(); // Refetch all data to ensure consistency
+        toast.success("Todos os traços salvos foram excluídos.");
+      } catch (error: any) {
+        console.error("Erro ao excluir todos os traços:", error.message);
+        toast.error("Erro ao excluir todos os traços.");
+      }
+    }
+  }, [userId, fetchUserData]);
+
+  const setTraceAsDefault = useCallback(async (trace: SavedTrace) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para definir padrões.");
+      return;
+    }
+    if (!window.confirm(`Deseja usar as quantidades do traço "${trace.project_name}" como os novos padrões para estes materiais?`)) {
+      return;
+    }
+
+    const loadingToast = toast.loading("Atualizando seus padrões...");
+
+    const allMaterialsFromTrace = [
+      ...trace.basic_materials,
+      ...trace.aggregates,
+      ...trace.additives,
+    ];
+
+    const materialsToUpsert: MaterialPayload[] = allMaterialsFromTrace.map(material => ({
+      ...material,
+      user_id: userId,
+      isDefault: false, // It's now a user-defined default
+      is_deleted: false,
+      updated_at: new Date().toISOString(),
+      created_at: (material as CustomMaterial).created_at || new Date().toISOString(),
+      functionDescriptions: material.functionDescriptions || [],
+      purchaseLinks: material.purchaseLinks || [],
+    }));
+
+    try {
+      await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id, user_id' });
+      toast.dismiss(loadingToast);
+      toast.success("Suas quantidades padrão foram atualizadas com sucesso!");
+      await fetchUserData(); // Recarrega todos os dados para refletir as mudanças
+    } catch (error: any) {
+      toast.dismiss(loadingToast);
+      console.error("Erro ao definir traço como padrão:", error.message);
+      toast.error("Falha ao atualizar os padrões.");
+    }
+  }, [userId, fetchUserData]);
+
+  const saveCurrentTraceAsDefault = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para salvar um traço padrão.");
+      return;
+    }
+    const allCurrentMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives]; // Corrected
+    if (allCurrentMaterials.length === 0) {
+      toast.info("Adicione pelo menos um material ao cálculo para salvar como padrão.");
+      return;
+    }
+    if (!window.confirm("Deseja salvar as quantidades atuais como seus novos padrões para os materiais listados?")) {
+      return;
+    }
+
+    const loadingToast = toast.loading("Salvando seu traço padrão...");
+
+    const materialsToUpsert: MaterialPayload[] = allCurrentMaterials.map(material => ({
+      ...material,
+      user_id: userId,
+      isDefault: false,
+      is_deleted: false,
+      updated_at: new Date().toISOString(),
+      created_at: (material as CustomMaterial).created_at || new Date().toISOString(),
+      functionDescriptions: material.functionDescriptions || [],
+      purchaseLinks: material.purchaseLinks || [],
+    }));
+
+    try {
+      await supabase.from('custom_materials').upsert(materialsToUpsert, { onConflict: 'id, user_id' });
+      toast.dismiss(loadingToast);
+      toast.success("Seu traço padrão foi salvo com sucesso!");
+      await fetchUserData();
+    } catch (error: any) {
+      toast.dismiss(loadingToast);
+      console.error("Erro ao salvar traço padrão:", error.message);
+      toast.error("Falha ao salvar o traço padrão.");
+    }
+  }, [userId, activeBasicMaterials, activeAggregates, activeAdditives, fetchUserData]); // Corrected dependencies
+
+  const generatePDF = useCallback((chartImageDataUrl?: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       alert('Por favor, permita pop-ups para gerar o PDF.');
       return;
     }
-
-    // Ensure calculations are up-to-date before generating PDF
-    calculateTrace();
+    calculateTrace(activeBasicMaterials, activeAggregates, activeAdditives, formSize); // Corrected
 
     const getMaterialsHTML = (materials: Material[]) => {
       return materials.map(item => {
         const functionDisplayHtml = (item.functionDescriptions || [])
           .map(func => {
-            const functionData = functionIconMap[func];
-            // Map Tailwind color classes to hex for PDF styling
-            let hexColor = '#6B7280'; // Default gray
-            if (functionData) {
-              const tailwindColor = functionData.colorClass.replace('text-', '');
-              // Simple mapping for common Tailwind colors, extend as needed
-              const colorMap: { [key: string]: string } = {
-                'purple-600': '#9333ea', 'gray-600': '#4b5563', 'orange-600': '#ea580c',
-                'green-600': '#16a34a', 'blue-600': '#2563eb', 'lime-600': '#65a30d',
-                'cyan-600': '#06b6d4', 'red-600': '#dc2626', 'yellow-600': '#eab308',
-                'indigo-600': '#4f46e5', 'brown-600': '#8b4513', 'teal-600': '#0d9488',
-                'red-700': '#b91c1c', 'amber-600': '#d97706', 'red-800': '#991b1b',
-                'blue-800': '#1e40af', 'sky-600': '#0284c7', 'fuchsia-600': '#c026d3',
-                'emerald-600': '#059669', 'blue-500': '#3b82f6',
-              };
-              hexColor = colorMap[tailwindColor] || hexColor;
-            }
-            return `<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${hexColor}; margin-right: 3px; vertical-align: middle;" title="${func}"></span>`;
-          })
-          .join('');
-
-        return `
-          <tr>
-            <td>${functionDisplayHtml}</td>
-            <td>${item.name}</td>
-            <td>${item.traceQuantity.toFixed(2)}</td>
-            <td>${item.traceUnit}</td>
-            <td>${item.proportion}</td>
-            <td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td>
-          </tr>
-        `;
+            const iconData = functionIconSVGMap[func];
+            if (!iconData) return '';
+            const coloredSvg = iconData.svg.replace('stroke="currentColor"', `stroke="${iconData.color}"`);
+            return `<span title="${func}" style="display: inline-block; vertical-align: middle; margin-right: 2px;">${coloredSvg}</span>`;
+          }).join('');
+        return `<tr><td class="icon-cell">${functionDisplayHtml}</td><td>${item.name}</td><td>${item.traceQuantity.toFixed(2)}</td><td>${item.traceUnit}</td><td>${item.proportion}</td><td>R$ ${item.calculatedCost.toFixed(2).replace(".", ",")}</td></tr>`;
       }).join('');
     };
 
+    const getLegendHTML = () => {
+      const allMaterials = [...activeBasicMaterials, ...activeAggregates, ...activeAdditives]; // Corrected
+      const usedFunctions = [...new Set(allMaterials.flatMap(m => m.functionDescriptions || []))];
+      usedFunctions.sort();
+
+      return usedFunctions.map(func => {
+        const iconData = functionIconSVGMap[func];
+        if (!iconData) return '';
+        const coloredSvg = iconData.svg.replace('stroke="currentColor"', `stroke="${iconData.color}"`);
+        return `<div class="legend-item">${coloredSvg}<span>${func}</span></div>`;
+      }).join('');
+    };
+
+    const chartHtml = chartImageDataUrl ? `<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" class="chart-image" /></div>` : '<div class="radar-chart-box"><h2>Perfil Funcional do Traço</h2><p>Gráfico não disponível ou sem dados.</p></div>';
+
     const printContent = `
       <!DOCTYPE html>
-      <html lang="pt-br">
+      <html>
       <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Traço de Concreto - ${projectName || 'Projeto sem nome'}</title>
-          <style>
-              @page {
-                  size: A4;
-                  margin: 2cm;
-              }
-              body {
-                  font-family: Arial, sans-serif;
-                  line-height: 1.5;
-                  color: #333;
-                  max-width: 21cm;
-                  margin: 0 auto;
-              }
-              .header {
-                  text-align: center;
-                  margin-bottom: 20px;
-                  padding-bottom: 10px;
-                  border-bottom: 2px solid #6967F4;
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-              }
-              .logo-container {
-                  width: 80px;
-                  height: 80px;
-                  margin-right: 20px;
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-              }
-              .logo-image {
-                  max-width: 100%;
-                  max-height: 100%;
-                  object-fit: contain;
-              }
-              .header-text {
-                  text-align: left;
-              }
-              .header-text h1 {
-                  color: #6967F4;
-                  margin-bottom: 5px;
-              }
-              .info {
-                  display: flex;
-                  justify-content: space-between;
-                  margin-bottom: 20px;
-              }
-              .info-item {
-                  flex: 1;
-              }
-              .section {
-                  margin-bottom: 20px;
-              }
-              .section h2 {
-                  color: #6967F4;
-                  border-bottom: 1px solid #ddd;
-                  padding-bottom: 5px;
-                  margin-bottom: 10px;
-              }
-              table {
-                  width: 100%;
-                  border-collapse: collapse;
-                  margin-bottom: 15px;
-              }
-              th, td {
-                  border: 1px solid #ddd;
-                  padding: 8px;
-                  text-align: left;
-              }
-              th {
-                  background-color: rgba(105, 103, 244, 0.05);
-                  font-weight: bold;
-              }
-              tr:nth-child(even) {
-                  background-color: #f9f9f9;
-              }
-              .summary {
-                  background-color: rgba(105, 103, 244, 0.05);
-                  padding: 15px;
-                  border-radius: 5px;
-                  margin-top: 20px;
-                  text-align: center;
-              }
-              .summary h3 {
-                  color: #6967F4;
-                  margin-top: 0;
-              }
-              .summary p {
-                  font-size: 18px;
-                  font-weight: bold;
-              }
-              .footer {
-                  text-align: center;
-                  margin-top: 30px;
-                  font-size: 12px;
-                  color: #666;
-                  border-top: 1px solid #ddd;
-                  padding-top: 10px;
-              }
-          </style>
+        <title>Relatório de Traço - ${projectName}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+          @media print {
+            @page { size: A4; margin: 10mm; }
+          }
+          body { font-family: 'Poppins', Arial, sans-serif; margin: 0; color: #333; font-size: 8pt; line-height: 1.2; }
+          .header { text-align: center; border-bottom: 2px solid #6A67F3; padding-bottom: 5px; margin-bottom: 10px; }
+          .header h1 { color: #6A67F3; margin: 0; font-size: 15pt; font-weight: 700; }
+          .header p { margin: 2px 0 0; font-size: 7.5pt; color: #555; }
+
+          .rpg-sheet-container {
+            width: 190mm;
+            margin: 0 auto;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 10px;
+            background-color: #fdfdfd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 12px;
+          }
+
+          .project-chart-row {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 8px;
+            margin-bottom: 12px;
+            page-break-inside: avoid;
+          }
+          .project-info-box {
+            width: calc(40% - 4px);
+            flex-shrink: 0;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 7px;
+            background-color: #fff;
+            page-break-inside: avoid;
+          }
+          .radar-chart-box {
+            width: calc(60% - 4px);
+            flex-shrink: 0;
+            height: 80mm;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 7px;
+            background-color: #fff;
+            page-break-inside: avoid;
+          }
+          .project-info-box h2, .radar-chart-box h2 {
+            font-size: 9.5pt;
+            color: #6A67F3;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 3px;
+            margin-top: 0;
+            margin-bottom: 5px;
+            font-weight: 600;
+            text-align: center;
+          }
+          .project-info-box table {
+            width: 100%;
+            border-collapse: collapse;
+          }
+          .project-info-box th, .project-info-box td {
+            border: none;
+            padding: 1px 0;
+            font-size: 8pt;
+          }
+          .project-info-box th {
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            width: 90px;
+          }
+          .project-info-box td {
+            text-align: right;
+            color: #333;
+          }
+          .project-info-box .observations-row {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-top: 5px;
+          }
+          .project-info-box .observations-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 2px;
+            font-size: 8pt;
+          }
+          .project-info-box .observations-text {
+            text-align: left;
+            color: #333;
+            font-size: 8pt;
+            width: 100%;
+            white-space: pre-wrap;
+          }
+
+
+          .chart-image {
+            max-width: 100%;
+            height: auto;
+            flex-grow: 1;
+            display: block;
+            margin-top: 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            object-fit: contain;
+          }
+
+          .section { margin-bottom: 12px; page-break-inside: avoid; }
+          .section h2 { font-size: 10.5pt; color: #6A67F3; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin-bottom: 7px; font-weight: 600; }
+          .section h3 { font-size: 9pt; margin-top: 10px; margin-bottom: 5px; color: #444; font-weight: 600; }
+          table { width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-bottom: 7px; }
+          th, td { border: 1px solid #eee; padding: 3px; text-align: left; }
+          th { background-color: #f8f8f8; font-weight: 600; color: #444; }
+          td.icon-cell { width: 25px; text-align: center; }
+          td { color: #333; }
+
+          .summary-table { width: 100%; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; page-break-inside: avoid; }
+          .summary-table td { border: none; padding: 5px 8px; font-size: 8.5pt; }
+          .summary-table tr:first-child td { border-bottom: 1px solid #eee; }
+          .summary-table strong { color: #555; }
+          .total { font-weight: 700; font-size: 1em; color: #6A67F3; }
+
+          .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 5px 8px;
+            margin-top: 7px;
+          }
+          .legend-item { display: flex; align-items: center; font-size: 7.5pt; color: #555; }
+          .legend-item svg { margin-right: 3px; flex-shrink: 0; }
+
+          footer { text-align: center; font-size: 7pt; color: #777; margin-top: 15px; }
+        </style>
       </head>
       <body>
-          <div class="header">
-              <div class="logo-container">
-                  <img src="https://i.postimg.cc/Wb34rfD0/concretize.png" alt="Concretize Logo" class="logo-image">
-              </div>
-              <div class="header-text">
-                  <h1>Traço de Concreto Celular</h1>
-                  <p>Concretize - Soluções Construtivas</p>
-              </div>
-          </div>
+        <div class="header">
+          <h1>Relatório de Traço de Concreto</h1>
+          <p>Concretize - Soluções Construtivas</p>
+        </div>
 
-          <div class="info">
-              <div class="info-item">
-                  <strong>Projeto:</strong> ${projectName || 'N/A'}
-              </div>
-              <div class="info-item">
-                  <strong>Data:</strong> ${projectDate}
-              </div>
-              <div class="info-item">
-                  <strong>Tamanho da Forma:</strong> ${formSize.toFixed(1)} L
-              </div>
+        <div class="rpg-sheet-container">
+          <div class="project-chart-row">
+            <div class="project-info-box">
+              <h2>Informações do Projeto</h2>
+              <table>
+                <tr><th>Nome do Projeto</th><td>${projectName || 'Não especificado'}</td></tr>
+                <tr><th>Data</th><td>${new Date(projectDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
+                <tr><th>Tamanho da Forma</th><td>${formSize} L</td></tr>
+                <tr><th>Massa Base Total</th><td>${massaBaseTotal.toFixed(2)} kg</td></tr>
+              </table>
+              ${observations.trim() ? `
+                <div class="observations-row">
+                  <span class="observations-label">Observações:</span>
+                  <span class="observations-text">${observations.trim()}</span>
+                </div>
+              ` : ''}
+            </div>
+            ${chartHtml}
           </div>
 
           <div class="section">
-              <h2>Materiais Base</h2>
-              <table>
-                  <thead>
-                      <tr>
-                          <th>Função</th>
-                          <th>Material</th>
-                          <th>Quantidade</th>
-                          <th>Unidade</th>
-                          <th>Proporção</th>
-                          <th>Custo</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      ${getMaterialsHTML(basicMaterials)}
-                      <tr>
-                          <td></td>
-                          <td><strong>Massa Base Total</strong></td>
-                          <td><strong>${massaBaseTotal.toFixed(2)}</strong></td>
-                          <td><strong>kg</strong></td>
-                          <td><strong>100%</strong></td>
-                          <td></td>
-                      </tr>
-                  </tbody>
-              </table>
+            <h2>Resultados do Cálculo</h2>
+            ${activeBasicMaterials.length > 0 ? `<h3>Materiais Básicos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(activeBasicMaterials)}</tbody></table>` : ''}
+            ${activeAggregates.length > 0 ? `<h3>Agregados</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(activeAggregates)}</tbody></table>` : ''}
+            ${activeAdditives.length > 0 ? `<h3>Aditivos</h3><table><thead><tr><th class="icon-cell">Funções</th><th>Nome</th><th>Quant.</th><th>Unid.</th><th>Proporção</th><th>Custo</th></tr></thead><tbody>${getMaterialsHTML(activeAdditives)}</tbody></table>` : ''}
+            <table class="summary-table">
+              <tr><td><strong>Proporção do Traço (Cimento:Areia:Gesso:Filito):</strong></td><td>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</td></tr>
+              <tr><td><strong>Custo Total do Traço:</strong></td><td class="total">R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</td></tr>
+            </table>
           </div>
 
           <div class="section">
-              <h2>Agregados</h2>
-              <table>
-                  <thead>
-                      <tr>
-                          <th>Função</th>
-                          <th>Material</th>
-                          <th>Quantidade</th>
-                          <th>Unidade</th>
-                          <th>Proporção</th>
-                          <th>Custo</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      ${getMaterialsHTML(aggregates)}
-                  </tbody>
-              </table>
+            <h2>Legenda de Funções</h2>
+            <div class="legend-grid">${getLegendHTML()}</div>
           </div>
-
-          <div class="section">
-              <h2>Aditivos</h2>
-              <table>
-                  <thead>
-                      <tr>
-                          <th>Função</th>
-                          <th>Material</th>
-                          <th>Quantidade</th>
-                          <th>Unidade</th>
-                          <th>Proporção</th>
-                          <th>Custo</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      ${getMaterialsHTML(additives)}
-                  </tbody>
-              </table>
-          </div>
-
-          <div class="summary">
-              <h3>Proporções do Traço</h3>
-              <p>1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</p>
-              <p style="font-size: 12px; color: #666;">(Cimento : Areia : Gesso : Filito)</p>
-              <h3 style="margin-top: 15px;">Custo Total do Traço</h3>
-              <p>R$ ${totalTraceCost.toFixed(2).replace(".", ",")}</p>
-          </div>
-
-          <div class="footer">
-              <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
-              <p class="mt-1">Desenvolvido para cálculo de traços de concreto celular</p>
-          </div>
+        </div>
+        
+        <footer>
+          <p>www.concretizebloco.com.br</p>
+          <p>© 2025 Archverso.3d - Soluções - 35 9 91362207</p>
+        </footer>
       </body>
       </html>
     `;
@@ -364,15 +446,17 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.focus();
-    printWindow.print();
-  }, [calculateTrace, projectName, projectDate, formSize, basicMaterials, aggregates, additives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
+    setTimeout(() => { printWindow.print(); }, 500);
+  }, [calculateTrace, projectName, projectDate, formSize, observations, activeBasicMaterials, activeAggregates, activeAdditives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost]);
 
   return {
     resetForm,
     saveTrace,
     loadTrace,
     deleteSavedTrace,
-    clearAllSavedTraces, // Expondo a nova função
+    clearAllSavedTraces,
     generatePDF,
+    setTraceAsDefault,
+    saveCurrentTraceAsDefault,
   };
 };

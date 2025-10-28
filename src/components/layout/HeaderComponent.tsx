@@ -1,9 +1,11 @@
 import React from "react";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, LogOut, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileNav from "./MobileNav";
-import { useNavigate } from "react-router-dom"; // Importando useNavigate
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 
 interface HeaderProps {
   cartCount: number;
@@ -13,7 +15,8 @@ interface HeaderProps {
 const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
   const [scrolled, setScrolled] = React.useState(false);
   const isMobile = useIsMobile();
-  const navigate = useNavigate(); // Inicializando useNavigate
+  const navigate = useNavigate();
+  const { user, profile, signOut, loading } = useAuth();
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -32,7 +35,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
     const target = document.getElementById(id);
     if (target) {
       window.scrollTo({
-        top: target.offsetTop - 80, // Adjust for fixed header height
+        top: target.offsetTop - 80,
         behavior: "smooth",
       });
     }
@@ -40,29 +43,45 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
 
   const handleHomeClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    navigate("/"); // Navega para a página principal
+    navigate("/");
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/login");
   };
 
   return (
     <header
       className={cn(
-        "fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm", // Adicionado border border-border e shadow-sm
+        "relative fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-screen-xl w-[calc(100%-2rem)] bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out rounded-3xl overflow-hidden border border-border shadow-sm",
         scrolled && "shadow-lg",
       )}
     >
+      <div className="absolute top-1 right-3 text-xs text-muted-foreground/50 select-none">
+        v.0.31
+      </div>
       <div className="container flex items-center justify-between py-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center">
-          {/* Placeholder for logo image */}
           <img
             src="https://i.imgur.com/lsiDvgt.png"
             alt="Logo Concreto Celular Pro"
             className="mr-4 h-[50px] transition-transform duration-300 ease-in-out hover:scale-105"
           />
-          <div className="text-2xl font-bold text-foreground">Concretize</div>
+          <div className="flex flex-col">
+            <div className="text-2xl font-bold text-foreground">Concretize</div>
+            <div className="text-sm font-light text-muted-foreground">Soluções Construtivas</div>
+          </div>
         </div>
 
         {isMobile ? (
           <div className="flex items-center gap-4">
+            {user && profile && (
+              <div className="flex items-center text-muted-foreground text-sm">
+                <UserCircle className="h-5 w-5 mr-1" />
+                {profile.username}
+              </div>
+            )}
             <MobileNav cartCount={cartCount} toggleCart={toggleCart} smoothScroll={smoothScroll} navigate={navigate} />
           </div>
         ) : (
@@ -131,6 +150,15 @@ const HeaderComponent: React.FC<HeaderProps> = ({ cartCount, toggleCart }) => {
                   {cartCount}
                 </span>
               </li>
+              {user && profile && (
+                <li className="ml-8 flex items-center gap-2">
+                  <UserCircle className="h-5 w-5 text-muted-foreground" />
+                  <span className="font-medium text-muted-foreground">{profile.username}</span>
+                  <Button variant="ghost" size="icon" onClick={handleLogout} className="ml-2">
+                    <LogOut className="h-5 w-5 text-muted-foreground hover:text-primary" />
+                  </Button>
+                </li>
+              )}
             </ul>
           </nav>
         )}

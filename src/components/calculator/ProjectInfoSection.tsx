@@ -4,7 +4,8 @@ import AppButton from "@/components/AppButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Redo, Save, Settings } from "lucide-react"; // Removido FileText
+import { Textarea } from "@/components/ui/textarea"; // Import Textarea
+import { Redo, Save, Settings, Star } from "lucide-react"; // Adicionado Star
 
 interface ProjectInfoSectionProps {
   projectName: string;
@@ -13,42 +14,43 @@ interface ProjectInfoSectionProps {
   setProjectDate: (date: string) => void;
   formSize: number;
   setFormSize: (size: number) => void;
+  observations: string; // NEW: Added observations prop
+  setObservations: (obs: string) => void; // NEW: Added setObservations prop
   massaBaseTotal: number;
   resetForm: () => void;
   saveTrace: () => void;
-  // generatePDF: () => void; // Removido
+  onSaveAsDefault: () => void; // Nova prop
 }
 
 const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
   projectName, setProjectName,
   projectDate, setProjectDate,
   formSize, setFormSize,
+  observations, setObservations, // NEW: Destructure observations props
   massaBaseTotal,
   resetForm,
   saveTrace,
-  // generatePDF, // Removido
+  onSaveAsDefault, // Nova prop
 }) => {
   return (
     <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
-      <div className="flex flex-col sm:flex-row justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-primary mb-4 sm:mb-0">Informações do Projeto</h2>
-        <div className="flex space-x-2">
-          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+        <h2 className="text-xl font-semibold text-primary text-center sm:text-left">Informações do Projeto</h2>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" onClick={resetForm} className="flex items-center text-sm h-9">
             <Redo className="mr-1 h-4 w-4" /> Resetar
           </Button>
-          <AppButton onClick={saveTrace} className="flex items-center text-sm">
+          <Button variant="outline" onClick={onSaveAsDefault} className="flex items-center text-sm h-9">
+            <Star className="mr-1 h-4 w-4" /> Salvar Padrão
+          </Button>
+          <AppButton onClick={saveTrace} className="flex items-center text-sm h-9">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
-          {/* Botão Gerar PDF movido para a seção de resultados */}
-          <Link to="/material-editor">
-            <Button variant="outline" className="flex items-center text-sm">
-              <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais
-            </Button>
-          </Link>
+          {/* Botão "Gerenciar Materiais" removido */}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
           <Label htmlFor="nomeDoProjeto" className="block text-sm font-medium text-foreground mb-1">Nome do Projeto</Label>
           <Input
@@ -85,6 +87,16 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
         <div>
           <Label className="block text-sm font-medium text-foreground mb-1">Massa Base Total</Label>
           <Input type="text" value={`${massaBaseTotal.toFixed(2)} kg`} readOnly className="w-full bg-muted cursor-not-allowed text-foreground" />
+        </div>
+        <div className="lg:col-span-4"> {/* Span full width on large screens */}
+          <Label htmlFor="observacoes" className="block text-sm font-medium text-foreground mb-1">Observações</Label>
+          <Textarea
+            id="observacoes"
+            className="w-full min-h-[60px]"
+            placeholder="Adicione quaisquer observações relevantes sobre o traço..."
+            value={observations}
+            onChange={(e) => setObservations(e.target.value)}
+          />
         </div>
       </div>
     </div>
