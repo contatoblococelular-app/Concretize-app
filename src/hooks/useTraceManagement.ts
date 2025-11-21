@@ -1,10 +1,10 @@
 import { useCallback } from "react";
-import { useCalculatorState } from "./useCalculatorState";
+import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
 import { functionIconMap } from "@/utils/functionIcons";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client"; // Importar supabase
+import { supabase } from "@/integrations/supabase/client";
 
 export const useTraceManagement = (calculatorState: ReturnType<typeof useCalculatorState>) => {
   const {
@@ -15,17 +15,17 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     basicMaterials, setBasicMaterials,
     aggregates, setAggregates,
     additives, setAdditives,
-    setAllUserCustomMaterials, // To reset custom materials
+    setAllUserCustomMaterials,
     savedTraces, setSavedTraces,
     massaBaseTotal,
     resumoPropAreia,
     resumoPropGesso,
     resumoPropFilito,
     totalTraceCost,
-    calculateTrace, // Need to call this before PDF generation
-    saveTraceToSupabase, // Importar função de salvar traço do useCalculatorState
-    deleteTraceFromSupabase, // Importar função de deletar traço do useCalculatorState
-    fetchUserData, // Importar para recarregar dados
+    calculateTrace,
+    saveTraceToSupabase,
+    deleteTraceFromSupabase,
+    fetchUserData,
   } = calculatorState;
 
   // Reset Function
@@ -55,12 +55,12 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
     if (existingTrace) {
       if (!window.confirm(`Já existe um traço com o nome "${projectName}". Deseja sobrescrevê-lo?`)) {
-        return; // User cancelled
+        return;
       }
     }
 
     const traceData = {
-      id: existingTrace?.id, // Pass ID for upsert if it exists
+      id: existingTrace?.id,
       user_id: userId,
       project_name: projectName.trim(),
       project_date: projectDate,
@@ -74,10 +74,8 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
 
     if (savedTrace) {
       if (existingTrace) {
-        // Replace existing trace in local state
         setSavedTraces(prev => prev.map(t => t.id === savedTrace.id ? savedTrace : t));
       } else {
-        // Add new trace to local state
         setSavedTraces(prev => [...prev, savedTrace]);
       }
       resetForm();
@@ -99,9 +97,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       toast.error("Você precisa estar logado para excluir traços.");
       return;
     }
-    // Delete from Supabase
     await deleteTraceFromSupabase(idToDelete);
-    // Update local state after successful Supabase delete
     setSavedTraces(prev => prev.filter(trace => trace.id !== idToDelete));
   }, [userId, setSavedTraces, deleteTraceFromSupabase]);
 
@@ -111,7 +107,6 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       return;
     }
     if (window.confirm("Tem certeza que deseja excluir TODOS os traços salvos? Esta ação é irreversível.")) {
-      // Delete all traces for the user from Supabase
       const { error } = await supabase
         .from('traces')
         .delete()
@@ -147,7 +142,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     const materialsToUpsert = allMaterialsFromTrace.map(material => ({
       ...material,
       user_id: userId,
-      isDefault: false, // It's now a user-defined default
+      isDefault: false,
       is_deleted: false,
       updated_at: new Date().toISOString(),
     }));
@@ -161,7 +156,7 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       toast.error("Falha ao atualizar os padrões.");
     } else {
       toast.success("Suas quantidades padrão foram atualizadas com sucesso!");
-      await fetchUserData(); // Recarrega todos os dados para refletir as mudanças
+      await fetchUserData();
     }
   }, [userId, fetchUserData]);
 
@@ -202,7 +197,6 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     }
   }, [userId, basicMaterials, aggregates, additives, fetchUserData]);
 
-  // PDF Generation
   const generatePDF = useCallback((chartImageDataUrl?: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -234,7 +228,114 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
       }).join('');
     };
     const chartHtml = chartImageDataUrl ? `<div class="section"><h2>Perfil Funcional do Traço</h2><div style="text-align: center; margin-top: 20px;"><img src="${chartImageDataUrl}" alt="Gráfico de Perfil Funcional" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 5px;" /></div></div>` : '';
-    const printContent = `...`; // Conteúdo do PDF omitido para brevidade
+    const printContent = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Relatório de Traço - ${projectName}</title>
+          <style>
+              body { font-family: 'Poppins', sans-serif; margin: 20px; color: #333; }
+              h1, h2, h3 { color: #6967F4; }
+              h1 { text-align: center; margin-bottom: 20px; }
+              .section { margin-bottom: 30px; padding: 15px; border: 1px solid #eee; border-radius: 8px; background-color: #f9f9f9; }
+              .section p { margin-bottom: 5px; }
+              table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+              th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+              th { background-color: #f2f2f2; }
+              .total-cost { font-size: 1.4em; font-weight: bold; text-align: right; margin-top: 20px; color: #6967F4; }
+              .footer { text-align: center; margin-top: 40px; font-size: 0.8em; color: #777; }
+              .material-functions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+          </style>
+      </head>
+      <body>
+          <h1>Relatório de Traço de Concreto Celular</h1>
+
+          <div class="section">
+              <h2>Informações do Projeto</h2>
+              <p><strong>Nome do Projeto:</strong> ${projectName || 'Não especificado'}</p>
+              <p><strong>Data:</strong> ${projectDate || 'Não especificado'}</p>
+              <p><strong>Tamanho da Forma:</strong> ${formSize} L</p>
+              <p><strong>Massa Base Total:</strong> ${massaBaseTotal.toFixed(2)} kg</p>
+          </div>
+
+          <div class="section">
+              <h2>Materiais Básicos</h2>
+              <table>
+                  <thead>
+                      <tr>
+                          <th>Funções</th>
+                          <th>Material</th>
+                          <th>Quant. Traço</th>
+                          <th>Unid.</th>
+                          <th>Proporção</th>
+                          <th>Custo</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      ${getMaterialsHTML(basicMaterials)}
+                  </tbody>
+              </table>
+          </div>
+
+          <div class="section">
+              <h2>Agregados</h2>
+              <table>
+                  <thead>
+                      <tr>
+                          <th>Funções</th>
+                          <th>Material</th>
+                          <th>Quant. Traço</th>
+                          <th>Unid.</th>
+                          <th>Proporção</th>
+                          <th>Custo</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      ${getMaterialsHTML(aggregates)}
+                  </tbody>
+              </table>
+          </div>
+
+          <div class="section">
+              <h2>Aditivos</h2>
+              <table>
+                  <thead>
+                      <tr>
+                          <th>Funções</th>
+                          <th>Material</th>
+                          <th>Quant. Traço</th>
+                          <th>Unid.</th>
+                          <th>Proporção</th>
+                          <th>Custo</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      ${getMaterialsHTML(additives)}
+                  </tbody>
+              </table>
+          </div>
+
+          <div class="section">
+              <h2>Proporções do Traço</h2>
+              <p style="text-align: center; font-size: 1.2em; font-weight: bold;">1 : ${resumoPropAreia} : ${resumoPropGesso} : ${resumoPropFilito}</p>
+              <p style="text-align: center; font-size: 0.9em; color: #777;">(Cimento : Areia : Gesso : Filito)</p>
+          </div>
+
+          ${chartHtml}
+
+          <div class="total-cost">
+              Custo Total do Traço: R$ ${totalTraceCost.toFixed(2).replace(".", ",")}
+          </div>
+
+          <div class="footer">
+              <p>© 2025 Archverso.3d - Soluções</p>
+              <p>Relatório gerado em ${new Date().toLocaleDateString()}</p>
+          </div>
+      </body>
+      </html>
+    `;
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.focus();
@@ -249,6 +350,6 @@ export const useTraceManagement = (calculatorState: ReturnType<typeof useCalcula
     clearAllSavedTraces,
     generatePDF,
     setTraceAsDefault,
-    saveCurrentTraceAsDefault, // Exportar a nova função
+    saveCurrentTraceAsDefault,
   };
 };

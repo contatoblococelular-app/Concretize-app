@@ -11,7 +11,7 @@ interface MaterialWallProps {
   allUserCustomMaterials: CustomMaterial[];
   activeMaterialIds: Set<string>;
   onToggleMaterial: (material: Material) => void;
-  onDeleteCustomMaterial: (materialId: string, type: Material['type']) => void;
+  onDeleteCustomMaterial: (material: Material) => void;
   onOpenEditMaterialModal: (material: Material) => void;
   onAddCustomMaterial: (type: Material['type']) => void;
 }
@@ -101,7 +101,7 @@ const MaterialWall: React.FC<MaterialWallProps> = ({
               variant="ghost"
               size="icon"
               className="h-6 w-6 rounded-full bg-destructive/80 text-white hover:bg-destructive"
-              onClick={() => onDeleteCustomMaterial(material.id, material.type)}
+              onClick={() => onDeleteCustomMaterial(material)}
               title={`Desativar ${material.name} da biblioteca (exclusão leve)`}
             >
               <Trash2 className="h-3 w-3" />

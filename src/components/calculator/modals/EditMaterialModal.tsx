@@ -37,11 +37,11 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
     setIsAddFunctionModalOpen,
   } = modalState;
 
-  const { permanentlyDeleteCustomItem } = materialActions;
+  const { permanentlyDeleteItem } = materialActions;
 
   const handlePermanentDelete = () => {
     if (editingMaterial) {
-      permanentlyDeleteCustomItem(editingMaterial.id);
+      permanentlyDeleteItem(editingMaterial);
       setIsEditMaterialModalOpen(false);
     }
   };
@@ -59,13 +59,11 @@ const EditMaterialModal: React.FC<EditMaterialModalProps> = ({ modalState, calcu
             description={editMaterialDescription}
             setDescription={setEditMaterialDescription}
             functionDescriptions={editMaterialFunctionDescriptions}
-            setFunctionDescriptions={setEditMaterialFunctionDescriptions}
             currentFunctionSelection={currentEditFunctionSelection}
             setCurrentFunctionSelection={setCurrentEditFunctionSelection}
             addFunction={addFunctionToEditMaterial}
             removeFunction={removeFunctionFromEditMaterial}
             purchaseLinks={editMaterialPurchaseLinks}
-            setPurchaseLinks={setEditMaterialPurchaseLinks}
             currentLink={editMaterialCurrentLink}
             setCurrentLink={setEditMaterialCurrentLink}
             addLink={addEditPurchaseLink}

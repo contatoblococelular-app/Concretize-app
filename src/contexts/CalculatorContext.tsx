@@ -158,8 +158,9 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
     const { error } = await supabase.from('custom_materials').delete().eq('user_id', userId);
     if (error) {
-      toast.error("Erro ao resetar a biblioteca de materiais.");
-      console.error("Reset error:", error.message);
+      const errorMessage = error?.message || 'Erro desconhecido ao resetar a biblioteca.';
+      toast.error(`Erro ao resetar a biblioteca de materiais: ${errorMessage}`);
+      console.error("Reset error:", errorMessage);
     } else {
       toast.success("Biblioteca de materiais resetada para os padrões.");
       await fetchUserData(); // Refetch all data to restore defaults

@@ -47,13 +47,11 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
             description={newCustomItemDescription}
             setDescription={setNewCustomItemDescription}
             functionDescriptions={newCustomItemFunctionDescriptions}
-            setFunctionDescriptions={setNewCustomItemFunctionDescriptions}
             currentFunctionSelection={currentNewFunctionSelection}
             setCurrentFunctionSelection={setCurrentNewFunctionSelection}
             addFunction={addFunctionToNewMaterial}
             removeFunction={removeFunctionFromNewMaterial}
             purchaseLinks={newCustomItemPurchaseLinks}
-            setPurchaseLinks={setNewCustomItemPurchaseLinks}
             currentLink={newCustomItemCurrentLink}
             setCurrentLink={setNewCustomItemCurrentLink}
             addLink={addNewCustomPurchaseLink}
@@ -69,7 +67,7 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
             fullPrice={newCustomItemFullPrice}
             setFullPrice={setNewCustomItemFullPrice}
             type={newCustomItemType}
-            setType={() => {}} // Type is set when opening, not editable here
+            setType={() => {}}
             availableFunctions={availableFunctions}
             onOpenAddFunctionModal={() => setIsAddFunctionModalOpen(true)}
           />

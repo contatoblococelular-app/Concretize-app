@@ -11,7 +11,7 @@ import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
 import MaterialWall from "@/components/calculator/MaterialWall";
-import ResultsRadarChart from "@/components/calculator/ResultsRadarChart"; // Importando o novo componente
+import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
@@ -62,7 +62,7 @@ const CalculatorPage: React.FC = () => {
     clearAllSavedTraces,
     generatePDF,
     setTraceAsDefault,
-    saveCurrentTraceAsDefault, // Importando a nova função
+    saveCurrentTraceAsDefault,
   } = traceManagement;
 
   const radarChartData = useMemo(() => {
@@ -95,14 +95,14 @@ const CalculatorPage: React.FC = () => {
 
     try {
       const canvas = await html2canvas(chartRef.current, {
-        backgroundColor: null, // Use transparent background for better blending
+        backgroundColor: null,
       });
       const chartImageDataUrl = canvas.toDataURL('image/png');
       generatePDF(chartImageDataUrl);
     } catch (error) {
       console.error("Error generating chart image:", error);
       toast.error("Erro ao gerar a imagem do gráfico. O PDF será gerado sem ele.");
-      generatePDF(); // Generate PDF without chart on error
+      generatePDF();
     }
   };
 
@@ -137,7 +137,7 @@ const CalculatorPage: React.FC = () => {
           massaBaseTotal={massaBaseTotal}
           resetForm={resetForm}
           saveTrace={saveTrace}
-          onSaveAsDefault={saveCurrentTraceAsDefault} // Conectando a nova função
+          onSaveAsDefault={saveCurrentTraceAsDefault}
         />
 
         {/* Seção de Traços Salvos */}
