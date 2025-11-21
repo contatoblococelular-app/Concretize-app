@@ -1,3 +1,4 @@
+import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -5,7 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import CalculatorPage from "./pages/CalculatorPage";
-// import MaterialManagerPage from "./pages/MaterialManagerPage"; // Importando a nova página
+import MaterialManagerPage from "./pages/MaterialManagerPage"; // Importando a nova página
 import HeaderComponent from "@/components/layout/HeaderComponent";
 import CartModal from "@/components/CartModal";
 import { useCart } from "@/hooks/useCart";
@@ -63,7 +64,14 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          {/* Rota para MaterialManagerPage removida */}
+          <Route
+            path="/material-manager" // Nova rota
+            element={
+              <ProtectedRoute>
+                <MaterialManagerPage />
+              </ProtectedRoute>
+            }
+          />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -86,6 +94,7 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <Toaster />
         <Sonner />
         <AuthProvider>
           <CalculatorProvider> {/* Wrap with CalculatorProvider */}

@@ -1,8 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { allDefaultMaterials } from "@/data/defaultMaterials";
-import { Material, SavedTrace, CustomMaterial, MaterialPayload } from "@/types/materials";
-import { useCalculatorData } from "@/hooks/useCalculatorData";
-import { useCalculatorCalculations } from "@/hooks/useCalculatorCalculations";
+import { Material, SavedTrace, CustomMaterial } from "@/types/materials";
+import { functionIconMap } from "@/utils/functionIcons";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 // Define the type for the context value
 interface CalculatorContextType {
@@ -12,8 +14,6 @@ interface CalculatorContextType {
   setProjectDate: (date: string) => void;
   formSize: number;
   setFormSize: (size: number) => void;
-  observations: string;
-  setObservations: (obs: string) => void;
   basicMaterials: Material[];
   setBasicMaterials: React.Dispatch<React.SetStateAction<Material[]>>;
   aggregates: Material[];
@@ -49,81 +49,52 @@ interface CalculatorContextType {
   };
   dataLoading: boolean;
   userId: string | undefined;
-  saveCustomMaterialToSupabase: (material: MaterialPayload) => Promise<void>;
+  saveCustomMaterialToSupabase: (material: CustomMaterial) => Promise<void>;
   deleteCustomMaterialFromSupabase: (materialId: string) => Promise<void>;
   saveTraceToSupabase: (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => Promise<SavedTrace | null>;
   deleteTraceFromSupabase: (traceId: string) => Promise<void>;
   fetchUserData: () => Promise<void>;
-  resetMaterialLibrary: () => Promise<void>;
-  batchUpsertCustomMaterialsToSupabase: (materials: MaterialPayload[]) => Promise<void>;
+  resetMaterialLibrary: () => Promise<void>; // New function
 }
 
 const CalculatorContext = createContext<CalculatorContextType | undefined>(undefined);
 
+// Helper function to convert units to a base value (g for mass, ml for volume)
+const convertToBaseUnitValue = (quantity: number, unit: string): number => {
+  const lowerUnit = unit.toLowerCase();
+  if (lowerUnit === 'kg') return quantity * 1000;
+  if (lowerUnit === 'g') return quantity;
+  if (lowerUnit === 'l') return quantity * 1000;
+  if (lowerUnit === 'ml') return quantity;
+  return quantity; // Return as is if unit is unknown
+};
+
+
 export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Use useCalculatorData hook for Supabase interactions and core data
-  const {
-    userId,
-    allUserCustomMaterials,
-    setAllUserCustomMaterials,
-    savedTraces,
-    setSavedTraces,
-    availableFunctions,
-    setAvailableFunctions,
-    dataLoading,
-    fetchUserData,
-    resetMaterialLibrary,
-    saveCustomMaterialToSupabase,
-    batchUpsertCustomMaterialsToSupabase,
-    deleteCustomMaterialFromSupabase,
-    saveTraceToSupabase,
-    deleteTraceFromSupabase,
-  } = useCalculatorData();
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
 
   // Project Info State
   const [projectName, setProjectName] = useState<string>("");
   const [projectDate, setProjectDate] = useState<string>(new Date().toISOString().split("T")[0]);
   const [formSize, setFormSize] = useState<number>(21);
-  const [observations, setObservations] = useState<string>("");
 
   // Material States (these will only hold ACTIVE materials)
   const [basicMaterials, setBasicMaterials] = useState<Material[]>([]);
   const [aggregates, setAggregates] = useState<Material[]>([]);
   const [additives, setAdditives] = useState<Material[]>([]);
 
-  // Effect to update active materials when allUserCustomMaterials or defaults change
-  useEffect(() => {
-    if (!dataLoading) {
-      const materialsMap = new Map<string, Material>();
+  // All Custom Materials (including soft-deleted ones)
+  const [allUserCustomMaterials, setAllUserCustomMaterials] = useState<CustomMaterial[]>([]);
 
-      // Add default materials first
-      allDefaultMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%' }));
+  // Saved Traces State
+  const [savedTraces, setSavedTraces] = useState<SavedTrace[]>([]);
 
-      // Override with active custom materials (including soft-deleted ones for reference, but filter them out later)
-      allUserCustomMaterials.forEach(m => materialsMap.set(m.id, { ...m, calculatedCost: 0, proportion: '0.00%', isDefault: false }));
+  // State for available functions (for modals)
+  const [availableFunctions, setAvailableFunctions] = useState<string[]>(Object.keys(functionIconMap));
 
-      // Function to update an active list, preserving traceQuantity
-      const updateActiveList = (prevList: Material[]) => {
-        return prevList
-          .map(activeMaterial => {
-            const updatedMaterial = materialsMap.get(activeMaterial.id);
-            if (updatedMaterial && !updatedMaterial.is_deleted) {
-              // If the material still exists and is not deleted, update its properties
-              // but preserve its current traceQuantity
-              return { ...updatedMaterial, traceQuantity: activeMaterial.traceQuantity };
-            }
-            // If material was deleted or no longer exists in the library, remove it
-            return null;
-          })
-          .filter((m): m is Material => m !== null);
-      };
-
-      setBasicMaterials(prev => updateActiveList(prev));
-      setAggregates(prev => updateActiveList(prev));
-      setAdditives(prev => updateActiveList(prev));
-    }
-  }, [allUserCustomMaterials, dataLoading]); // Removed basicMaterials, aggregates, additives from dependency array to prevent infinite loops
-
+  // Loading state for data from Supabase
+  const [dataLoading, setDataLoading] = useState<boolean>(true);
 
   const activeMaterialIds = useMemo(() => {
     const ids = new Set<string>();
@@ -133,40 +104,182 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     return ids;
   }, [basicMaterials, aggregates, additives]);
 
-  // Use useCalculatorCalculations hook for calculation logic
-  const {
-    updatedBasicMaterials,
-    updatedAggregates,
-    updatedAdditives,
-    massaBaseTotal,
-    resumoPropAreia,
-    resumoPropGesso,
-    resumoPropFilito,
-    totalTraceCost,
-    calculateTrace,
-  } = useCalculatorCalculations({ basicMaterials, aggregates, additives, formSize });
+  const fetchUserData = useCallback(async () => {
+    setDataLoading(true);
+    let userCustomMaterials: CustomMaterial[] = [];
+    let userSavedTraces: SavedTrace[] = [];
+
+    if (userId) {
+      try {
+        const { data: customMaterialsData, error: customMaterialsError } = await supabase
+          .from('custom_materials')
+          .select('*')
+          .eq('user_id', userId);
+        if (customMaterialsError) throw customMaterialsError;
+        userCustomMaterials = customMaterialsData || [];
+        setAllUserCustomMaterials(userCustomMaterials);
+
+        const { data: tracesData, error: tracesError } = await supabase
+          .from('traces')
+          .select('*')
+          .eq('user_id', userId);
+        if (tracesError) throw tracesError;
+        userSavedTraces = tracesData || [];
+        toast.success("Dados da calculadora carregados com sucesso!");
+      } catch (error: any) {
+        console.error("Erro ao carregar dados do usuário:", error.message);
+        toast.error("Erro ao carregar dados da calculadora.");
+      }
+    } else {
+      setAllUserCustomMaterials([]);
+    }
+
+    setBasicMaterials([]);
+    setAggregates([]);
+    setAdditives([]);
+    setSavedTraces(userSavedTraces);
+    setProjectName("");
+    setProjectDate(new Date().toISOString().split("T")[0]);
+    setFormSize(21);
+    setAvailableFunctions(Object.keys(functionIconMap));
+    setDataLoading(false);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!authLoading) {
+      fetchUserData();
+    }
+  }, [authLoading, fetchUserData]);
+
+  const resetMaterialLibrary = useCallback(async () => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para resetar a biblioteca.");
+      return;
+    }
+    const { error } = await supabase.from('custom_materials').delete().eq('user_id', userId);
+    if (error) {
+      toast.error("Erro ao resetar a biblioteca de materiais.");
+      console.error("Reset error:", error.message);
+    } else {
+      toast.success("Biblioteca de materiais resetada para os padrões.");
+      await fetchUserData(); // Refetch all data to restore defaults
+    }
+  }, [userId, fetchUserData]);
+
+  const saveCustomMaterialToSupabase = useCallback(async (material: CustomMaterial) => {
+    if (!userId) return;
+    const { error } = await supabase.from('custom_materials').upsert({ ...material, user_id: userId }, { onConflict: 'id, user_id' });
+    if (error) toast.error("Erro ao salvar material personalizado.");
+  }, [userId]);
+
+  const deleteCustomMaterialFromSupabase = useCallback(async (materialId: string) => {
+    if (!userId) return;
+    const { error } = await supabase.from('custom_materials').delete().eq('id', materialId).eq('user_id', userId);
+    if (error) toast.error("Erro ao deletar material personalizado permanentemente.");
+  }, [userId]);
+
+  const saveTraceToSupabase = useCallback(async (trace: Omit<SavedTrace, 'created_at'> & { id?: string }) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para salvar um traço.");
+      return null;
+    }
+    const { data, error } = await supabase.from('traces').upsert({ ...trace, user_id: userId }).select();
+    if (error) {
+      toast.error("Erro ao salvar traço.");
+      return null;
+    }
+    toast.success(`Traço "${trace.project_name}" salvo com sucesso!`);
+    return data ? data[0] : null;
+  }, [userId]);
+
+  const deleteTraceFromSupabase = useCallback(async (traceId: string) => {
+    if (!userId) {
+      toast.error("Você precisa estar logado para excluir traços.");
+      return;
+    }
+    const { error } = await supabase.from('traces').delete().eq('id', traceId).eq('user_id', userId);
+    if (error) toast.error("Erro ao deletar traço.");
+    else toast.success("Traço salvo excluído com sucesso!");
+  }, [userId]);
+
+  const calculateTracePure = useCallback((
+    currentBasicMaterials: Material[],
+    currentAggregates: Material[],
+    currentAdditives: Material[],
+    currentFormSize: number
+  ) => {
+    const formSizeVal = currentFormSize;
+    const cimentoVal = currentBasicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    let currentMassaBase = currentBasicMaterials.reduce((sum, item) => sum + item.traceQuantity, 0);
+    let currentTotalCost = 0;
+
+    const calculateProperties = (materials: Material[], isAdditiveOrAggregate: boolean) => {
+      return materials.map(item => {
+        let propText = '0.00%';
+        if (isAdditiveOrAggregate) {
+          if (item.traceUnit === 'L') propText = formSizeVal !== 0 ? `${(item.traceQuantity / formSizeVal * 100).toFixed(2)}%` : '0.00%';
+          else if (item.traceUnit === 'g') propText = cimentoVal !== 0 ? `${(item.traceQuantity / cimentoVal).toFixed(2)} g/kg` : '0.00 g/kg';
+          else if (item.traceUnit === 'ml') propText = cimentoVal !== 0 ? `${(item.traceQuantity / cimentoVal).toFixed(2)} ml/kg` : '0.00 ml/kg';
+          else propText = currentMassaBase !== 0 ? `${(item.traceQuantity / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
+        } else {
+          propText = currentMassaBase !== 0 ? `${(item.traceQuantity / currentMassaBase * 100).toFixed(2)}%` : '0.00%';
+        }
+        
+        // Corrected cost calculation with unit conversion
+        const traceValueInBaseUnits = convertToBaseUnitValue(item.traceQuantity, item.traceUnit);
+        const baseValueInBaseUnits = convertToBaseUnitValue(item.baseQuantity, item.baseUnit);
+        
+        const cost = baseValueInBaseUnits > 0 ? (traceValueInBaseUnits / baseValueInBaseUnits) * item.fullPrice : 0;
+        currentTotalCost += cost;
+        return { ...item, proportion: propText, calculatedCost: cost };
+      });
+    };
+
+    const updatedBasicMaterials = calculateProperties(currentBasicMaterials, false);
+    const updatedAggregates = calculateProperties(currentAggregates, true);
+    const updatedAdditives = calculateProperties(currentAdditives, true);
+
+    const cimentoForRatio = updatedBasicMaterials.find(item => item.id === 'cimento')?.traceQuantity || 0;
+    const areiaForRatio = updatedBasicMaterials.find(item => item.id === 'areia')?.traceQuantity || 0;
+    const gessoForRatio = updatedBasicMaterials.find(item => item.id === 'gesso')?.traceQuantity || 0;
+    const filitoForRatio = updatedBasicMaterials.find(item => item.id === 'filito')?.traceQuantity || 0;
+
+    return {
+      updatedBasicMaterials,
+      updatedAggregates,
+      updatedAdditives,
+      massaBaseTotal: currentMassaBase,
+      resumoPropAreia: cimentoForRatio !== 0 ? (areiaForRatio / cimentoForRatio).toFixed(2) : '0.00',
+      resumoPropGesso: cimentoForRatio !== 0 ? (gessoForRatio / cimentoForRatio).toFixed(2) : '0.00',
+      resumoPropFilito: cimentoForRatio !== 0 ? (filitoForRatio / cimentoForRatio).toFixed(2) : '0.00',
+      totalTraceCost: currentTotalCost,
+    };
+  }, []);
+
+  const calculationResults = useMemo(() => {
+    return calculateTracePure(basicMaterials, aggregates, additives, formSize);
+  }, [basicMaterials, aggregates, additives, formSize, calculateTracePure]);
 
   const contextValue = useMemo(() => ({
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
-    observations, setObservations,
-    basicMaterials: updatedBasicMaterials,
+    basicMaterials: calculationResults.updatedBasicMaterials,
     setBasicMaterials,
-    aggregates: updatedAggregates,
+    aggregates: calculationResults.updatedAggregates,
     setAggregates,
-    additives: updatedAdditives,
+    additives: calculationResults.updatedAdditives,
     setAdditives,
     allUserCustomMaterials, setAllUserCustomMaterials,
     savedTraces, setSavedTraces,
-    massaBaseTotal,
-    resumoPropAreia,
-    resumoPropGesso,
-    resumoPropFilito,
-    totalTraceCost,
+    massaBaseTotal: calculationResults.massaBaseTotal,
+    resumoPropAreia: calculationResults.resumoPropAreia,
+    resumoPropGesso: calculationResults.resumoPropGesso,
+    resumoPropFilito: calculationResults.resumoPropFilito,
+    totalTraceCost: calculationResults.totalTraceCost,
     availableFunctions, setAvailableFunctions,
     activeMaterialIds,
-    calculateTrace,
+    calculateTrace: calculateTracePure,
     dataLoading,
     userId,
     saveCustomMaterialToSupabase,
@@ -175,12 +288,11 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     deleteTraceFromSupabase,
     fetchUserData,
     resetMaterialLibrary,
-    batchUpsertCustomMaterialsToSupabase,
   }), [
-    projectName, projectDate, formSize, observations, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
-    setProjectName, setProjectDate, setFormSize, setObservations, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
-    updatedBasicMaterials, updatedAggregates, updatedAdditives, massaBaseTotal, resumoPropAreia, resumoPropGesso, resumoPropFilito, totalTraceCost, calculateTrace,
-    saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary, batchUpsertCustomMaterialsToSupabase
+    projectName, projectDate, formSize, allUserCustomMaterials, savedTraces, availableFunctions, activeMaterialIds, dataLoading, userId,
+    setProjectName, setProjectDate, setFormSize, setBasicMaterials, setAggregates, setAdditives, setAllUserCustomMaterials, setSavedTraces, setAvailableFunctions,
+    calculationResults,
+    calculateTracePure, saveCustomMaterialToSupabase, deleteCustomMaterialFromSupabase, saveTraceToSupabase, deleteTraceFromSupabase, fetchUserData, resetMaterialLibrary
   ]);
 
   return (

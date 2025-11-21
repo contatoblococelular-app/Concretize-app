@@ -4,7 +4,6 @@ import AppButton from "@/components/AppButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea"; // Import Textarea
 import { Redo, Save, Settings, Star } from "lucide-react"; // Adicionado Star
 
 interface ProjectInfoSectionProps {
@@ -14,8 +13,6 @@ interface ProjectInfoSectionProps {
   setProjectDate: (date: string) => void;
   formSize: number;
   setFormSize: (size: number) => void;
-  observations: string; // NEW: Added observations prop
-  setObservations: (obs: string) => void; // NEW: Added setObservations prop
   massaBaseTotal: number;
   resetForm: () => void;
   saveTrace: () => void;
@@ -26,7 +23,6 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
   projectName, setProjectName,
   projectDate, setProjectDate,
   formSize, setFormSize,
-  observations, setObservations, // NEW: Destructure observations props
   massaBaseTotal,
   resetForm,
   saveTrace,
@@ -46,7 +42,11 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
           <AppButton onClick={saveTrace} className="flex items-center text-sm h-9">
             <Save className="mr-1 h-4 w-4" /> Salvar Traço
           </AppButton>
-          {/* Botão "Gerenciar Materiais" removido */}
+          <Link to="/material-manager">
+            <Button variant="outline" className="flex items-center text-sm h-9">
+              <Settings className="mr-1 h-4 w-4" /> Gerenciar Materiais
+            </Button>
+          </Link>
         </div>
       </div>
 
@@ -87,16 +87,6 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({
         <div>
           <Label className="block text-sm font-medium text-foreground mb-1">Massa Base Total</Label>
           <Input type="text" value={`${massaBaseTotal.toFixed(2)} kg`} readOnly className="w-full bg-muted cursor-not-allowed text-foreground" />
-        </div>
-        <div className="lg:col-span-4"> {/* Span full width on large screens */}
-          <Label htmlFor="observacoes" className="block text-sm font-medium text-foreground mb-1">Observações</Label>
-          <Textarea
-            id="observacoes"
-            className="w-full min-h-[60px]"
-            placeholder="Adicione quaisquer observações relevantes sobre o traço..."
-            value={observations}
-            onChange={(e) => setObservations(e.target.value)}
-          />
         </div>
       </div>
     </div>

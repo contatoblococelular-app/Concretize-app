@@ -2,8 +2,10 @@ import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { SquarePlus, Pencil, Trash2 } from "lucide-react";
+import { SquarePlus, Pencil, Circle, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Material } from "@/types/materials";
+import { functionIconMap } from "@/utils/functionIcons";
 
 interface MaterialInputSectionProps {
   title: string;
@@ -24,6 +26,24 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
   onAddCustomMaterial,
   type,
 }) => {
+  const renderFunctionIcons = (functionDescriptions?: string[]) => {
+    if (!functionDescriptions || functionDescriptions.length === 0) return <span className="w-4 h-4 inline-block"></span>;
+    return (
+      <div className="flex flex-wrap gap-1 justify-center">
+        {functionDescriptions.map((func, index) => {
+          const functionData = functionIconMap[func];
+          const IconComponent = functionData ? functionData.icon : Circle;
+          const iconColorClass = functionData ? functionData.colorClass : 'text-gray-500';
+          return (
+            <span key={index} className="flex items-center justify-center" title={func}>
+              <IconComponent size={16} className={cn(iconColorClass)} />
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
   const currentMaterials = Array.isArray(materials) ? materials : [];
 
   return (
@@ -37,6 +57,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
 
       {/* Desktop Header */}
       <div className="hidden md:flex items-center py-1 font-medium text-foreground border-b border-border mb-2 text-sm">
+        <div className="w-[80px] text-center">Função</div>
         <div className="flex-1 pl-2">Material</div>
         <div className="w-[80px] text-center">Quant.</div>
         <div className="w-[60px] text-center">Unid.</div>
@@ -50,7 +71,10 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
             {/* Mobile Layout */}
             <div className="md:hidden">
               <div className="flex justify-between items-center mb-2">
-                <Label htmlFor={`${item.id}-mobile`} className="font-semibold text-foreground">{item.name}</Label>
+                <div className="flex items-center gap-2">
+                  <div className="w-10 text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
+                  <Label htmlFor={`${item.id}-mobile`} className="font-semibold text-foreground">{item.name}</Label>
+                </div>
                 <div className="flex items-center">
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOpenEditMaterialModal(item)}>
                     <Pencil className="h-4 w-4 text-muted-foreground" />
@@ -86,6 +110,7 @@ const MaterialInputSection: React.FC<MaterialInputSectionProps> = ({
 
             {/* Desktop Layout */}
             <div className="hidden md:flex items-center">
+              <div className="w-[80px] text-center">{renderFunctionIcons(item.functionDescriptions)}</div>
               <Label htmlFor={item.id} className="flex-1 text-sm text-muted-foreground pl-2">{item.name}</Label>
               <Input
                 type="number"

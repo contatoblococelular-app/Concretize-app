@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useCallback } from "react"; // Importar useCallback
+import React, { useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
 import { useMaterialActions } from "@/hooks/useMaterialActions";
@@ -10,13 +10,12 @@ import CalculationResultsSection from "@/components/calculator/CalculationResult
 import SavedTracesSection from "@/components/calculator/SavedTracesSection";
 import MaterialModals from "@/components/calculator/MaterialModals";
 import FunctionLegend from "@/components/calculator/FunctionLegend";
-import ResultsRadarChart from "@/components/calculator/ResultsRadarChart";
-import MaterialLibrarySection from "@/components/calculator/MaterialLibrarySection"; // Importar o novo componente
+import MaterialWall from "@/components/calculator/MaterialWall";
+import ResultsRadarChart from "@/components/calculator/ResultsRadarChart"; // Importando o novo componente
 import { Button } from "@/components/ui/button";
 import { Redo, X } from "lucide-react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
-import { AspectRatio } from "@/components/ui/aspect-ratio"; // Importar AspectRatio
 
 const CalculatorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,10 +29,9 @@ const CalculatorPage: React.FC = () => {
     projectName, setProjectName,
     projectDate, setProjectDate,
     formSize, setFormSize,
-    observations, setObservations,
-    basicMaterials, setBasicMaterials, // Adicionado setBasicMaterials
-    aggregates, setAggregates,     // Adicionado setAggregates
-    additives, setAdditives,       // Adicionado setAdditives
+    basicMaterials,
+    aggregates,
+    additives,
     availableFunctions,
     activeMaterialIds,
     massaBaseTotal,
@@ -43,13 +41,11 @@ const CalculatorPage: React.FC = () => {
     totalTraceCost,
     dataLoading,
     allUserCustomMaterials,
-    userId, // Get userId from calculatorState
   } = calculatorState;
 
   const {
-    toggleMaterialInActiveList, // Corrected name
-    softDeleteAndRemoveActiveItem, // For soft delete
-    permanentlyDeleteItem, // For permanent delete (used in MaterialManagerPage)
+    toggleMaterialInActiveList,
+    permanentlyDeleteItem,
     handleMaterialValueChange,
   } = materialActions;
 
@@ -66,7 +62,7 @@ const CalculatorPage: React.FC = () => {
     clearAllSavedTraces,
     generatePDF,
     setTraceAsDefault,
-    saveCurrentTraceAsDefault,
+    saveCurrentTraceAsDefault, // Importando a nova função
   } = traceManagement;
 
   const radarChartData = useMemo(() => {
@@ -85,11 +81,9 @@ const CalculatorPage: React.FC = () => {
       }
     });
 
-    const maxScore = Object.values(functionCounts).length > 0 ? Math.max(...Object.values(functionCounts)) : 0;
     return Object.entries(functionCounts).map(([subject, score]) => ({
       subject,
-      A: score,
-      fullMark: Math.max(maxScore + 1, 3), // Ensure fullMark is at least 3 for better visual
+      score,
     }));
   }, [basicMaterials, aggregates, additives]);
 
@@ -101,23 +95,16 @@ const CalculatorPage: React.FC = () => {
 
     try {
       const canvas = await html2canvas(chartRef.current, {
-        backgroundColor: null,
+        backgroundColor: null, // Use transparent background for better blending
       });
       const chartImageDataUrl = canvas.toDataURL('image/png');
       generatePDF(chartImageDataUrl);
     } catch (error) {
       console.error("Error generating chart image:", error);
       toast.error("Erro ao gerar a imagem do gráfico. O PDF será gerado sem ele.");
-      generatePDF();
+      generatePDF(); // Generate PDF without chart on error
     }
   };
-
-  const handleDeselectAllMaterials = useCallback(() => {
-    setBasicMaterials([]);
-    setAggregates([]);
-    setAdditives([]);
-    toast.info("Todos os materiais foram desmarcados da calculadora.");
-  }, [setBasicMaterials, setAggregates, setAdditives]);
 
   if (dataLoading) {
     return (
@@ -147,12 +134,10 @@ const CalculatorPage: React.FC = () => {
           setProjectDate={setProjectDate}
           formSize={formSize}
           setFormSize={setFormSize}
-          observations={observations}
-          setObservations={setObservations}
           massaBaseTotal={massaBaseTotal}
           resetForm={resetForm}
           saveTrace={saveTrace}
-          onSaveAsDefault={saveCurrentTraceAsDefault}
+          onSaveAsDefault={saveCurrentTraceAsDefault} // Conectando a nova função
         />
 
         {/* Seção de Traços Salvos */}
@@ -168,11 +153,13 @@ const CalculatorPage: React.FC = () => {
 
         {/* Novo Mural de Materiais */}
         <div className="mt-8 mb-8">
-          <MaterialLibrarySection
+          <MaterialWall
             allUserCustomMaterials={allUserCustomMaterials}
             activeMaterialIds={activeMaterialIds}
+            onToggleMaterial={toggleMaterialInActiveList}
+            onDeleteCustomMaterial={permanentlyDeleteItem}
+            onOpenEditMaterialModal={openEditMaterialModal}
             onAddCustomMaterial={handleAddCustomMaterialToCategory}
-            onDeselectAll={handleDeselectAllMaterials}
           />
         </div>
 
@@ -214,33 +201,23 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Seção de resultados do cálculo e o Gráfico de Radar lado a lado */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
-          <div>
-            <CalculationResultsSection
-              basicMaterials={basicMaterials}
-              aggregates={aggregates}
-              additives={additives}
-              resumoPropAreia={resumoPropAreia}
-              resumoPropGesso={resumoPropGesso}
-              resumoPropFilito={resumoPropFilito}
-              totalTraceCost={totalTraceCost}
-              onGeneratePDF={handleGeneratePDF}
-            />
-          </div>
+        {/* Seção de resultados do cálculo e o botão PDF */}
+        <div className="mt-8">
+          <CalculationResultsSection
+            basicMaterials={basicMaterials}
+            aggregates={aggregates}
+            additives={additives}
+            resumoPropAreia={resumoPropAreia}
+            resumoPropGesso={resumoPropGesso}
+            resumoPropFilito={resumoPropFilito}
+            totalTraceCost={totalTraceCost}
+            onGeneratePDF={handleGeneratePDF}
+          />
+        </div>
 
-          {/* Seção do Gráfico de Radar */}
-          <div className="bg-card rounded-lg shadow-md p-4 sm:p-6 border border-border flex items-center justify-center">
-            {radarChartData.length > 0 ? (
-              <AspectRatio ratio={1 / 1} className="w-full">
-                <ResultsRadarChart data={radarChartData} ref={chartRef} />
-              </AspectRatio>
-            ) : (
-              <div className="text-muted-foreground text-center p-4">
-                Adicione materiais com funções para visualizar o perfil funcional do traço.
-              </div>
-            )}
-          </div>
+        {/* Seção do Gráfico de Radar */}
+        <div className="mt-8">
+          <ResultsRadarChart data={radarChartData} ref={chartRef} />
         </div>
 
         <FunctionLegend availableFunctions={availableFunctions} />

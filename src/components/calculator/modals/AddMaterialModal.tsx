@@ -6,7 +6,6 @@ import { CheckCircle } from "lucide-react";
 import MaterialForm from "../forms/MaterialForm";
 import { useMaterialModals } from "@/hooks/useMaterialModals";
 import { useCalculatorState } from "@/contexts/CalculatorContext";
-import { MaterialPayload } from "@/types/materials";
 
 interface AddMaterialModalProps {
   modalState: ReturnType<typeof useMaterialModals>;
@@ -48,13 +47,13 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({ modalState, calcula
             description={newCustomItemDescription}
             setDescription={setNewCustomItemDescription}
             functionDescriptions={newCustomItemFunctionDescriptions}
-            setFunctionDescriptions={setNewCustomItemFunctionDescriptions} // Adicionado
+            setFunctionDescriptions={setNewCustomItemFunctionDescriptions}
             currentFunctionSelection={currentNewFunctionSelection}
             setCurrentFunctionSelection={setCurrentNewFunctionSelection}
             addFunction={addFunctionToNewMaterial}
             removeFunction={removeFunctionFromNewMaterial}
             purchaseLinks={newCustomItemPurchaseLinks}
-            setPurchaseLinks={setNewCustomItemPurchaseLinks} // Adicionado
+            setPurchaseLinks={setNewCustomItemPurchaseLinks}
             currentLink={newCustomItemCurrentLink}
             setCurrentLink={setNewCustomItemCurrentLink}
             addLink={addNewCustomPurchaseLink}
