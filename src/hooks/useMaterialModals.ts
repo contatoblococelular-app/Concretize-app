@@ -299,24 +299,21 @@ import { useState, useCallback } from "react";
         editMaterialName, setEditMaterialName,
         editMaterialDescription, setEditMaterialDescription,
         editMaterialFunctionDescriptions, setEditMaterialFunctionDescriptions,
-        currentEditFunctionSelection, setCurrentEditFunctionSelection,
-        addFunctionToEditMaterial, removeFunctionFromEditMaterial,
         editMaterialPurchaseLinks, setEditMaterialPurchaseLinks,
         editMaterialCurrentLink, setEditMaterialCurrentLink,
-        addEditPurchaseLink, removeEditPurchaseLink,
         editMaterialTraceQuantity, setEditMaterialTraceQuantity,
         editMaterialTraceUnit, setEditMaterialTraceUnit,
         editMaterialBaseQuantity, setEditMaterialBaseQuantity,
         editMaterialBaseUnit, setEditMaterialBaseUnit,
         editMaterialFullPrice, setEditMaterialFullPrice,
         editMaterialType, setEditMaterialType,
-        currentEditFunctionSelection, setCurrentEditFunctionSelection,
+        currentEditFunctionSelection, setCurrentEditFunctionSelection, // This was the first duplicate
         openEditMaterialModal,
         saveEditedMaterialHandler,
-        addFunctionToEditMaterial,
-        removeFunctionFromEditMaterial,
-        addEditPurchaseLink,
-        removeEditPurchaseLink,
+        addFunctionToEditMaterial, // This was the second duplicate
+        removeFunctionFromEditMaterial, // This was the third duplicate
+        addEditPurchaseLink, // This was the fourth duplicate
+        removeEditPurchaseLink, // This was the fifth duplicate
 
         // Add Function Modal
         isAddFunctionModalOpen, setIsAddFunctionModalOpen,
