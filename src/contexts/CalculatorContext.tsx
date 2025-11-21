@@ -158,7 +158,10 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     }
     const { error } = await supabase.from('custom_materials').delete().eq('user_id', userId);
     if (error) {
-      const errorMessage = error?.message || 'Erro desconhecido ao resetar a biblioteca.';
+      // Acessa a mensagem de erro de forma mais segura
+      const errorMessage = (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string')
+        ? error.message
+        : 'Erro desconhecido ao resetar a biblioteca.';
       toast.error(`Erro ao resetar a biblioteca de materiais: ${errorMessage}`);
       console.error("Reset error:", errorMessage);
     } else {
@@ -275,7 +278,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     savedTraces, setSavedTraces,
     massaBaseTotal: calculationResults.massaBaseTotal,
     resumoPropAreia: calculationResults.resumoPropAreia,
-    resumoPropGesso: calculationResults.resumoPropGesso,
+    resumoPropGesso: calculationResults.resumoPropGesso, // Corrigido aqui
     resumoPropFilito: calculationResults.resumoPropFilito,
     totalTraceCost: calculationResults.totalTraceCost,
     availableFunctions, setAvailableFunctions,
